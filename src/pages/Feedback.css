@@ -1,0 +1,175 @@
+.fb-page {
+  min-height: 100svh;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) max(32px, env(safe-area-inset-bottom));
+}
+
+.fb-header {
+  padding: 24px 0 16px;
+}
+
+.fb-title {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.43;
+}
+
+.fb-subtitle {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* 写意见的表单 */
+.fb-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fb-input {
+  width: 100%;
+  padding: 14px 20px;
+  /* iPhone 上输入框小于 16px 会自动放大页面 */
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  outline: none;
+  resize: vertical;
+}
+
+.fb-input::placeholder {
+  color: var(--muted);
+}
+
+.fb-input:focus {
+  background: var(--canvas);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.fb-submit {
+  height: 48px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--on-primary);
+  background: var(--primary);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.fb-submit:active:not(:disabled) {
+  background: var(--primary-active);
+}
+
+.fb-submit:disabled {
+  background: var(--primary-disabled);
+  cursor: not-allowed;
+}
+
+.fb-error {
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--error);
+}
+
+.fb-empty {
+  padding: 48px 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.fb-empty-icon {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 32px;
+}
+
+/* 列表 */
+.fb-section-label {
+  margin: 32px 0 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.fb-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fb-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--hairline-soft);
+}
+
+/* 圆形勾选框:做完了就变黑色实心 + 白色对勾 */
+.fb-check {
+  flex: none;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  background: var(--canvas) center / 16px no-repeat;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.fb-check:checked {
+  background-color: var(--ink);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+  border-color: var(--ink);
+}
+
+.fb-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.fb-content {
+  font-size: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fb-item.is-done .fb-content {
+  color: var(--muted-soft);
+  text-decoration: line-through;
+}
+
+.fb-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.23;
+  color: var(--muted);
+}
+
+.fb-delete {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--muted);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.fb-delete:active {
+  background: var(--surface-strong);
+}

@@ -22,6 +22,7 @@ function Home() {
   const [todoCount, setTodoCount] = useState(null)
   const [latestNote, setLatestNote] = useState(undefined) // undefined = 还在加载,null = 还没有纸条
   const [startDate, setStartDate] = useState(null)
+  const [feedbackCount, setFeedbackCount] = useState(null)
   const [unread, setUnread] = useState(0) // 对方写的、我还没看的小纸条有几张
 
   // 只数一下"还没买"有几样,不用把整张清单拿下来
@@ -73,6 +74,18 @@ function Home() {
       : latestNote === null
         ? '写第一张吧'
         : `${latestNote.added_by === user.id ? '我' : partnerName || '对方'}:${latestNote.content}`
+
+  // 意见单里还有几条没处理
+  useEffect(() => {
+    supabase
+      .from('feedback')
+      .select('*', { count: 'exact', head: true })
+      .eq('is_done', false)
+      .then(({ count }) => setFeedbackCount(count))
+  }, [])
+
+  const feedbackHint =
+    feedbackCount === null ? ' ' : feedbackCount === 0 ? '没有待处理的' : `${feedbackCount} 条待处理`
 
   const togetherHint = startDate ? `在一起第 ${daysTogether(startDate)} 天` : ' '
 
@@ -126,6 +139,12 @@ function Home() {
           )}
           <span className="home-card-title">小纸条</span>
           <span className="home-card-hint">{notesHint}</span>
+        </Link>
+
+        <Link to="/feedback" className="home-card">
+          <span className="home-card-icon">📮</span>
+          <span className="home-card-title">意见单</span>
+          <span className="home-card-hint">{feedbackHint}</span>
         </Link>
 
         {COMING_SOON.map((feature) => (

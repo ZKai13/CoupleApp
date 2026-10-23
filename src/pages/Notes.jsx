@@ -119,6 +119,9 @@ function Notes() {
                     )}
                   </div>
                 </div>
+
+                {/* 我的头像在气泡右边 */}
+                {mine && <Avatar url={author?.avatar_url} name={author?.name} size={32} />}
               </div>
             </div>
           )
