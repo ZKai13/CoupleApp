@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import Login from './pages/Login'
+import Home from './pages/Home'
 import Shopping from './pages/Shopping'
 
 function App() {
@@ -24,7 +26,20 @@ function App() {
 
   if (loading) return <p style={{ padding: 16 }}>加载中...</p>
 
-  return session ? <Shopping session={session} /> : <Login />
+  // 没登入:只能看到登入页
+  if (!session) return <Login />
+
+  // 登入后:根据网址显示对应的页面
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/shopping" element={<Shopping />} />
+        {/* 乱输的网址,一律回到首页 */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
+  )
 }
 
 export default App

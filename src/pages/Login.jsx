@@ -20,7 +20,7 @@ function Login() {
       setError(
         error.message === 'Invalid login credentials'
           ? '邮箱或密码不对,再试一次吧'
-          : `登录失败:${error.message}`,
+          : `登入失败:${error.message}`,
       )
     }
     setLoading(false)
@@ -28,39 +28,38 @@ function Login() {
 
   return (
     <main className="login-page">
-      <div className="login-card">
+      <header className="login-header">
         <div className="login-logo">♥</div>
         <h1 className="login-title">我们的小窝</h1>
-        <p className="login-subtitle">只属于我们两个人</p>
+        <p className="login-tagline">有你在的地方,就是家</p>
+      </header>
 
-        <form className="login-form" onSubmit={handleSubmit}>
-          <input
-            className="login-input"
-            type="email"
-            placeholder="邮箱"
-            aria-label="邮箱"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          <input
-            className="login-input"
-            type="password"
-            placeholder="密码"
-            aria-label="密码"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-          <button className="login-button" type="submit" disabled={loading}>
-            {loading ? '登录中...' : '登录'}
-          </button>
-        </form>
-
+      <form className="login-form" onSubmit={handleSubmit}>
+        <input
+          className="login-input"
+          type="email"
+          placeholder="邮箱"
+          aria-label="邮箱"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <input
+          className="login-input"
+          type="password"
+          placeholder="密码"
+          aria-label="密码"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        <button className="login-button" type="submit" disabled={loading}>
+          {loading ? '登入中...' : '登入'}
+        </button>
         {error && <p className="login-error" role="alert">{error}</p>}
-      </div>
+      </form>
     </main>
   )
 }

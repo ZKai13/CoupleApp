@@ -2,53 +2,8 @@
   min-height: 100svh;
   max-width: 600px;
   margin: 0 auto;
-  /* 左右 16px;上下避开 iPhone 刘海和底部横条 */
-  padding: 0 16px max(32px, env(safe-area-inset-bottom));
-}
-
-/* 顶部栏 */
-.shopping-nav {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 64px;
-  /* 抵消页面的左右留白,让底部分隔线贴满整个屏幕宽度 */
-  margin: 0 -16px;
-  padding: env(safe-area-inset-top) 16px 0;
-  background: var(--canvas);
-  border-bottom: 1px solid var(--hairline);
-  box-sizing: content-box;
-}
-
-.shopping-brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.shopping-brand-heart {
-  color: var(--primary);
-}
-
-.shopping-signout {
-  min-height: 40px;
-  padding: 0 12px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--ink);
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.shopping-signout:active {
-  background: var(--surface-strong);
+  /* 左右留白;上下避开 iPhone 底部横条 */
+  padding: 0 var(--gutter) max(32px, env(safe-area-inset-bottom));
 }
 
 /* 标题 */

@@ -17,6 +17,9 @@
   --surface-strong: #f2f2f2;
   --on-primary: #ffffff;
 
+  /* 页面左右留白(手机上 16px) */
+  --gutter: 16px;
+
   /* 圆角 */
   --radius-sm: 8px;
   --radius-md: 14px;
