@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase'
 import Login from './pages/Login'
 import Home from './pages/Home'
 import Shopping from './pages/Shopping'
+import Anniversary from './pages/Anniversary'
 
 function App() {
   const [session, setSession] = useState(null)
@@ -35,6 +36,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/shopping" element={<Shopping />} />
+        <Route path="/anniversary" element={<Anniversary />} />
         {/* 乱输的网址,一律回到首页 */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

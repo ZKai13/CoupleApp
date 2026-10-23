@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { daysTogether } from '../lib/dates'
 import TopNav from '../components/TopNav'
 import './Home.css'
 
 function Home() {
   const [todoCount, setTodoCount] = useState(null)
+  const [startDate, setStartDate] = useState(null)
 
   // 只数一下"还没买"有几样,不用把整张清单拿下来
   useEffect(() => {
@@ -15,6 +17,18 @@ function Home() {
       .eq('is_bought', false)
       .then(({ count }) => setTodoCount(count))
   }, [])
+
+  // 在一起那天,用来在卡片上显示"在一起第 N 天"
+  useEffect(() => {
+    supabase
+      .from('anniversaries')
+      .select('date')
+      .eq('is_main', true)
+      .maybeSingle()
+      .then(({ data }) => setStartDate(data?.date ?? null))
+  }, [])
+
+  const togetherHint = startDate ? `在一起第 ${daysTogether(startDate)} 天` : ' '
 
   const shoppingHint =
     todoCount === null ? ' ' : todoCount === 0 ? '没有要买的啦' : `还有 ${todoCount} 样没买`
@@ -46,11 +60,11 @@ function Home() {
           <span className="home-card-hint">{shoppingHint}</span>
         </Link>
 
-        <div className="home-card is-soon" aria-disabled="true">
+        <Link to="/anniversary" className="home-card">
           <span className="home-card-icon">💝</span>
           <span className="home-card-title">纪念日</span>
-          <span className="home-card-badge">即将推出</span>
-        </div>
+          <span className="home-card-hint">{togetherHint}</span>
+        </Link>
 
         <div className="home-card is-soon" aria-disabled="true">
           <span className="home-card-icon">📅</span>

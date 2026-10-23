@@ -1,0 +1,181 @@
+.anniv-page {
+  min-height: 100svh;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) max(32px, env(safe-area-inset-bottom));
+}
+
+/* 最大的一块:整个设计里唯一"字很大"的地方 */
+.anniv-hero {
+  padding: 48px 0 40px;
+  text-align: center;
+}
+
+.anniv-hero-label {
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.anniv-hero-number {
+  margin: 4px 0;
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -1px;
+}
+
+.anniv-hero-unit {
+  margin-left: 4px;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.anniv-hero-date {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.anniv-hero-milestone {
+  display: inline-block;
+  margin-top: 16px;
+  padding: 6px 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface-strong);
+  border-radius: var(--radius-full);
+}
+
+.anniv-error {
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: var(--error);
+}
+
+/* 其他纪念日 */
+.anniv-section-title {
+  padding-bottom: 4px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.18px;
+  line-height: 1.2;
+}
+
+.anniv-empty {
+  padding: 16px 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.anniv-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.anniv-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hairline-soft);
+}
+
+.anniv-item-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.anniv-item-title {
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.anniv-item-date {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.anniv-item-left {
+  flex: none;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* 就是今天:用唯一的红色强调一下 */
+.anniv-item-left.is-today {
+  color: var(--primary);
+}
+
+.anniv-delete {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--muted);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.anniv-delete:active {
+  background: var(--surface-strong);
+}
+
+/* 添加表单 */
+.anniv-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.anniv-input {
+  width: 100%;
+  height: 56px;
+  padding: 14px 20px;
+  /* iPhone 上输入框小于 16px 会自动放大页面 */
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  outline: none;
+}
+
+.anniv-input::placeholder {
+  color: var(--muted);
+}
+
+.anniv-input:focus {
+  background: var(--canvas);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.anniv-add {
+  height: 48px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--on-primary);
+  background: var(--primary);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.anniv-add:active:not(:disabled) {
+  background: var(--primary-active);
+}
+
+.anniv-add:disabled {
+  background: var(--primary-disabled);
+  cursor: not-allowed;
+}
