@@ -1,0 +1,162 @@
+.notes-page {
+  min-height: 100svh;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+  display: flex;
+  flex-direction: column;
+}
+
+/* 纸条区域占满中间,把输入栏顶到最底下 */
+.notes-list {
+  flex: 1;
+  padding: 16px 0 24px;
+}
+
+.notes-empty {
+  padding: 64px 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.notes-empty-heart {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 32px;
+}
+
+/* 日期标题:今天 / 昨天 / 10 月 23 日 */
+.notes-day {
+  margin: 24px 0 12px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted-soft);
+}
+
+.note-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+/* 我写的靠右,对方的靠左 */
+.note-row.is-mine {
+  justify-content: flex-end;
+}
+
+.note-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 75%;
+}
+
+.note-row.is-mine .note-body {
+  align-items: flex-end;
+}
+
+.note-bubble {
+  padding: 10px 16px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--surface-strong);
+  border-radius: var(--radius-lg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 我的:黑底白字(红色留给"发送"按钮,保持克制) */
+.note-row.is-mine .note-bubble {
+  color: var(--on-primary);
+  background: var(--ink);
+  cursor: pointer;
+}
+
+.note-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 0 8px;
+  font-size: 12px;
+  color: var(--muted-soft);
+}
+
+.note-delete {
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--error);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.notes-error {
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--error);
+}
+
+/* 输入栏:贴在屏幕最底下 */
+.notes-composer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* 抵消页面左右留白,让上方分隔线贴满屏幕宽度 */
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 12px var(--gutter) max(12px, env(safe-area-inset-bottom));
+  background: var(--canvas);
+  border-top: 1px solid var(--hairline);
+}
+
+.notes-input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 20px;
+  /* iPhone 上输入框小于 16px 会自动放大页面 */
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  outline: none;
+}
+
+.notes-input::placeholder {
+  color: var(--muted);
+}
+
+.notes-input:focus {
+  background: var(--canvas);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.notes-send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: var(--on-primary);
+  background: var(--primary);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.notes-send:active:not(:disabled) {
+  background: var(--primary-active);
+}
+
+.notes-send:disabled {
+  background: var(--primary-disabled);
+  cursor: not-allowed;
+}

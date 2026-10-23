@@ -7,9 +7,20 @@ import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import './Home.css'
 
+// 还没做的功能(对应 TODOLIST.md)。做好一个,就把它挪出这里,变成上面可以点的卡片
+const COMING_SOON = [
+  { icon: '📅', title: '日历' },
+  { icon: '🌟', title: '心愿清单' },
+  { icon: '🎲', title: '今天吃什么' },
+  { icon: '😊', title: '今日心情' },
+  { icon: '💰', title: '记账' },
+  { icon: '📷', title: '相册' },
+]
+
 function Home() {
-  const { profile, partner, displayName, partnerName } = useProfile()
+  const { user, profile, partner, displayName, partnerName } = useProfile()
   const [todoCount, setTodoCount] = useState(null)
+  const [latestNote, setLatestNote] = useState(undefined) // undefined = 还在加载,null = 还没有纸条
   const [startDate, setStartDate] = useState(null)
 
   // 只数一下"还没买"有几样,不用把整张清单拿下来
@@ -30,6 +41,24 @@ function Home() {
       .maybeSingle()
       .then(({ data }) => setStartDate(data?.date ?? null))
   }, [])
+
+  // 最新的一张小纸条,当作卡片上的预览
+  useEffect(() => {
+    supabase
+      .from('notes')
+      .select('content, added_by')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => setLatestNote(data))
+  }, [])
+
+  const notesHint =
+    latestNote === undefined
+      ? ' '
+      : latestNote === null
+        ? '写第一张吧'
+        : `${latestNote.added_by === user.id ? '我' : partnerName || '对方'}:${latestNote.content}`
 
   const togetherHint = startDate ? `在一起第 ${daysTogether(startDate)} 天` : ' '
 
@@ -74,11 +103,19 @@ function Home() {
           <span className="home-card-hint">{togetherHint}</span>
         </Link>
 
-        <div className="home-card is-soon" aria-disabled="true">
-          <span className="home-card-icon">📅</span>
-          <span className="home-card-title">日历</span>
-          <span className="home-card-badge">即将推出</span>
-        </div>
+        <Link to="/notes" className="home-card">
+          <span className="home-card-icon">💌</span>
+          <span className="home-card-title">小纸条</span>
+          <span className="home-card-hint">{notesHint}</span>
+        </Link>
+
+        {COMING_SOON.map((feature) => (
+          <div key={feature.title} className="home-card is-soon" aria-disabled="true">
+            <span className="home-card-icon">{feature.icon}</span>
+            <span className="home-card-title">{feature.title}</span>
+            <span className="home-card-badge">即将推出</span>
+          </div>
+        ))}
       </div>
     </div>
   )

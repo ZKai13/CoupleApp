@@ -42,6 +42,29 @@ export function nextMilestone(days) {
   return target ? { target, left: target - days } : null
 }
 
+// 下面三个处理的是"带时间的时刻",比如数据库里的 created_at
+
+// 同一天的纸条要归到一起,所以需要一个"这是哪一天"的标记
+export function dayKey(iso) {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+}
+
+// 今天 / 昨天 / 10 月 23 日
+export function dayLabel(iso) {
+  const d = new Date(iso)
+  const diff = daysBetween(new Date(d.getFullYear(), d.getMonth(), d.getDate()), today())
+  if (diff === 0) return '今天'
+  if (diff === 1) return '昨天'
+  return `${d.getMonth() + 1} 月 ${d.getDate()} 日`
+}
+
+// 14:05
+export function timeLabel(iso) {
+  const d = new Date(iso)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
 export function formatDate(str) {
   const [y, m, d] = str.split('-').map(Number)
   return `${y} 年 ${m} 月 ${d} 日`

@@ -92,8 +92,13 @@ a.home-card:active {
 
 .home-card-hint {
   min-height: 20px;
+  max-width: 100%;
   font-size: 14px;
   color: var(--muted);
+  /* 太长就用 ... 截断,只占一行 */
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* "即将推出"的卡片:变淡,点不了 */
