@@ -9,6 +9,33 @@
   padding: 32px 0 24px;
 }
 
+/* 两个头像并排,第二个压住第一个一点点 */
+.home-couple {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.home-couple-avatars {
+  display: flex;
+}
+
+.home-couple-avatars .avatar {
+  border: 2px solid var(--canvas);
+}
+
+.home-couple-avatars .avatar + .avatar {
+  margin-left: -12px;
+}
+
+.home-couple-names {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 .home-title {
   font-size: 28px;
   font-weight: 700;

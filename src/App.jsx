@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { supabase } from './lib/supabase'
+import { ProfileProvider } from './lib/ProfileContext'
 import Login from './pages/Login'
 import Home from './pages/Home'
 import Shopping from './pages/Shopping'
@@ -32,15 +33,17 @@ function App() {
 
   // 登入后:根据网址显示对应的页面
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/shopping" element={<Shopping />} />
-        <Route path="/anniversary" element={<Anniversary />} />
-        {/* 乱输的网址,一律回到首页 */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <ProfileProvider user={session.user}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/shopping" element={<Shopping />} />
+          <Route path="/anniversary" element={<Anniversary />} />
+          {/* 乱输的网址,一律回到首页 */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </ProfileProvider>
   )
 }
 

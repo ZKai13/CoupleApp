@@ -52,19 +52,3 @@
 .top-nav-back:active {
   background: var(--hairline);
 }
-
-.top-nav-text-button {
-  min-height: 40px;
-  padding: 0 12px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--ink);
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.top-nav-text-button:active {
-  background: var(--surface-strong);
-}

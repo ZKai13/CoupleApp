@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useProfile } from '../lib/ProfileContext'
+import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import './Shopping.css'
 
 function Shopping() {
+  const { getProfile } = useProfile()
   const [items, setItems] = useState([])
   const [newName, setNewName] = useState('')
   const [error, setError] = useState('')
@@ -64,6 +67,8 @@ function Shopping() {
   const done = items.filter((item) => item.is_bought)
 
   function renderItem(item) {
+    const adder = getProfile(item.added_by)
+
     return (
       <li key={item.id} className={`shopping-item${item.is_bought ? ' is-bought' : ''}`}>
         <input
@@ -74,6 +79,10 @@ function Shopping() {
           aria-label={`标记 ${item.name} 已买`}
         />
         <span className="shopping-item-name">{item.name}</span>
+        {/* 这一样是谁加的:小头像,按住/悬停能看到名字 */}
+        <span title={adder?.name || ''}>
+          <Avatar url={adder?.avatar_url} name={adder?.name} size={28} />
+        </span>
         <button
           className="shopping-delete"
           onClick={() => deleteItem(item)}

@@ -1,0 +1,181 @@
+/* 右上角头像按钮 */
+.user-menu-button {
+  padding: 0;
+  line-height: 0;
+  background: none;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.user-menu-button:active {
+  opacity: 0.7;
+}
+
+/* 背后的半透明黑色遮罩(DESIGN.md:黑色 50%) */
+.sheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+/* 从底部升起的白色面板 */
+.sheet {
+  width: 100%;
+  max-width: 600px;
+  max-height: 90svh;
+  overflow-y: auto;
+  padding: 24px var(--gutter) max(24px, env(safe-area-inset-bottom));
+  background: var(--canvas);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  animation: sheet-up 0.2s ease-out;
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(40px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet { animation: none; }
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.sheet-title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.18px;
+  line-height: 1.2;
+}
+
+.sheet-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--ink);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.sheet-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.sheet-hint {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.sheet-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.sheet-name-row {
+  display: flex;
+  gap: 8px;
+}
+
+.sheet-input {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  padding: 14px 20px;
+  /* iPhone 上输入框小于 16px 会自动放大页面 */
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  outline: none;
+}
+
+.sheet-input:focus {
+  background: var(--canvas);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+/* 红色主按钮 */
+.sheet-primary {
+  flex: none;
+  height: 56px;
+  padding: 0 24px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--on-primary);
+  background: var(--primary);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.sheet-primary:active:not(:disabled) {
+  background: var(--primary-active);
+}
+
+.sheet-primary:disabled {
+  background: var(--primary-disabled);
+  cursor: not-allowed;
+}
+
+/* 白底黑字描边的次要按钮 */
+.sheet-secondary {
+  height: 48px;
+  padding: 0 24px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--canvas);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.sheet-secondary:active:not(:disabled) {
+  background: var(--surface-strong);
+}
+
+.sheet-secondary:disabled {
+  color: var(--muted-soft);
+  border-color: var(--border-strong);
+  cursor: not-allowed;
+}
+
+.sheet-secondary.is-block {
+  width: 100%;
+  margin-top: 32px;
+}
+
+.sheet-ok {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.sheet-error {
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--error);
+}
