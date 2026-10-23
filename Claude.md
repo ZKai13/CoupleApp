@@ -1,1 +1,0 @@
-这是情侣共用的 app、用 React + Supabase、用简单的话解释
