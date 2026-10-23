@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import './Shopping.css'
 
 function Shopping({ session }) {
   const [items, setItems] = useState([])
@@ -56,52 +57,88 @@ function Shopping({ session }) {
     loadItems()
   }
 
-  return (
-    <div style={{ maxWidth: 480, margin: '0 auto', padding: 16 }}>
-      <h1>购物清单</h1>
+  // 分成"还没买"和"已买到"两组,买完的沉到下面
+  const todo = items.filter((item) => !item.is_bought)
+  const done = items.filter((item) => item.is_bought)
 
-      <form onSubmit={addItem} style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+  function renderItem(item) {
+    return (
+      <li key={item.id} className={`shopping-item${item.is_bought ? ' is-bought' : ''}`}>
         <input
+          className="shopping-check"
+          type="checkbox"
+          checked={item.is_bought}
+          onChange={() => toggleBought(item)}
+          aria-label={`标记 ${item.name} 已买`}
+        />
+        <span className="shopping-item-name">{item.name}</span>
+        <button
+          className="shopping-delete"
+          onClick={() => deleteItem(item)}
+          aria-label={`删除 ${item.name}`}
+        >
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M2 2l10 10M12 2L2 12" />
+          </svg>
+        </button>
+      </li>
+    )
+  }
+
+  return (
+    <div className="shopping-page">
+      <nav className="shopping-nav">
+        <span className="shopping-brand">
+          <span className="shopping-brand-heart">♥</span> 我们的小窝
+        </span>
+        <button
+          className="shopping-signout"
+          onClick={() => supabase.auth.signOut()}
+          title={session.user.email}
+        >
+          退出登录
+        </button>
+      </nav>
+
+      <header className="shopping-header">
+        <h1 className="shopping-title">购物清单</h1>
+        <p className="shopping-subtitle">
+          {todo.length === 0 ? '没有要买的东西啦' : `还有 ${todo.length} 样没买`}
+        </p>
+      </header>
+
+      <form className="shopping-add" onSubmit={addItem}>
+        <input
+          className="shopping-add-input"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="要买什么?"
-          style={{ flex: 1, padding: 10, fontSize: 16 }}
+          aria-label="要买什么"
         />
-        <button type="submit" style={{ padding: '10px 16px', fontSize: 16 }}>添加</button>
+        <button className="shopping-add-orb" type="submit" disabled={!newName.trim()} aria-label="添加">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+            <path d="M10 4v12M4 10h12" />
+          </svg>
+        </button>
       </form>
 
-      {error && <p style={{ color: 'crimson' }}>出错了:{error}</p>}
+      {error && <p className="shopping-error" role="alert">出错了:{error}</p>}
 
-      {items.length === 0 && <p>清单是空的,先加一个吧</p>}
+      {items.length === 0 && (
+        <div className="shopping-empty">
+          <span className="shopping-empty-heart">♥</span>
+          清单是空的,先加一样吧
+        </div>
+      )}
 
-      <ul style={{ listStyle: 'none', padding: 0 }}>
-        {items.map((item) => (
-          <li key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0' }}>
-            <input
-              type="checkbox"
-              checked={item.is_bought}
-              onChange={() => toggleBought(item)}
-              style={{ width: 22, height: 22 }}
-            />
-            <span
-              style={{
-                flex: 1,
-                fontSize: 18,
-                textDecoration: item.is_bought ? 'line-through' : 'none',
-                opacity: item.is_bought ? 0.5 : 1,
-              }}
-            >
-              {item.name}
-            </span>
-            <button onClick={() => deleteItem(item)}>删除</button>
-          </li>
-        ))}
-      </ul>
+      {todo.length > 0 && <ul className="shopping-list">{todo.map(renderItem)}</ul>}
 
-      <p style={{ marginTop: 32, fontSize: 14, opacity: 0.6 }}>
-        {session.user.email} ·{' '}
-        <button onClick={() => supabase.auth.signOut()}>退出登录</button>
-      </p>
+      {done.length > 0 && (
+        <>
+          <h2 className="shopping-section-label">已买到 · {done.length}</h2>
+          <ul className="shopping-list">{done.map(renderItem)}</ul>
+        </>
+      )}
     </div>
   )
 }

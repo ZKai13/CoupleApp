@@ -1,0 +1,213 @@
+.shopping-page {
+  min-height: 100svh;
+  max-width: 600px;
+  margin: 0 auto;
+  /* 左右 16px;上下避开 iPhone 刘海和底部横条 */
+  padding: 0 16px max(32px, env(safe-area-inset-bottom));
+}
+
+/* 顶部栏 */
+.shopping-nav {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  /* 抵消页面的左右留白,让底部分隔线贴满整个屏幕宽度 */
+  margin: 0 -16px;
+  padding: env(safe-area-inset-top) 16px 0;
+  background: var(--canvas);
+  border-bottom: 1px solid var(--hairline);
+  box-sizing: content-box;
+}
+
+.shopping-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.shopping-brand-heart {
+  color: var(--primary);
+}
+
+.shopping-signout {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.shopping-signout:active {
+  background: var(--surface-strong);
+}
+
+/* 标题 */
+.shopping-header {
+  padding: 24px 0 16px;
+}
+
+.shopping-title {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.43;
+}
+
+.shopping-subtitle {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* 添加栏:仿 DESIGN.md 里的搜索胶囊 + 红色圆球按钮 */
+.shopping-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 0 8px 0 24px;
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow);
+}
+
+.shopping-add-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  /* iPhone 上输入框小于 16px 会自动放大页面 */
+  font-size: 16px;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+.shopping-add-input::placeholder {
+  color: var(--muted);
+}
+
+.shopping-add-orb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: var(--on-primary);
+  background: var(--primary);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.shopping-add-orb:active {
+  background: var(--primary-active);
+}
+
+.shopping-add-orb:disabled {
+  background: var(--primary-disabled);
+  cursor: not-allowed;
+}
+
+.shopping-error {
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--error);
+}
+
+/* 清单 */
+.shopping-section-label {
+  margin: 32px 0 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.shopping-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shopping-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--hairline-soft);
+}
+
+/* 圆形勾选框:买了就变成黑色实心 + 白色对勾 */
+.shopping-check {
+  flex: none;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  background: var(--canvas) center / 16px no-repeat;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.shopping-check:checked {
+  background-color: var(--ink);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+  border-color: var(--ink);
+}
+
+.shopping-item-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.shopping-item.is-bought .shopping-item-name {
+  color: var(--muted-soft);
+  text-decoration: line-through;
+}
+
+/* 删除按钮:白底描边的小圆按钮 */
+.shopping-delete {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--muted);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.shopping-delete:active {
+  background: var(--surface-strong);
+}
+
+/* 空状态 */
+.shopping-empty {
+  padding: 48px 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.shopping-empty-heart {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 32px;
+  color: var(--primary);
+}
