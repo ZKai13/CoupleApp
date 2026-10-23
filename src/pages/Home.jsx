@@ -22,6 +22,7 @@ function Home() {
   const [todoCount, setTodoCount] = useState(null)
   const [latestNote, setLatestNote] = useState(undefined) // undefined = 还在加载,null = 还没有纸条
   const [startDate, setStartDate] = useState(null)
+  const [unread, setUnread] = useState(0) // 对方写的、我还没看的小纸条有几张
 
   // 只数一下"还没买"有几样,不用把整张清单拿下来
   useEffect(() => {
@@ -42,15 +43,28 @@ function Home() {
       .then(({ data }) => setStartDate(data?.date ?? null))
   }, [])
 
-  // 最新的一张小纸条,当作卡片上的预览
+  // 最新的一张小纸条(当作卡片预览)和未读数量。对方发了新的,这里马上更新
   useEffect(() => {
-    supabase
-      .from('notes')
-      .select('content, added_by')
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-      .then(({ data }) => setLatestNote(data))
+    function loadNotesInfo() {
+      supabase
+        .from('notes')
+        .select('content, added_by')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+        .then(({ data }) => setLatestNote(data))
+
+      supabase.rpc('unread_notes_count').then(({ data }) => setUnread(data ?? 0))
+    }
+
+    loadNotesInfo()
+
+    const channel = supabase
+      .channel('home_notes_changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notes' }, loadNotesInfo)
+      .subscribe()
+
+    return () => supabase.removeChannel(channel)
   }, [])
 
   const notesHint =
@@ -105,6 +119,11 @@ function Home() {
 
         <Link to="/notes" className="home-card">
           <span className="home-card-icon">💌</span>
+          {unread > 0 && (
+            <span className="home-card-dot" aria-label={`${unread} 张未读`}>
+              {unread > 99 ? '99+' : unread}
+            </span>
+          )}
           <span className="home-card-title">小纸条</span>
           <span className="home-card-hint">{notesHint}</span>
         </Link>

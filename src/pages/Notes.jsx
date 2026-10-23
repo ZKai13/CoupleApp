@@ -24,7 +24,11 @@ function Notes() {
       .limit(200)
 
     if (error) setError(error.message)
-    else setNotes(data.reverse())
+    else {
+      setNotes(data.reverse())
+      // 我正在看着,所以这些都算"已读"。新纸条在页面开着时进来,也会走到这里
+      supabase.rpc('mark_seen', { p_feature: 'notes' })
+    }
   }
 
   useEffect(() => {
