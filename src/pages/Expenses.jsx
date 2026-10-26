@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { formatDate } from '../lib/dates'
+import { CATEGORIES, getCategory } from '../lib/categories'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import './Expenses.css'
@@ -35,6 +36,7 @@ function Expenses() {
   const [title, setTitle] = useState('')
   const [amount, setAmount] = useState('') // 输入框里是"元",存进数据库时再换成"分"
   const [split, setSplit] = useState('half')
+  const [category, setCategory] = useState('food')
   const [date, setDate] = useState(todayStr())
   const [error, setError] = useState('')
   const [open, setOpen] = useState(false) // 记一笔的弹窗开了没
@@ -166,6 +168,7 @@ function Expenses() {
         title: title.trim(),
         amount_cents: cents,
         // 私人账没有"分给谁",固定记成自己花的
+        category,
         split: isMine ? 'self' : split,
         is_private: isMine,
         spent_on: date,
@@ -179,6 +182,7 @@ function Expenses() {
       setTitle('')
       setAmount('')
       setSplit('half')
+      setCategory('food')
       setDate(todayStr())
     }
   }
@@ -266,7 +270,9 @@ function Expenses() {
             return (
               <li key={item.id} className="expenses-item">
                 <div className="expenses-item-text">
-                  <p className="expenses-item-title">{item.title}</p>
+                  <p className="expenses-item-title">
+                    {getCategory(item.category).icon} {item.title}
+                  </p>
                   <p className="expenses-item-meta">
                     <Avatar url={payer?.avatar_url} name={payer?.name} size={20} />
                     {isMine
@@ -372,6 +378,21 @@ function Expenses() {
               onChange={(e) => setAmount(e.target.value)}
             />
     
+            <div className="expenses-categories" role="radiogroup" aria-label="分类">
+              {CATEGORIES.map((c) => (
+                <button
+                  key={c.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={category === c.value}
+                  className={`expenses-split expenses-category${category === c.value ? ' is-on' : ''}`}
+                  onClick={() => setCategory(c.value)}
+                >
+                  {c.icon} {c.label}
+                </button>
+              ))}
+            </div>
+
             {/* 私人账不用选怎么分 */}
             {!isMine && (
             <div className="expenses-splits" role="radiogroup" aria-label="怎么分">
