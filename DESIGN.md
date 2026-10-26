@@ -556,3 +556,6 @@ These rules come from the `mobile-native`, `emil-design-eng` and `apple-design` 
 - **Controls:** buttons/links use `touch-action: manipulation` and `user-select: none`; body text stays selectable.
 - **Page:** `overscroll-behavior: none`, safe-area insets with `viewport-fit=cover`, `theme-color` per color scheme.
 - **Dark mode:** supported via CSS variables (see Colors > Surface).
+- **Expense category colors:** the round category icons on the expenses list use soft tints (`--cat-food`, `--cat-transport`, `--cat-shopping`, `--cat-fun`, `--cat-home`, `--cat-other` in `src/index.css`, each with a darker dark-mode value). These are the only extra colors beyond Rausch; use them only for category icons, never for buttons or text.
+- **Floating action button:** the expenses page has a 56px Rausch circular "+" at bottom-right, above the tab bar (single shadow tier, scales on press like other buttons).
+- **Day-grouped lists:** long lists group by day: a muted small heading (date, weekday, that day's total) above one `surface-soft` rounded card; rows inside are separated by `hairline-soft`.
