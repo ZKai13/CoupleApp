@@ -213,3 +213,31 @@
   background: var(--primary-soft);
   border-color: var(--primary);
 }
+
+/* 谁欠谁那一行:左边文字,右边"结清"按钮 */
+.expenses-summary-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.expenses-settle {
+  height: 32px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--on-primary);
+  background: var(--primary);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.expenses-settle:active {
+  background: var(--primary-active);
+}
+
+/* 已结清的账变淡 */
+.expenses-item.is-settled {
+  opacity: 0.55;
+}
