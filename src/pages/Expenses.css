@@ -261,3 +261,84 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
+
+/* 总结卡顶部:‹ 2026 年 10 月 › */
+.expenses-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.expenses-month-label {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.expenses-month-arrow {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--ink);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.expenses-month-arrow:disabled {
+  color: var(--muted-soft);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* 分类统计:每个分类一行,中间是一条横条 */
+.expenses-stats {
+  margin-top: 16px;
+  padding: 20px;
+  background: var(--surface-soft);
+  border-radius: var(--radius-lg);
+}
+
+.expenses-stats-title {
+  margin-bottom: 12px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.expenses-stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.expenses-stat-name {
+  flex: none;
+  width: 80px;
+  font-size: 14px;
+}
+
+.expenses-stat-track {
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  background: var(--canvas);
+  border-radius: var(--radius-full);
+}
+
+.expenses-stat-bar {
+  height: 100%;
+  background: var(--primary);
+  border-radius: var(--radius-full);
+}
+
+.expenses-stat-amount {
+  flex: none;
+  min-width: 72px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: right;
+}
