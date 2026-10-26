@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { dayHeading, timeLabel } from '../lib/dates'
 import { CATEGORIES, getCategory } from '../lib/categories'
+import { PAYMENTS, getPayment, loadLastPayment, saveLastPayment } from '../lib/payments'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import './Expenses.css'
@@ -44,6 +45,7 @@ function Expenses() {
   const [amount, setAmount] = useState('') // 输入框里是"元",存进数据库时再换成"分"
   const [split, setSplit] = useState('half')
   const [category, setCategory] = useState('food')
+  const [payment, setPayment] = useState(loadLastPayment)
   const [month, setMonth] = useState(todayStr().slice(0, 7)) // 现在看的是哪个月,比如 '2026-10'
   const [date, setDate] = useState(todayStr())
   const [error, setError] = useState('')
@@ -179,6 +181,7 @@ function Expenses() {
     setAmount('')
     setSplit('half')
     setCategory('food')
+    setPayment(loadLastPayment())
     setDate(todayStr())
   }
 
@@ -196,6 +199,8 @@ function Expenses() {
     setAmount(yuan(item.amount_cents))
     setSplit(item.split)
     setCategory(item.category)
+    // 以前的账没记过付款方式(null),改的时候就先用上次的,存了就补上了
+    setPayment(item.payment_method ?? loadLastPayment())
     setDate(item.spent_on)
     setEditing(item)
     setOpen(true)
@@ -209,6 +214,7 @@ function Expenses() {
       title: title.trim(),
       amount_cents: cents,
       category,
+      payment_method: payment,
       // 私人账没有"分给谁",固定记成自己花的
       split: isMine ? 'self' : split,
       spent_on: date,
@@ -222,6 +228,7 @@ function Expenses() {
     if (error) {
       setError(error.message)
     } else {
+      saveLastPayment(payment)
       setOpen(false)
       resetForm()
       setEditing(null)
@@ -358,7 +365,10 @@ function Expenses() {
                   <span className={`expenses-item-icon cat-${item.category}`}>{getCategory(item.category).icon}</span>
                   <div className="expenses-item-body">
                     <p className="expenses-item-title">{item.title}</p>
-                    <p className="expenses-item-meta">{timeLabel(item.created_at)}</p>
+                    <p className="expenses-item-meta">
+                      {getPayment(item.payment_method) && `${getPayment(item.payment_method).label} · `}
+                      {timeLabel(item.created_at)}
+                    </p>
                   </div>
                 </div>
                 <span className="expenses-item-amount">RM{yuan(item.amount_cents)}</span>
@@ -476,14 +486,14 @@ function Expenses() {
       <form className="expenses-form" onSubmit={addExpense}>
             {/* 私人账不用选怎么分 */}
             {!isMine && (
-            <div className="expenses-splits" role="radiogroup" aria-label="怎么分">
+            <div className="expenses-segmented" role="radiogroup" aria-label="怎么分">
               {SPLITS.map((s) => (
                 <button
                   key={s.value}
                   type="button"
                   role="radio"
                   aria-checked={split === s.value}
-                  className={`expenses-split${split === s.value ? ' is-on' : ''}`}
+                  className={`expenses-segment${split === s.value ? ' is-on' : ''}`}
                   onClick={() => setSplit(s.value)}
                 >
                   {s.label}
@@ -521,6 +531,22 @@ function Expenses() {
                   onClick={() => setCategory(c.value)}
                 >
                   {c.icon} {c.label}
+                </button>
+              ))}
+            </div>
+
+            {/* 用什么付的:和"怎么分"一样的分段条 */}
+            <div className="expenses-segmented" role="radiogroup" aria-label="付款方式">
+              {PAYMENTS.map((p) => (
+                <button
+                  key={p.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={payment === p.value}
+                  className={`expenses-segment${payment === p.value ? ' is-on' : ''}`}
+                  onClick={() => setPayment(p.value)}
+                >
+                  {p.label}
                 </button>
               ))}
             </div>

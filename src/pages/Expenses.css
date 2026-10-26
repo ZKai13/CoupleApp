@@ -36,6 +36,38 @@
   box-shadow: 0 0 0 1px var(--ink);
 }
 
+/* 分段条:几个选项装在同一个灰色胶囊里,选中的那一格亮起来。
+   用在"怎么分"和"付款方式",和带图标的分类药丸区分开,画面不会全是一样的按钮 */
+.expenses-segmented {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: var(--surface-strong);
+  border-radius: var(--radius-full);
+}
+
+.expenses-segment {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  /* 只写要动的东西,不写 all */
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+
+.expenses-segment.is-on {
+  color: var(--primary);
+  background: var(--canvas);
+  box-shadow: var(--shadow);
+}
+
 /* 三个选项排成一排,选中的变成主色 */
 .expenses-splits {
   display: flex;
