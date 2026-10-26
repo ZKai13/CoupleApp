@@ -27,7 +27,7 @@
   -webkit-tap-highlight-color: transparent;
   /* 滚动时收起/弹回:只动 transform 和 opacity */
   /* 弹回来(进入"显示"状态)用的动画:滑动用 iOS 抽屉的曲线,淡入马上开始 */
-  transition: transform 320ms var(--ease-drawer), opacity 160ms var(--ease-out);
+  transition: transform 380ms var(--ease-drawer), opacity 200ms var(--ease-out);
 }
 
 /* 收起:整条往下滑出屏幕(自己的高度 + 离底部的空隙 + 阴影的余量)并淡出。
@@ -38,7 +38,7 @@
   /* 看不见的时候也不能被点到 */
   pointer-events: none;
   /* 收起用的动画:先看得见它在往下滑,滑到一半才开始淡出,不会像"凭空消失" */
-  transition: transform 320ms var(--ease-drawer), opacity 200ms ease 100ms;
+  transition: transform 450ms var(--ease-in-out), opacity 250ms ease 150ms;
 }
 
 /* 开了"减少动态效果":不滑动,只淡出 */

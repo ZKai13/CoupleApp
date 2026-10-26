@@ -124,12 +124,13 @@
   background: var(--canvas);
   border-top: 1px solid var(--hairline);
   /* 和 Tab 栏同一条曲线、同样时长,两个一起动才不会错开 */
-  transition: transform 320ms var(--ease-drawer);
+  transition: transform 380ms var(--ease-drawer);
 }
 
 /* Tab 栏收起时,输入栏跟着沉到屏幕底部,免得悬在半空 */
 :root[data-tabbar-hidden='true'] .notes-composer {
   transform: translateY(calc(var(--tabbar-height) + env(safe-area-inset-bottom)));
+  transition: transform 450ms var(--ease-in-out);
 }
 
 @media (prefers-reduced-motion: reduce) {

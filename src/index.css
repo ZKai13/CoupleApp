@@ -37,6 +37,8 @@
   /* 动画曲线(来自 emil-design-eng):先快后慢,点下去马上有反应 */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* 在屏幕上移动的东西用:起步和收尾都柔和(emil-design-eng) */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
   /* 圆角 */
   --radius-sm: 8px;
