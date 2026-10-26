@@ -27,7 +27,10 @@ function Notes() {
     else {
       setNotes(data.reverse())
       // 我正在看着,所以这些都算"已读"。新纸条在页面开着时进来,也会走到这里
-      supabase.rpc('mark_seen', { p_feature: 'notes' })
+      // 等"已读"记好了,再通知底部 Tab 栏重新数红点(不然它数的时候还没记好,红点会留着)
+      supabase
+        .rpc('mark_seen', { p_feature: 'notes' })
+        .then(() => window.dispatchEvent(new Event('notes-seen')))
     }
   }
 

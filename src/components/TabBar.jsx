@@ -30,7 +30,13 @@ function TabBar() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notes' }, loadUnread)
       .subscribe()
 
-    return () => supabase.removeChannel(channel)
+    // 小纸条页面记好"已读"之后会发这个通知,收到就重新数一次
+    window.addEventListener('notes-seen', loadUnread)
+
+    return () => {
+      supabase.removeChannel(channel)
+      window.removeEventListener('notes-seen', loadUnread)
+    }
   }, [pathname])
 
   return (
@@ -40,7 +46,7 @@ function TabBar() {
           <>
             <span className="tab-bar-icon">
               {tab.icon}
-              {tab.to === '/notes' && unread > 0 && (
+              {tab.to === '/notes' && unread > 0 && pathname !== '/notes' && (
                 <span className="tab-bar-dot" aria-label={`${unread} 张未读`}>
                   {unread > 99 ? '99+' : unread}
                 </span>
