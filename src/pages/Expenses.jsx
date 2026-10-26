@@ -86,7 +86,8 @@ function Expenses() {
   // 谁欠谁:每一笔里,"对方欠付钱的人"多少钱
   //   我付的:对方欠我 → 加;对方付的:我欠对方 → 减
   // 结果 balance > 0 是对方欠我,< 0 是我欠对方
-  const balance = items.reduce((sum, item) => {
+  // 已经结清的不再算
+  const balance = items.filter((item) => !item.settled_at).reduce((sum, item) => {
     const owed =
       item.split === 'half' ? Math.round(item.amount_cents / 2) : item.split === 'other' ? item.amount_cents : 0
     return item.paid_by === user.id ? sum + owed : sum - owed
@@ -95,6 +96,14 @@ function Expenses() {
   const other = partnerName || '对方'
   const balanceText =
     balance === 0 ? '两清了 ✨' : balance > 0 ? `${other}欠我 RM${yuan(balance)}` : `我欠${other} RM${yuan(-balance)}`
+
+  // 结清:把现在所有没结清的共同账一次标记掉(数据库里的 settle_up 函数负责)
+  async function settleUp() {
+    if (!window.confirm(`${balanceText}\n\n确定要结清吗?结清后欠款归零,账单会保留。`)) return
+    const { error } = await supabase.rpc('settle_up')
+    if (error) setError(error.message)
+    loadItems()
+  }
 
   const cents = Math.round(parseFloat(amount) * 100)
   const canSave = title.trim() && cents > 0
@@ -163,7 +172,16 @@ function Expenses() {
           <p className="expenses-summary-total">RM{yuan(monthTotal)}</p>
         </div>
         {/* 私人账不和对方算账,所以只有"我们的"才显示谁欠谁 */}
-        {!isMine && <p className="expenses-summary-balance">{balanceText}</p>}
+        {!isMine && (
+          <div className="expenses-summary-row">
+            <p className="expenses-summary-balance">{balanceText}</p>
+            {balance !== 0 && (
+              <button className="expenses-settle" onClick={settleUp}>
+                结清
+              </button>
+            )}
+          </div>
+        )}
       </section>
 
       {items.length === 0 ? (
@@ -176,14 +194,14 @@ function Expenses() {
           {items.map((item) => {
             const payer = getProfile(item.paid_by)
             return (
-              <li key={item.id} className="expenses-item">
+              <li key={item.id} className={`expenses-item${item.settled_at ? ' is-settled' : ''}`}>
                 <div className="expenses-item-text">
                   <p className="expenses-item-title">{item.title}</p>
                   <p className="expenses-item-meta">
                     <Avatar url={payer?.avatar_url} name={payer?.name} size={20} />
                     {isMine
                       ? formatDate(item.spent_on)
-                      : `${item.paid_by === user.id ? '我' : payer?.name || '对方'}付 · ${splitText(item)} · ${formatDate(item.spent_on)}`}
+                      : `${item.paid_by === user.id ? '我' : payer?.name || '对方'}付 · ${splitText(item)} · ${formatDate(item.spent_on)}${item.settled_at ? ' · 已结清' : ''}`}
                   </p>
                 </div>
                 <span className="expenses-item-amount">RM{yuan(item.amount_cents)}</span>
