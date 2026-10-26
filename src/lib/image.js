@@ -30,3 +30,34 @@ export function resizeToSquare(file, size) {
     img.src = url
   })
 }
+
+// 照片:不裁剪,只把长的那一边缩到 maxSide 以内,再压成 JPEG。
+// (头像要正方形所以裁;美食、风景照要保留完整的画面,所以只缩小。)
+export function resizeToFit(file, maxSide) {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    const url = URL.createObjectURL(file)
+
+    img.onload = () => {
+      // 已经比 maxSide 小的图不放大
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(img.width * scale)
+      canvas.height = Math.round(img.height * scale)
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+      URL.revokeObjectURL(url)
+      canvas.toBlob(
+        (blob) => (blob ? resolve(blob) : reject(new Error('图片处理失败'))),
+        'image/jpeg',
+        0.85,
+      )
+    }
+
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('读不了这张图片,换一张试试'))
+    }
+
+    img.src = url
+  })
+}

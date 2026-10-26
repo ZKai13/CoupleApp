@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
+import { resizeToFit } from '../lib/image'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
-// 清单的样子(勾选框、一行一行的列表、添加栏)和购物清单一模一样,直接用它的样式
+// 空状态、页面的留白沿用购物清单的样式
 import './Shopping.css'
 import './Wishlist.css'
 
@@ -15,15 +16,40 @@ const CATEGORIES = [
   { value: 'movie', icon: '🎬', label: '想看', placeholder: '想看什么?', doneLabel: '看过了' },
 ]
 
+// 去地图搜"位置"那一栏填的店名或地址。
+// 如果填的是网址(比如 Google 地图分享出来的链接),就直接打开它
+function mapsUrl(location) {
+  const loc = location.trim()
+  if (/^https?:\/\//i.test(loc)) return loc
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc)}`
+}
+
+// 每个心愿的照片存在 wishlist 存储桶里,固定叫 "心愿id/photo.jpg":换照片就是覆盖,不会留下旧文件
+const photoPath = (id) => `${id}/photo.jpg`
+
 function Wishlist() {
   const { getProfile } = useProfile()
   const [items, setItems] = useState([])
   const [category, setCategory] = useState('food')
-  const [newName, setNewName] = useState('')
   const [error, setError] = useState('')
   const [picked, setPicked] = useState(null) // "今天吃什么"抽到的那一家;null = 面板没开
   const [rolling, setRolling] = useState(false) // 正在"摇"(名字快速跳动)
   const timer = useRef(null)
+
+  // 添加/编辑面板。editing:正在改的那条心愿;新建时是 { isNew: true }。null = 面板没开
+  const [editing, setEditing] = useState(null)
+  const [editName, setEditName] = useState('')
+  const [editLocation, setEditLocation] = useState('')
+  const [viewing, setViewing] = useState(false) // 全屏看大图
+  const [showLocation, setShowLocation] = useState(false) // 具体位置那一栏默认收起,点"+ 添加位置"才展开
+  // 照片先留在手机里,点"保存"才一起上传:这样中途取消不会留下东西
+  const [photoBlob, setPhotoBlob] = useState(null) // 新选的照片(已经缩小好了)
+  const [photoPreview, setPhotoPreview] = useState(null) // 面板里显示的照片(新选的,或者原来的)
+  const [photoRemoved, setPhotoRemoved] = useState(false) // 点了"移除"
+  const [sheetError, setSheetError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false) // 点过一次"删除",等第二次确认
+  const fileInput = useRef(null)
 
   const current = CATEGORIES.find((c) => c.value === category)
 
@@ -52,17 +78,6 @@ function Wishlist() {
   // 离开页面时,别让"摇一摇"的计时器还在跑
   useEffect(() => () => clearInterval(timer.current), [])
 
-  async function addItem(e) {
-    e.preventDefault()
-    const name = newName.trim()
-    if (!name) return
-
-    const { error } = await supabase.from('wishlist_items').insert({ name, category })
-    if (error) setError(error.message)
-    else setNewName('')
-    loadItems()
-  }
-
   async function toggleDone(item) {
     const { error } = await supabase
       .from('wishlist_items')
@@ -72,9 +87,123 @@ function Wishlist() {
     loadItems()
   }
 
-  async function deleteItem(item) {
-    const { error } = await supabase.from('wishlist_items').delete().eq('id', item.id)
-    if (error) setError(error.message)
+  // ---- 添加/编辑面板 ----
+  // 新选的照片在手机上是一个临时网址,用完要释放,不然一直占着内存
+  function releasePreview() {
+    if (photoBlob && photoPreview) URL.revokeObjectURL(photoPreview)
+  }
+
+  function openSheet(item) {
+    releasePreview()
+    setEditing(item ?? { isNew: true })
+    setEditName(item?.name ?? '')
+    setEditLocation(item?.location ?? '')
+    setShowLocation(Boolean(item?.location))
+    setViewing(false)
+    setPhotoBlob(null)
+    setPhotoPreview(item?.photo_url ?? null)
+    setPhotoRemoved(false)
+    setSheetError('')
+    setConfirmDelete(false)
+  }
+
+  function closeSheet() {
+    releasePreview()
+    setViewing(false)
+    setEditing(null)
+  }
+
+  async function pickPhoto(e) {
+    const file = e.target.files?.[0]
+    e.target.value = '' // 清掉,这样下次选同一张也会触发
+    if (!file) return
+    setSheetError('')
+    try {
+      const blob = await resizeToFit(file, 1080)
+      releasePreview()
+      setPhotoBlob(blob)
+      setPhotoPreview(URL.createObjectURL(blob))
+      setPhotoRemoved(false)
+    } catch (err) {
+      setSheetError(err.message)
+    }
+  }
+
+  function removePhoto() {
+    releasePreview()
+    setPhotoBlob(null)
+    setPhotoPreview(null)
+    setPhotoRemoved(true)
+  }
+
+  // 把缩小好的照片传上去,返回它的网址
+  async function uploadPhoto(id) {
+    const path = photoPath(id)
+    const { error } = await supabase.storage.from('wishlist').upload(path, photoBlob, { upsert: true, contentType: 'image/jpeg' })
+    if (error) throw error
+    // 文件名每次都一样,浏览器会缓存旧图,所以网址后面加个时间,强迫它重新下载
+    const { data } = supabase.storage.from('wishlist').getPublicUrl(path)
+    return `${data.publicUrl}?v=${Date.now()}`
+  }
+
+  async function saveSheet(e) {
+    e.preventDefault()
+    const name = editName.trim()
+    if (!name || busy) return
+    setBusy(true)
+    setSheetError('')
+
+    try {
+      // 电影不需要位置
+      const fields = { name, location: category === 'movie' ? null : editLocation.trim() || null }
+
+      if (editing.isNew) {
+        // 先新增,拿到数据库给的编号;有照片的话,再用这个编号当文件夹名上传
+        const { data, error } = await supabase
+          .from('wishlist_items')
+          .insert({ ...fields, category })
+          .select('id')
+          .single()
+        if (error) throw error
+        if (photoBlob) {
+          const photo_url = await uploadPhoto(data.id)
+          const { error: photoError } = await supabase.from('wishlist_items').update({ photo_url }).eq('id', data.id)
+          if (photoError) throw photoError
+        }
+      } else {
+        let photo_url = editing.photo_url ?? null
+        if (photoBlob) {
+          photo_url = await uploadPhoto(editing.id)
+        } else if (photoRemoved) {
+          photo_url = null
+          supabase.storage.from('wishlist').remove([photoPath(editing.id)]) // 文件删不掉也没关系,不影响显示
+        }
+        const { error } = await supabase.from('wishlist_items').update({ ...fields, photo_url }).eq('id', editing.id)
+        if (error) throw error
+      }
+
+      closeSheet()
+      loadItems()
+    } catch (err) {
+      setSheetError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // 删除要点两次:第一次按钮变成"再点一次",防止手滑
+  async function deleteEditing() {
+    if (!confirmDelete) {
+      setConfirmDelete(true)
+      return
+    }
+    const { error } = await supabase.from('wishlist_items').delete().eq('id', editing.id)
+    if (error) {
+      setSheetError(error.message)
+      return
+    }
+    if (editing.photo_url) supabase.storage.from('wishlist').remove([photoPath(editing.id)])
+    closeSheet()
     loadItems()
   }
 
@@ -115,33 +244,35 @@ function Wishlist() {
     setPicked(null)
   }
 
+  // 一张卡片:有照片就铺在最上面;下面是名字、位置;最底下一行是谁加的 + "标记吃过了"
   function renderItem(item) {
     const adder = getProfile(item.added_by)
 
     return (
-      <li key={item.id} className={`shopping-item${item.is_done ? ' is-bought' : ''}`}>
-        <input
-          className="shopping-check"
-          type="checkbox"
-          checked={item.is_done}
-          onChange={() => toggleDone(item)}
-          aria-label={`标记 ${item.name} ${current.doneLabel}`}
-        />
-        <span className="shopping-item-name">{item.name}</span>
-        <span title={adder?.name || ''}>
-          <Avatar url={adder?.avatar_url} name={adder?.name} size={28} />
-        </span>
-        <button className="shopping-delete" onClick={() => deleteItem(item)} aria-label={`删除 ${item.name}`}>
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="M2 2l10 10M12 2L2 12" />
-          </svg>
+      <li key={item.id} className={`wish-card${item.is_done ? ' is-done' : ''}`}>
+        <button className="wish-card-main" onClick={() => openSheet(item)}>
+          {item.photo_url && <img className="wish-photo" src={item.photo_url} alt="" loading="lazy" />}
+          <span className="wish-name">{item.name}</span>
+          {item.location && <span className="wish-location">{item.location}</span>}
         </button>
+        <div className="wish-card-foot">
+          <span title={adder?.name || ''}>
+            <Avatar url={adder?.avatar_url} name={adder?.name} size={24} />
+          </span>
+          <button
+            className={`wish-done${item.is_done ? ' is-on' : ''}`}
+            aria-pressed={item.is_done}
+            onClick={() => toggleDone(item)}
+          >
+            {item.is_done ? `✓ ${current.doneLabel}` : `标记${current.doneLabel}`}
+          </button>
+        </div>
       </li>
     )
   }
 
   return (
-    <div className="shopping-page">
+    <div className="shopping-page wish-page">
       <TopNav title="心愿清单" backTo="/more" />
 
       <div className="wish-segmented" role="tablist">
@@ -158,21 +289,12 @@ function Wishlist() {
         ))}
       </div>
 
-      <form className="shopping-add wish-add" onSubmit={addItem}>
-        <input
-          className="shopping-add-input"
-          value={newName}
-          maxLength={50}
-          onChange={(e) => setNewName(e.target.value)}
-          placeholder={current.placeholder}
-          aria-label={current.placeholder}
-        />
-        <button className="shopping-add-orb" type="submit" disabled={!newName.trim()} aria-label="添加">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-            <path d="M10 4v12M4 10h12" />
-          </svg>
-        </button>
-      </form>
+      {/* 右下角悬浮的"+"(和记账页一样):单手拿手机,大拇指一点就能加一个 */}
+      <button className="wish-fab" onClick={() => openSheet(null)} aria-label={`添加${current.label}`}>
+        <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M8 2v12M2 8h12" />
+        </svg>
+      </button>
 
       {/* 只有"想吃"、并且有还没吃的,才出现抽签按钮 */}
       {category === 'food' && todo.length > 0 && (
@@ -186,21 +308,132 @@ function Wishlist() {
       {inCategory.length === 0 && (
         <div className="shopping-empty">
           <span className="shopping-empty-heart">♥</span>
-          先加一个吧
+          点右下角的 + 加一个吧
         </div>
       )}
 
-      {todo.length > 0 && <ul className="shopping-list">{todo.map(renderItem)}</ul>}
+      {todo.length > 0 && <ul className="wish-list">{todo.map(renderItem)}</ul>}
 
       {done.length > 0 && (
         <>
-          <h2 className="shopping-section-label">
+          <h2 className="wish-section-label">
             {current.doneLabel} · {done.length}
           </h2>
-          <ul className="shopping-list">{done.map(renderItem)}</ul>
+          <ul className="wish-list">{done.map(renderItem)}</ul>
         </>
       )}
 
+      {/* 添加/编辑面板:名字、照片、位置(编辑时还有删除) */}
+      {editing &&
+        createPortal(
+          <div className="sheet-scrim" onClick={closeSheet}>
+            <div className="sheet" role="dialog" aria-modal="true" aria-label={editing.isNew ? '添加心愿' : '编辑心愿'} onClick={(e) => e.stopPropagation()}>
+              <div className="sheet-header">
+                <h2 className="sheet-title">
+                  {current.icon} {current.label}
+                </h2>
+                <button className="sheet-close" onClick={closeSheet} aria-label="关闭">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M2 2l10 10M12 2L2 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <form className="wish-form" onSubmit={saveSheet}>
+                {/* 手机上点"添加照片"会让你选:拍一张,或者从相册里选 */}
+                <input ref={fileInput} type="file" accept="image/*" hidden onChange={pickPhoto} />
+                {photoPreview ? (
+                  <div>
+                    {/* 照片按原来的比例完整显示;点一下,全屏看大图 */}
+                    <button type="button" className="wish-photo-button" onClick={() => setViewing(true)} aria-label="查看大图">
+                      <img className="wish-photo-edit" src={photoPreview} alt="" />
+                    </button>
+                    <div className="wish-photo-actions">
+                      <button type="button" className="wish-link" onClick={() => fileInput.current.click()}>
+                        更换照片
+                      </button>
+                      <button type="button" className="wish-link" onClick={removePhoto}>
+                        移除
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" className="wish-photo-add" onClick={() => fileInput.current.click()}>
+                    📷 添加照片
+                  </button>
+                )}
+
+                <input
+                  className="sheet-input"
+                  value={editName}
+                  maxLength={50}
+                  placeholder={current.placeholder}
+                  aria-label="名字"
+                  onChange={(e) => setEditName(e.target.value)}
+                />
+                {/* 想去、想吃才有位置;电影没有 */}
+                {category !== 'movie' && (
+                  <>
+                    {showLocation ? (
+                      <input
+                        className="sheet-input"
+                        value={editLocation}
+                        maxLength={300}
+                        placeholder="店名、地址,或粘贴地图链接"
+                        aria-label="位置"
+                        onChange={(e) => setEditLocation(e.target.value)}
+                      />
+                    ) : (
+                      <button type="button" className="wish-link wish-link-left" onClick={() => setShowLocation(true)}>
+                        + 添加位置(选填)
+                      </button>
+                    )}
+                    {/* 只有填了位置才有地图按钮("想吃火锅"这种还没想好去哪家的,就不显示) */}
+                    {editLocation.trim() && (
+                      <a
+                        className="sheet-secondary wish-maps"
+                        href={mapsUrl(editLocation)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        在地图打开
+                      </a>
+                    )}
+                  </>
+                )}
+
+                {sheetError && <p className="sheet-error" role="alert">{sheetError}</p>}
+
+                <button className="sheet-primary wish-save" type="submit" disabled={!editName.trim() || busy}>
+                  {busy ? '保存中...' : editing.isNew ? '添加' : '保存'}
+                </button>
+                {!editing.isNew && (
+                  <button type="button" className="wish-delete-link" onClick={deleteEditing}>
+                    {confirmDelete ? '再点一次,确定删除' : '删除这个心愿'}
+                  </button>
+                )}
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* 全屏看大图:黑底,照片完整显示,点哪里都关闭 */}
+      {viewing &&
+        photoPreview &&
+        createPortal(
+          <div className="wish-viewer" role="dialog" aria-modal="true" aria-label="大图" onClick={() => setViewing(false)}>
+            <img src={photoPreview} alt="" />
+            <button className="wish-viewer-close" aria-label="关闭" onClick={() => setViewing(false)}>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M2 2l10 10M12 2L2 12" />
+              </svg>
+            </button>
+          </div>,
+          document.body,
+        )}
+
+      {/* 今天吃什么:抽中的那一家 */}
       {picked &&
         createPortal(
           <div className="sheet-scrim" onClick={closePicked}>
