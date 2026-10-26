@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
@@ -13,7 +13,6 @@ function Notes() {
   const [text, setText] = useState('')
   const [error, setError] = useState('')
   const [selectedId, setSelectedId] = useState(null) // 点了哪张自己的纸条(显示"删除")
-  const bottomRef = useRef(null)
 
   // 拿最近 200 张,最新的在最下面(像聊天)
   async function loadNotes() {
@@ -48,7 +47,9 @@ function Notes() {
 
   // 纸条变多时,自动滚到最底下
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: 'end' })
+    // 滚到整个页面的最底部。不能用 scrollIntoView:它会把最后一张纸条对齐到屏幕最下缘,
+    // 那里正好被"贴在底部的输入栏"盖住,所以会差一截
+    window.scrollTo({ top: document.documentElement.scrollHeight })
   }, [notes.length])
 
   async function sendNote(e) {
@@ -130,7 +131,6 @@ function Notes() {
           )
         })}
 
-        <div ref={bottomRef} />
       </div>
 
       {error && <p className="notes-error" role="alert">出错了:{error}</p>}
