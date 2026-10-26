@@ -9,7 +9,6 @@ const COMING_SOON = [
   { icon: '📅', title: '日历' },
   { icon: '🌟', title: '心愿清单' },
   { icon: '🎲', title: '今天吃什么' },
-  { icon: '😊', title: '今日心情' },
   { icon: '📷', title: '相册' },
 ]
 

@@ -1,0 +1,204 @@
+import { Fragment, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { supabase } from '../lib/supabase'
+import { useProfile } from '../lib/ProfileContext'
+import { LEFT_USER_ID } from '../lib/config'
+import { MOODS, getMood } from '../lib/moods'
+import Avatar from './Avatar'
+import './StatusCard.css'
+
+// 今天的日期,格式 2026-10-26(按手机的本地时间算,所以马来西亚的午夜才会换新的一天)
+function todayStr() {
+  const d = new Date()
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+// 首页上的"今天状态"卡片:两个人并排,各自今天选的表情和一句话。点自己那一边来选。
+function StatusCard() {
+  const { user, profile, partner, displayName, partnerName } = useProfile()
+  const [rows, setRows] = useState(null) // 今天所有人的状态;null = 还在加载
+  const [open, setOpen] = useState(false) // 选择面板开了没
+  const [mood, setMood] = useState(null)
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    function load() {
+      supabase
+        .from('daily_status')
+        .select('user_id, mood, note')
+        .eq('day', todayStr())
+        .then(({ data }) => setRows(data ?? []))
+    }
+    load()
+
+    // 实时同步:对方一选,这边马上变
+    const channel = supabase
+      .channel('home_status')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'daily_status' }, load)
+      .subscribe()
+
+    // 手机把 app 放在后台过了午夜,回来时要换成新的一天(昨天的状态不算今天)
+    function onVisible() {
+      if (document.visibilityState === 'visible') load()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+
+    // 屏幕一直亮着、app 一直开着时正好过了午夜:到点自己重新读一次,换成新的一天
+    let midnightTimer
+    function scheduleMidnight() {
+      const now = new Date()
+      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+      // 多等 1 秒,确保已经是新的一天了
+      midnightTimer = setTimeout(() => {
+        load()
+        scheduleMidnight()
+      }, nextMidnight - now + 1000)
+    }
+    scheduleMidnight()
+
+    return () => {
+      supabase.removeChannel(channel)
+      document.removeEventListener('visibilitychange', onVisible)
+      clearTimeout(midnightTimer)
+    }
+  }, [])
+
+  const mine = rows?.find((row) => row.user_id === user.id)
+  const theirs = rows?.find((row) => row.user_id !== user.id)
+
+  // 点自己那一边:把今天已经选过的带进面板,没选过就是空的
+  function openSheet() {
+    setMood(mine?.mood ?? null)
+    setNote(mine?.note ?? '')
+    setError('')
+    setOpen(true)
+  }
+
+  async function save(e) {
+    e.preventDefault()
+    if (!mood || busy) return
+    setBusy(true)
+    setError('')
+
+    // upsert = 今天还没有就新增,已经有了就修改(一个人一天只有一条)
+    const { error } = await supabase.from('daily_status').upsert(
+      { user_id: user.id, day: todayStr(), mood, note: note.trim() || null, updated_at: new Date().toISOString() },
+      { onConflict: 'user_id,day' },
+    )
+
+    setBusy(false)
+    if (error) {
+      setError(error.message)
+      return
+    }
+    setRows((list) => [...(list ?? []).filter((row) => row.user_id !== user.id), { user_id: user.id, mood, note: note.trim() || null }])
+    setOpen(false)
+  }
+
+  // 一个人的小块:头像 + 名字、表情、一句话
+  function renderPerson({ name, avatarUrl, status, isMe }) {
+    const m = getMood(status?.mood)
+    const content = (
+      <>
+        <span className="status-who">
+          <Avatar url={avatarUrl} name={name} size={24} />
+          <span className="status-name">{name}</span>
+        </span>
+        {rows === null ? (
+          <span className="status-mood">&nbsp;</span>
+        ) : m ? (
+          <span className="status-mood">
+            <span className="status-emoji">{m.icon}</span>
+            {m.label}
+          </span>
+        ) : (
+          <span className="status-mood is-empty">{isMe ? '点这里选' : '还没选'}</span>
+        )}
+        {status?.note && <span className="status-note">{status.note}</span>}
+      </>
+    )
+
+    // 自己的那一块可以点;对方的只看
+    return isMe ? (
+      <button className="status-person is-me" onClick={openSheet}>
+        {content}
+      </button>
+    ) : (
+      <div className="status-person">{content}</div>
+    )
+  }
+
+  // 左右位置固定:LEFT_USER_ID 那个人永远在左边,两部手机上看到的顺序一样。
+  // 没填(或对方还没出现)就保持"自己在左边"
+  const people = [
+    { key: 'me', name: displayName, avatarUrl: profile.avatar_url, status: mine, isMe: true },
+    partner && { key: 'partner', name: partnerName, avatarUrl: partner.avatar_url, status: theirs, isMe: false },
+  ].filter(Boolean)
+  if (partner && LEFT_USER_ID === partner.id) people.reverse()
+
+  return (
+    <section className="home-card">
+      <h2 className="home-card-title">💭 今天的状态</h2>
+      <div className="status-row">
+        {people.map((person) => (
+          <Fragment key={person.key}>{renderPerson(person)}</Fragment>
+        ))}
+      </div>
+
+      {open &&
+        createPortal(
+          <div className="sheet-scrim" onClick={() => setOpen(false)}>
+            <div className="sheet" role="dialog" aria-modal="true" aria-label="今天的状态" onClick={(e) => e.stopPropagation()}>
+              <div className="sheet-header">
+                <h2 className="sheet-title">今天的状态</h2>
+                <button className="sheet-close" onClick={() => setOpen(false)} aria-label="关闭">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M2 2l10 10M12 2L2 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <form onSubmit={save}>
+                <div className="status-moods" role="radiogroup" aria-label="心情">
+                  {MOODS.map((m) => (
+                    <button
+                      key={m.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={mood === m.value}
+                      className={`status-mood-option${mood === m.value ? ' is-on' : ''}`}
+                      onClick={() => setMood(m.value)}
+                    >
+                      <span className="status-mood-icon">{m.icon}</span>
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+
+                <input
+                  className="sheet-input status-note-input"
+                  placeholder="想说点什么?(选填)"
+                  aria-label="一句话"
+                  value={note}
+                  maxLength={30}
+                  onChange={(e) => setNote(e.target.value)}
+                />
+
+                {error && <p className="sheet-error" role="alert">{error}</p>}
+
+                <button className="sheet-primary status-save" type="submit" disabled={!mood || busy}>
+                  保存
+                </button>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </section>
+  )
+}
+
+export default StatusCard

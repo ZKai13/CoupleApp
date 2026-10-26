@@ -5,6 +5,7 @@ import { daysTogether, daysUntilNext, formatDate } from '../lib/dates'
 import { useProfile } from '../lib/ProfileContext'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
+import StatusCard from '../components/StatusCard'
 import './Home.css'
 
 // 分(整数)变成 "12.50" 这样给人看的元
@@ -86,6 +87,9 @@ function Home() {
           <span className="home-days-number">{main ? daysTogether(main.date) : '–'}</span> 天
         </p>
       </section>
+
+      {/* 今天的状态:我和对方各选了什么 */}
+      <StatusCard />
 
       {/* 下一个纪念日 */}
       <section className="home-card">
