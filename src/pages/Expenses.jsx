@@ -352,8 +352,9 @@ function Expenses() {
                     {getCategory(item.category).icon} {item.title}
                   </p>
                   <p className="expenses-item-meta">
-                    <Avatar url={payer?.avatar_url} name={payer?.name} size={20} />
+                    {/* 日期放在最前面,和上面的名字左边对齐;头像跟在后面 */}
                     {formatDate(item.spent_on)}
+                    <Avatar url={payer?.avatar_url} name={payer?.name} size={20} />
                   </p>
                 </div>
                 <span className="expenses-item-amount">RM{yuan(item.amount_cents)}</span>
