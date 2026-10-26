@@ -316,11 +316,15 @@ function Expenses() {
               const payerIsMe = pay.payer === user.id
               return (
                 <li key={pay.id} className="expenses-item is-settled">
+                  <Avatar url={getProfile(pay.payer)?.avatar_url} name={getProfile(pay.payer)?.name} size={32} />
                   <div className="expenses-item-text">
-                    <p className="expenses-item-title">💸 还款</p>
-                    <p className="expenses-item-meta">
-                      {payerIsMe ? `我还了${other}` : `${other}还了我`} · {formatDate(row.day)}
-                    </p>
+                    <span className="expenses-item-icon">💸</span>
+                    <div className="expenses-item-body">
+                      <p className="expenses-item-title">还款</p>
+                      <p className="expenses-item-meta">
+                        {payerIsMe ? `我还了${other}` : `${other}还了我`} · {formatDate(row.day)}
+                      </p>
+                    </div>
                   </div>
                   <span className="expenses-item-amount">RM{yuan(pay.amount_cents)}</span>
                   {pay.recorded_by === user.id && (
@@ -337,6 +341,8 @@ function Expenses() {
             const payer = getProfile(item.paid_by)
             return (
               <li key={item.id} className="expenses-item">
+                {/* 最左边是付钱的人的头像 */}
+                <Avatar url={payer?.avatar_url} name={payer?.name} size={32} />
                 {/* 自己记的,点一下可以修改 */}
                 <div
                   className={`expenses-item-text${item.paid_by === user.id ? ' is-editable' : ''}`}
@@ -348,14 +354,12 @@ function Expenses() {
                     onKeyDown: (e) => e.key === 'Enter' && openEdit(item),
                   })}
                 >
-                  <p className="expenses-item-title">
-                    {getCategory(item.category).icon} {item.title}
-                  </p>
-                  <p className="expenses-item-meta">
-                    {/* 日期放在最前面,和上面的名字左边对齐;头像跟在后面 */}
-                    {formatDate(item.spent_on)}
-                    <Avatar url={payer?.avatar_url} name={payer?.name} size={20} />
-                  </p>
+                  {/* 分类图标单独占一列,名字和日期在它右边上下对齐 */}
+                  <span className="expenses-item-icon">{getCategory(item.category).icon}</span>
+                  <div className="expenses-item-body">
+                    <p className="expenses-item-title">{item.title}</p>
+                    <p className="expenses-item-meta">{formatDate(item.spent_on)}</p>
+                  </div>
                 </div>
                 <span className="expenses-item-amount">RM{yuan(item.amount_cents)}</span>
 

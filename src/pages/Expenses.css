@@ -118,6 +118,24 @@
 .expenses-item-text {
   flex: 1;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 分类图标:自己一列 */
+.expenses-item-icon {
+  flex: none;
+  width: 24px;
+  font-size: 20px;
+  line-height: 1;
+  text-align: center;
+}
+
+/* 名字和日期上下叠在一起,左边对齐 */
+.expenses-item-body {
+  flex: 1;
+  min-width: 0;
 }
 
 .expenses-item-title {
@@ -381,4 +399,9 @@
   border: 1px solid var(--hairline);
   border-radius: var(--radius-full);
   cursor: pointer;
+}
+
+/* 最左边的头像不被挤扁 */
+.expenses-item > .avatar {
+  flex: none;
 }
