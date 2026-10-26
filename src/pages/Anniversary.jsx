@@ -7,8 +7,6 @@ import './Anniversary.css'
 
 function Anniversary() {
   const [items, setItems] = useState([])
-  const [newTitle, setNewTitle] = useState('')
-  const [newDate, setNewDate] = useState('')
   const [error, setError] = useState('')
   // 修改面板:正在改哪一个纪念日(null = 面板没开),以及面板里的输入
   const [editing, setEditing] = useState(null)
@@ -38,18 +36,11 @@ function Anniversary() {
     return () => supabase.removeChannel(channel)
   }, [])
 
-  async function addItem(e) {
-    e.preventDefault()
-    const title = newTitle.trim()
-    if (!title || !newDate) return
-
-    const { error } = await supabase.from('anniversaries').insert({ title, date: newDate })
-    if (error) setError(error.message)
-    else {
-      setNewTitle('')
-      setNewDate('')
-    }
-    loadItems()
+  // 点右下角的 +:面板是空的,保存时新增
+  function openAdd() {
+    setEditing({ isNew: true })
+    setEditTitle('')
+    setEditDate('')
   }
 
   function openEdit(item) {
@@ -64,7 +55,10 @@ function Anniversary() {
     const title = editTitle.trim()
     if (!title || !editDate || saving) return
     setSaving(true)
-    const { error } = await supabase.from('anniversaries').update({ title, date: editDate }).eq('id', editing.id)
+    // 新增就 insert,修改就 update
+    const { error } = editing.isNew
+      ? await supabase.from('anniversaries').insert({ title, date: editDate })
+      : await supabase.from('anniversaries').update({ title, date: editDate }).eq('id', editing.id)
     setSaving(false)
     if (error) {
       setError(error.message)
@@ -113,7 +107,7 @@ function Anniversary() {
 
       <h2 className="anniv-section-title">其他纪念日</h2>
 
-      {others.length === 0 && <p className="anniv-empty">还没有,加一个生日或者重要的日子吧</p>}
+      {others.length === 0 && <p className="anniv-empty">点右下角的 + 加一个生日或者重要的日子吧</p>}
 
       <ul className="anniv-list">
         {others.map((item) => (
@@ -141,33 +135,19 @@ function Anniversary() {
         ))}
       </ul>
 
-      <form className="anniv-form" onSubmit={addItem}>
-        <input
-          className="anniv-input"
-          value={newTitle}
-          onChange={(e) => setNewTitle(e.target.value)}
-          placeholder="纪念日名字,比如:她的生日"
-          aria-label="纪念日名字"
-        />
-        <input
-          className="anniv-input"
-          type="date"
-          value={newDate}
-          onChange={(e) => setNewDate(e.target.value)}
-          aria-label="日期"
-        />
-        <button className="anniv-add" type="submit" disabled={!newTitle.trim() || !newDate}>
-          添加纪念日
-        </button>
-      </form>
+      <button className="fab" onClick={openAdd} aria-label="添加纪念日">
+        <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M8 2v12M2 8h12" />
+        </svg>
+      </button>
 
-      {/* 修改纪念日:名字和日期 */}
+      {/* 添加 / 修改纪念日:名字和日期 */}
       {editing &&
         createPortal(
           <div className="sheet-scrim" onClick={() => setEditing(null)}>
-            <div className="sheet" role="dialog" aria-modal="true" aria-label="修改纪念日" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet" role="dialog" aria-modal="true" aria-label={editing.isNew ? "添加纪念日" : "修改纪念日"} onClick={(e) => e.stopPropagation()}>
               <div className="sheet-header">
-                <h2 className="sheet-title">修改纪念日</h2>
+                <h2 className="sheet-title">{editing.isNew ? "添加纪念日" : "修改纪念日"}</h2>
                 <button className="sheet-close" onClick={() => setEditing(null)} aria-label="关闭">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <path d="M2 2l10 10M12 2L2 12" />
@@ -179,6 +159,7 @@ function Anniversary() {
                   className="sheet-input"
                   value={editTitle}
                   maxLength={50}
+                  placeholder="名字,比如:她的生日"
                   aria-label="名字"
                   onChange={(e) => setEditTitle(e.target.value)}
                 />
@@ -190,7 +171,7 @@ function Anniversary() {
                   onChange={(e) => setEditDate(e.target.value)}
                 />
                 <button className="sheet-primary" type="submit" disabled={!editTitle.trim() || !editDate || saving}>
-                  {saving ? '保存中...' : '保存'}
+                  {saving ? '保存中...' : editing.isNew ? '添加' : '保存'}
                 </button>
               </form>
             </div>

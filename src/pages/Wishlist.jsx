@@ -358,7 +358,7 @@ function Wishlist() {
       </div>
 
       {/* 右下角悬浮的"+"(和记账页一样):单手拿手机,大拇指一点就能加一个 */}
-      <button className="wish-fab" onClick={() => openSheet(null)} aria-label={`添加${current.label}`}>
+      <button className="fab" onClick={() => openSheet(null)} aria-label={`添加${current.label}`}>
         <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <path d="M8 2v12M2 8h12" />
         </svg>

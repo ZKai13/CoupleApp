@@ -460,24 +460,3 @@
   cursor: pointer;
 }
 
-/* 右下角悬浮的"+"按钮:停在 Tab 栏上面 */
-.expenses-fab {
-  position: fixed;
-  z-index: 2;
-  right: max(var(--gutter), calc((100vw - 600px) / 2 + var(--gutter)));
-  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 12px);
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  color: var(--on-primary);
-  background: var(--primary);
-  border: none;
-  border-radius: var(--radius-full);
-  box-shadow: var(--shadow);
-  cursor: pointer;
-}
-
-.expenses-fab:active {
-  background: var(--primary-active);
-}

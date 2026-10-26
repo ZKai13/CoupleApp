@@ -2,15 +2,14 @@
   min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
   max-width: 600px;
   margin: 0 auto;
-  padding: 0 var(--gutter) 32px;
+  padding: 0 var(--gutter) 104px; /* 底部多留一截,不被右下角的 + 挡住 */
 }
 
-/* 写意见的表单 */
+/* 写意见的面板里:输入框 + 提交按钮上下排,撑满整行 */
 .fb-form {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-top: 8px;
 }
 
 .fb-input {
@@ -35,26 +34,6 @@
   background: var(--canvas);
   border-color: var(--ink);
   box-shadow: 0 0 0 1px var(--ink);
-}
-
-.fb-submit {
-  height: 48px;
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--on-primary);
-  background: var(--primary);
-  border: none;
-  border-radius: var(--radius-full);
-  cursor: pointer;
-}
-
-.fb-submit:active:not(:disabled) {
-  background: var(--primary-active);
-}
-
-.fb-submit:disabled {
-  background: var(--primary-disabled);
-  cursor: not-allowed;
 }
 
 .fb-error {
@@ -164,4 +143,8 @@
   .fb-check:checked {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23121212' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
   }
+}
+
+.fb-form .sheet-primary {
+  width: 100%;
 }

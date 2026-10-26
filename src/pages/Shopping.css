@@ -3,60 +3,7 @@
   max-width: 600px;
   margin: 0 auto;
   /* 左右留白;上下避开 iPhone 底部横条 */
-  padding: 0 var(--gutter) 32px;
-}
-
-/* 添加栏:仿 DESIGN.md 里的搜索胶囊 + 红色圆球按钮 */
-.shopping-add {
-  margin-top: 8px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 64px;
-  padding: 0 8px 0 24px;
-  background: var(--canvas);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-full);
-  box-shadow: var(--shadow);
-}
-
-.shopping-add-input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  /* iPhone 上输入框小于 16px 会自动放大页面 */
-  font-size: 16px;
-  color: var(--ink);
-  background: transparent;
-  border: none;
-  outline: none;
-}
-
-.shopping-add-input::placeholder {
-  color: var(--muted);
-}
-
-.shopping-add-orb {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  color: var(--on-primary);
-  background: var(--primary);
-  border: none;
-  border-radius: var(--radius-full);
-  cursor: pointer;
-}
-
-.shopping-add-orb:active {
-  background: var(--primary-active);
-}
-
-.shopping-add-orb:disabled {
-  background: var(--primary-disabled);
-  cursor: not-allowed;
+  padding: 0 var(--gutter) 104px; /* 底部多留一截,不被右下角的 + 挡住 */
 }
 
 .shopping-error {
@@ -68,14 +15,13 @@
 /* 清单 */
 .shopping-section-label {
   margin: 32px 0 4px;
-  padding-left: 25px; /* 和上面列表的内容左边对齐 */
   font-size: 14px;
   font-weight: 500;
   color: var(--muted);
 }
 
 .shopping-list {
-  margin: 0;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -85,10 +31,7 @@
   align-items: center;
   gap: 12px;
   min-height: 56px;
-  /* 内容往里缩,和上面添加栏里的内容排在同一条竖线上:
-     左边 25px = 添加栏的边框 1px + 内边距 24px(勾选圈对齐输入文字);
-     右边 13px = 添加栏的边框和内边距 9px + 圆钮比删除钮宽出的一半 4px("×"对齐"+") */
-  padding: 4px 13px 4px 25px;
+  padding: 4px 0;
   border-bottom: 1px solid var(--hairline-soft);
 }
 
@@ -160,4 +103,21 @@
   .shopping-check:checked {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23121212' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
   }
+}
+
+/* 添加面板 */
+.shopping-sheet-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.shopping-sheet-form .sheet-input,
+.shopping-sheet-form .sheet-primary {
+  width: 100%;
+}
+
+.shopping-added {
+  font-size: 14px;
+  color: var(--muted);
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import Avatar from '../components/Avatar'
@@ -9,6 +10,8 @@ function Shopping() {
   const { getProfile } = useProfile()
   const [items, setItems] = useState([])
   const [newName, setNewName] = useState('')
+  const [adding, setAdding] = useState(false) // 添加面板开了没
+  const [lastAdded, setLastAdded] = useState('') // 刚加的那一样,用来告诉你"加上了"
   const [error, setError] = useState('')
 
   // 从 Supabase 把整张清单拿下来
@@ -42,7 +45,10 @@ function Shopping() {
 
     const { error } = await supabase.from('shopping_items').insert({ name })
     if (error) setError(error.message)
-    else setNewName('')
+    else {
+      setNewName('')
+      setLastAdded(name)
+    }
     loadItems()
   }
 
@@ -99,27 +105,18 @@ function Shopping() {
     <div className="shopping-page">
       <TopNav title="购物清单" backTo="/more" />
 
-      <form className="shopping-add" onSubmit={addItem}>
-        <input
-          className="shopping-add-input"
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          placeholder="要买什么?"
-          aria-label="要买什么"
-        />
-        <button className="shopping-add-orb" type="submit" disabled={!newName.trim()} aria-label="添加">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-            <path d="M10 4v12M4 10h12" />
-          </svg>
-        </button>
-      </form>
+      <button className="fab" onClick={() => setAdding(true)} aria-label="添加">
+        <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M8 2v12M2 8h12" />
+        </svg>
+      </button>
 
       {error && <p className="shopping-error" role="alert">出错了:{error}</p>}
 
       {items.length === 0 && (
         <div className="shopping-empty">
           <span className="shopping-empty-heart">♥</span>
-          清单是空的,先加一样吧
+          点右下角的 + 加一样吧
         </div>
       )}
 
@@ -131,6 +128,36 @@ function Shopping() {
           <ul className="shopping-list">{done.map(renderItem)}</ul>
         </>
       )}
+      {/* 添加面板:加完不关,输入框清空,可以接着加下一样。加好了点右上角的 × */}
+      {adding &&
+        createPortal(
+          <div className="sheet-scrim" onClick={() => setAdding(false)}>
+            <div className="sheet" role="dialog" aria-modal="true" aria-label="添加" onClick={(e) => e.stopPropagation()}>
+              <div className="sheet-header">
+                <h2 className="sheet-title">要买什么?</h2>
+                <button className="sheet-close" onClick={() => setAdding(false)} aria-label="关闭">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M2 2l10 10M12 2L2 12" />
+                  </svg>
+                </button>
+              </div>
+              <form className="shopping-sheet-form" onSubmit={addItem}>
+                <input
+                  className="sheet-input"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  aria-label="要买什么"
+                  autoFocus
+                />
+                <button className="sheet-primary" type="submit" disabled={!newName.trim()}>
+                  添加
+                </button>
+                {lastAdded && <p className="shopping-added" aria-live="polite">已添加 ✓ {lastAdded}</p>}
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

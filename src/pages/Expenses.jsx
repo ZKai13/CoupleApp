@@ -279,7 +279,7 @@ function Expenses() {
       </div>
 
       {/* 右下角悬浮的"+":单手拿手机,大拇指一点就能记一笔 */}
-      <button className="expenses-fab" onClick={openAdd} aria-label="记一笔">
+      <button className="fab" onClick={openAdd} aria-label="记一笔">
         <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <path d="M8 2v12M2 8h12" />
         </svg>

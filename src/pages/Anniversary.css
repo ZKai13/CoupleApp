@@ -2,7 +2,7 @@
   min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
   max-width: 600px;
   margin: 0 auto;
-  padding: 0 var(--gutter) 32px;
+  padding: 0 var(--gutter) 104px; /* 底部多留一截,不被右下角的 + 挡住 */
 }
 
 /* 最大的一块:整个设计里唯一"字很大"的地方 */
@@ -144,57 +144,6 @@
 
 .anniv-delete:active {
   background: var(--surface-strong);
-}
-
-/* 添加表单 */
-.anniv-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 32px;
-}
-
-.anniv-input {
-  width: 100%;
-  height: 56px;
-  padding: 14px 20px;
-  /* iPhone 上输入框小于 16px 会自动放大页面 */
-  font-size: 16px;
-  color: var(--ink);
-  background: var(--surface-soft);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-  outline: none;
-}
-
-.anniv-input::placeholder {
-  color: var(--muted);
-}
-
-.anniv-input:focus {
-  background: var(--canvas);
-  border-color: var(--ink);
-  box-shadow: 0 0 0 1px var(--ink);
-}
-
-.anniv-add {
-  height: 48px;
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--on-primary);
-  background: var(--primary);
-  border: none;
-  border-radius: var(--radius-full);
-  cursor: pointer;
-}
-
-.anniv-add:active:not(:disabled) {
-  background: var(--primary-active);
-}
-
-.anniv-add:disabled {
-  background: var(--primary-disabled);
-  cursor: not-allowed;
 }
 
 /* 修改纪念日面板:名字、日期、保存按钮上下排,撑满整行 */
