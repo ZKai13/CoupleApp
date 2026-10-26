@@ -7,7 +7,7 @@ import './More.css'
 // 还没做的功能(对应 TODOLIST.md)。做好一个,就把它挪出这里,变成上面可以点的卡片
 const COMING_SOON = [
   { icon: '📅', title: '日历' },
-  { icon: '📷', title: '相册' },
+  { icon: '🎞️', title: '回忆' },
 ]
 
 function More() {

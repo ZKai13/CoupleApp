@@ -31,7 +31,7 @@ function Login() {
       <header className="login-header">
         <div className="login-logo">♥</div>
         <h1 className="login-title">我们的小窝</h1>
-        <p className="login-tagline">有你在的地方,就是家</p>
+        <p className="login-tagline">今天也要好好在一起</p>
       </header>
 
       <form className="login-form" onSubmit={handleSubmit}>

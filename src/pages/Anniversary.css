@@ -83,6 +83,23 @@
   border-bottom: 1px solid var(--hairline-soft);
 }
 
+/* 名字、日期、还有几天,合成一个大按钮,整块都能点;× 在它右边,是另一个按钮 */
+.anniv-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
 .anniv-item-text {
   flex: 1;
   min-width: 0;
@@ -178,4 +195,16 @@
 .anniv-add:disabled {
   background: var(--primary-disabled);
   cursor: not-allowed;
+}
+
+/* 修改纪念日面板:名字、日期、保存按钮上下排,撑满整行 */
+.anniv-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.anniv-edit-form .sheet-input,
+.anniv-edit-form .sheet-primary {
+  width: 100%;
 }

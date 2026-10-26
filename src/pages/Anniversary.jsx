@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { daysTogether, daysUntilNext, formatDate, nextMilestone } from '../lib/dates'
 import TopNav from '../components/TopNav'
@@ -9,6 +10,11 @@ function Anniversary() {
   const [newTitle, setNewTitle] = useState('')
   const [newDate, setNewDate] = useState('')
   const [error, setError] = useState('')
+  // 修改面板:正在改哪一个纪念日(null = 面板没开),以及面板里的输入
+  const [editing, setEditing] = useState(null)
+  const [editTitle, setEditTitle] = useState('')
+  const [editDate, setEditDate] = useState('')
+  const [saving, setSaving] = useState(false)
 
   async function loadItems() {
     const { data, error } = await supabase
@@ -43,6 +49,28 @@ function Anniversary() {
       setNewTitle('')
       setNewDate('')
     }
+    loadItems()
+  }
+
+  function openEdit(item) {
+    setEditing(item)
+    setEditTitle(item.title)
+    setEditDate(item.date)
+  }
+
+  // 点"保存"才真的改:日期选择器滚动时日期会不停变,不能一滚就存
+  async function saveEdit(e) {
+    e.preventDefault()
+    const title = editTitle.trim()
+    if (!title || !editDate || saving) return
+    setSaving(true)
+    const { error } = await supabase.from('anniversaries').update({ title, date: editDate }).eq('id', editing.id)
+    setSaving(false)
+    if (error) {
+      setError(error.message)
+      return
+    }
+    setEditing(null)
     loadItems()
   }
 
@@ -90,13 +118,16 @@ function Anniversary() {
       <ul className="anniv-list">
         {others.map((item) => (
           <li key={item.id} className="anniv-item">
-            <div className="anniv-item-text">
-              <span className="anniv-item-title">{item.title}</span>
-              <span className="anniv-item-date">{formatDate(item.date)}</span>
-            </div>
-            <span className={`anniv-item-left${item.daysLeft === 0 ? ' is-today' : ''}`}>
-              {item.daysLeft === 0 ? '就是今天 ♥' : `还有 ${item.daysLeft} 天`}
-            </span>
+            {/* 点这一块(名字、日期、还有几天)打开修改面板 */}
+            <button className="anniv-item-main" onClick={() => openEdit(item)} aria-label={`修改 ${item.title}`}>
+              <span className="anniv-item-text">
+                <span className="anniv-item-title">{item.title}</span>
+                <span className="anniv-item-date">{formatDate(item.date)}</span>
+              </span>
+              <span className={`anniv-item-left${item.daysLeft === 0 ? ' is-today' : ''}`}>
+                {item.daysLeft === 0 ? '就是今天 ♥' : `还有 ${item.daysLeft} 天`}
+              </span>
+            </button>
             <button
               className="anniv-delete"
               onClick={() => deleteItem(item)}
@@ -129,6 +160,43 @@ function Anniversary() {
           添加纪念日
         </button>
       </form>
+
+      {/* 修改纪念日:名字和日期 */}
+      {editing &&
+        createPortal(
+          <div className="sheet-scrim" onClick={() => setEditing(null)}>
+            <div className="sheet" role="dialog" aria-modal="true" aria-label="修改纪念日" onClick={(e) => e.stopPropagation()}>
+              <div className="sheet-header">
+                <h2 className="sheet-title">修改纪念日</h2>
+                <button className="sheet-close" onClick={() => setEditing(null)} aria-label="关闭">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M2 2l10 10M12 2L2 12" />
+                  </svg>
+                </button>
+              </div>
+              <form className="anniv-edit-form" onSubmit={saveEdit}>
+                <input
+                  className="sheet-input"
+                  value={editTitle}
+                  maxLength={50}
+                  aria-label="名字"
+                  onChange={(e) => setEditTitle(e.target.value)}
+                />
+                <input
+                  className="sheet-input"
+                  type="date"
+                  value={editDate}
+                  aria-label="日期"
+                  onChange={(e) => setEditDate(e.target.value)}
+                />
+                <button className="sheet-primary" type="submit" disabled={!editTitle.trim() || !editDate || saving}>
+                  {saving ? '保存中...' : '保存'}
+                </button>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }
