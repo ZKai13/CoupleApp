@@ -237,7 +237,20 @@
   background: var(--primary-active);
 }
 
-/* 已结清的账变淡 */
+/* 还款记录:比普通账单淡一点 */
 .expenses-item.is-settled {
-  opacity: 0.55;
+  opacity: 0.7;
+}
+
+.expenses-settle-text {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.expenses-settle-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
 }
