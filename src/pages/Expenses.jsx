@@ -27,8 +27,11 @@ function yuan(cents) {
 }
 
 function Expenses() {
-  const { user, getProfile, partnerName } = useProfile()
+  const { user, partner, getProfile, partnerName } = useProfile()
   const [allItems, setAllItems] = useState([])
+  const [settlements, setSettlements] = useState([]) // 还款记录
+  const [settleOpen, setSettleOpen] = useState(false) // 结清弹窗开了没
+  const [settleAmount, setSettleAmount] = useState('') // 这次还多少(元)
   const [title, setTitle] = useState('')
   const [amount, setAmount] = useState('') // 输入框里是"元",存进数据库时再换成"分"
   const [split, setSplit] = useState('half')
@@ -47,6 +50,12 @@ function Expenses() {
 
     if (error) setError(error.message)
     else setAllItems(data)
+
+    const { data: paid } = await supabase
+      .from('settlements')
+      .select('*')
+      .order('created_at', { ascending: false })
+    if (paid) setSettlements(paid)
   }
 
   useEffect(() => {
@@ -56,6 +65,7 @@ function Expenses() {
     const channel = supabase
       .channel('expenses_changes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, loadItems)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'settlements' }, loadItems)
       .subscribe()
 
     return () => supabase.removeChannel(channel)
@@ -86,24 +96,61 @@ function Expenses() {
   // 谁欠谁:每一笔里,"对方欠付钱的人"多少钱
   //   我付的:对方欠我 → 加;对方付的:我欠对方 → 减
   // 结果 balance > 0 是对方欠我,< 0 是我欠对方
-  // 已经结清的不再算
-  const balance = items.filter((item) => !item.settled_at).reduce((sum, item) => {
+  const spendBalance = items.reduce((sum, item) => {
     const owed =
       item.split === 'half' ? Math.round(item.amount_cents / 2) : item.split === 'other' ? item.amount_cents : 0
     return item.paid_by === user.id ? sum + owed : sum - owed
   }, 0)
+  // 还款会抵掉欠款:我还给对方 → 我欠的变少(+);对方还给我 → 对方欠的变少(-)
+  const balance = settlements.reduce(
+    (sum, pay) => (pay.payer === user.id ? sum + pay.amount_cents : sum - pay.amount_cents),
+    spendBalance,
+  )
 
   const other = partnerName || '对方'
   const balanceText =
     balance === 0 ? '两清了 ✨' : balance > 0 ? `${other}欠我 RM${yuan(balance)}` : `我欠${other} RM${yuan(-balance)}`
 
-  // 结清:把现在所有没结清的共同账一次标记掉(数据库里的 settle_up 函数负责)
-  async function settleUp() {
-    if (!window.confirm(`${balanceText}\n\n确定要结清吗?结清后欠款归零,账单会保留。`)) return
-    const { error } = await supabase.rpc('settle_up')
+  // 打开结清弹窗:金额默认填"全部欠款",可以改成只还一部分
+  function openSettle() {
+    setSettleAmount(yuan(Math.abs(balance)))
+    setSettleOpen(true)
+  }
+
+  const settleCents = Math.round(parseFloat(settleAmount) * 100)
+  const canSettle = settleCents > 0 && settleCents <= Math.abs(balance)
+
+  async function addSettlement(e) {
+    e.preventDefault()
+    if (!canSettle) return
+
+    // balance > 0 是对方欠我,所以是对方还钱;否则是我还钱
+    const payer = balance > 0 ? partner?.id : user.id
+    const { error } = await supabase
+      .from('settlements')
+      .insert({ amount_cents: settleCents, payer })
+
+    if (error) setError(error.message)
+    else {
+      setError('')
+      setSettleOpen(false)
+    }
+    loadItems()
+  }
+
+  async function deleteSettlement(pay) {
+    const { error } = await supabase.from('settlements').delete().eq('id', pay.id)
     if (error) setError(error.message)
     loadItems()
   }
+
+  // 列表:账单和还款按日期混在一起,新的在上面。私人账里没有还款
+  const rows = [
+    ...items.map((item) => ({ kind: 'expense', day: item.spent_on, created: item.created_at, item })),
+    ...(isMine
+      ? []
+      : settlements.map((pay) => ({ kind: 'settlement', day: pay.created_at.slice(0, 10), created: pay.created_at, pay }))),
+  ].sort((a, b) => (a.day === b.day ? b.created.localeCompare(a.created) : b.day.localeCompare(a.day)))
 
   const cents = Math.round(parseFloat(amount) * 100)
   const canSave = title.trim() && cents > 0
@@ -176,7 +223,7 @@ function Expenses() {
           <div className="expenses-summary-row">
             <p className="expenses-summary-balance">{balanceText}</p>
             {balance !== 0 && (
-              <button className="expenses-settle" onClick={settleUp}>
+              <button className="expenses-settle" onClick={openSettle}>
                 结清
               </button>
             )}
@@ -184,24 +231,47 @@ function Expenses() {
         )}
       </section>
 
-      {items.length === 0 ? (
+      {rows.length === 0 ? (
         <p className="expenses-empty">
           <span className="expenses-empty-icon">💰</span>
           {isMine ? '还没有私人账单,只有你自己能看到' : '还没有账单'}
         </p>
       ) : (
         <ul className="expenses-list">
-          {items.map((item) => {
+          {rows.map((row) => {
+            if (row.kind === 'settlement') {
+              const pay = row.pay
+              const payerIsMe = pay.payer === user.id
+              return (
+                <li key={pay.id} className="expenses-item is-settled">
+                  <div className="expenses-item-text">
+                    <p className="expenses-item-title">💸 还款</p>
+                    <p className="expenses-item-meta">
+                      {payerIsMe ? `我还了${other}` : `${other}还了我`} · {formatDate(row.day)}
+                    </p>
+                  </div>
+                  <span className="expenses-item-amount">RM{yuan(pay.amount_cents)}</span>
+                  {pay.recorded_by === user.id && (
+                    <button className="expenses-delete" onClick={() => deleteSettlement(pay)} aria-label="删除这笔还款">
+                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                        <path d="M2 2l10 10M12 2L2 12" />
+                      </svg>
+                    </button>
+                  )}
+                </li>
+              )
+            }
+            const item = row.item
             const payer = getProfile(item.paid_by)
             return (
-              <li key={item.id} className={`expenses-item${item.settled_at ? ' is-settled' : ''}`}>
+              <li key={item.id} className="expenses-item">
                 <div className="expenses-item-text">
                   <p className="expenses-item-title">{item.title}</p>
                   <p className="expenses-item-meta">
                     <Avatar url={payer?.avatar_url} name={payer?.name} size={20} />
                     {isMine
                       ? formatDate(item.spent_on)
-                      : `${item.paid_by === user.id ? '我' : payer?.name || '对方'}付 · ${splitText(item)} · ${formatDate(item.spent_on)}${item.settled_at ? ' · 已结清' : ''}`}
+                      : `${item.paid_by === user.id ? '我' : payer?.name || '对方'}付 · ${splitText(item)} · ${formatDate(item.spent_on)}`}
                   </p>
                 </div>
                 <span className="expenses-item-amount">RM{yuan(item.amount_cents)}</span>
@@ -219,6 +289,49 @@ function Expenses() {
           })}
         </ul>
       )}
+
+      {settleOpen &&
+        createPortal(
+          <div className="sheet-scrim" onClick={() => setSettleOpen(false)}>
+            <div
+              className="sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label="结清"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="sheet-header">
+                <h2 className="sheet-title">结清</h2>
+                <button className="sheet-close" onClick={() => setSettleOpen(false)} aria-label="关闭">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M2 2l10 10M12 2L2 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <form className="expenses-form" onSubmit={addSettlement}>
+                <p className="expenses-settle-text">
+                  {balance > 0 ? `${other}还我多少?` : `我还${other}多少?`}
+                  <span className="expenses-settle-hint">一共欠 RM{yuan(Math.abs(balance))},可以只还一部分</span>
+                </p>
+                <input
+                  className="expenses-input"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  placeholder="金额(RM)"
+                  value={settleAmount}
+                  onChange={(e) => setSettleAmount(e.target.value)}
+                />
+                <button className="expenses-add" type="submit" disabled={!canSettle}>
+                  记下这笔还款
+                </button>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
 
       {open &&
         // 用 portal 把弹窗放到 body 最外层(样式和"我的资料"弹窗共用)
