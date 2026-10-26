@@ -8,7 +8,9 @@
 
     <!-- PWA:让它能加到主屏幕 -->
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#ff6b8b" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121212" />
 
     <!-- iPhone 专用设置 -->
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

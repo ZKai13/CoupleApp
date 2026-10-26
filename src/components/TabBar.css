@@ -12,7 +12,10 @@
   max-width: 420px;
   margin: 0 auto;
   padding: 6px;
-  background: var(--canvas);
+  /* 半透明毛玻璃(apple-design):后面的内容会隐约透出来 */
+  background: color-mix(in srgb, var(--canvas) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
   border-radius: var(--radius-full);
   box-shadow: var(--shadow);
 }
