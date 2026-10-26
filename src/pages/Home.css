@@ -103,8 +103,46 @@
   font-weight: 700;
 }
 
-/* 整张卡片可以点,去记账页 */
-.home-card-link {
+/* 卡片标题那一行:左边标题,右边"我们的 / 我的"切换 */
+.home-spent-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home-spent-header .home-card-title {
+  margin-bottom: 0;
+}
+
+.home-toggle {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  background: var(--canvas);
+  border-radius: var(--radius-full);
+}
+
+.home-toggle-item {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.home-toggle-item.is-on {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+/* 数字这一块可以点,去记账页 */
+.home-spent-link {
+  margin-top: 8px;
   color: inherit;
   text-decoration: none;
 }
