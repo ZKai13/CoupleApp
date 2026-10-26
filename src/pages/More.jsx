@@ -7,14 +7,13 @@ import './More.css'
 // 还没做的功能(对应 TODOLIST.md)。做好一个,就把它挪出这里,变成上面可以点的卡片
 const COMING_SOON = [
   { icon: '📅', title: '日历' },
-  { icon: '🌟', title: '心愿清单' },
-  { icon: '🎲', title: '今天吃什么' },
   { icon: '📷', title: '相册' },
 ]
 
 function More() {
   const [todoCount, setTodoCount] = useState(null)
   const [feedbackCount, setFeedbackCount] = useState(null)
+  const [wishCount, setWishCount] = useState(null)
 
   // 只数一下"还没买"有几样,不用把整张清单拿下来
   useEffect(() => {
@@ -33,6 +32,16 @@ function More() {
       .then(({ count }) => setFeedbackCount(count))
   }, [])
 
+  useEffect(() => {
+    supabase
+      .from('wishlist_items')
+      .select('*', { count: 'exact', head: true })
+      .eq('is_done', false)
+      .then(({ count }) => setWishCount(count))
+  }, [])
+
+  const wishHint =
+    wishCount === null ? ' ' : wishCount === 0 ? '没有待实现的' : `${wishCount} 个待实现`
   const shoppingHint =
     todoCount === null ? ' ' : todoCount === 0 ? '没有要买的啦' : `还有 ${todoCount} 样没买`
   const feedbackHint =
@@ -47,6 +56,12 @@ function More() {
           <span className="more-card-icon">🛒</span>
           <span className="more-card-title">购物清单</span>
           <span className="more-card-hint">{shoppingHint}</span>
+        </Link>
+
+        <Link to="/wishlist" className="more-card">
+          <span className="more-card-icon">🌟</span>
+          <span className="more-card-title">心愿清单</span>
+          <span className="more-card-hint">{wishHint}</span>
         </Link>
 
         <Link to="/anniversary" className="more-card">

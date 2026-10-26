@@ -68,6 +68,7 @@
 /* 清单 */
 .shopping-section-label {
   margin: 32px 0 4px;
+  padding-left: 25px; /* 和上面列表的内容左边对齐 */
   font-size: 14px;
   font-weight: 500;
   color: var(--muted);
@@ -84,7 +85,10 @@
   align-items: center;
   gap: 12px;
   min-height: 56px;
-  padding: 4px 0;
+  /* 内容往里缩,和上面添加栏里的内容排在同一条竖线上:
+     左边 25px = 添加栏的边框 1px + 内边距 24px(勾选圈对齐输入文字);
+     右边 13px = 添加栏的边框和内边距 9px + 圆钮比删除钮宽出的一半 4px("×"对齐"+") */
+  padding: 4px 13px 4px 25px;
   border-bottom: 1px solid var(--hairline-soft);
 }
 

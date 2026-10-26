@@ -1,0 +1,82 @@
+/* 三个分类:装在同一个灰色胶囊里的分段条(和记账页的"怎么分"一样的样子) */
+.wish-segmented {
+  display: flex;
+  gap: 2px;
+  margin-top: 8px;
+  padding: 4px;
+  background: var(--surface-strong);
+  border-radius: var(--radius-full);
+}
+
+.wish-segment {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  /* 只写要动的东西,不写 all */
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+
+.wish-segment.is-on {
+  color: var(--primary);
+  background: var(--canvas);
+  box-shadow: var(--shadow);
+}
+
+/* 深色模式:选中的那一格用比轨道更亮的灰,字用白色 */
+@media (prefers-color-scheme: dark) {
+  .wish-segment.is-on {
+    color: var(--ink);
+    background: var(--border-strong);
+    box-shadow: none;
+  }
+}
+
+/* 分段条下面是添加栏,留一点距离 */
+.wish-add {
+  margin-top: 16px;
+}
+
+/* "今天吃什么"按钮 */
+.wish-draw {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin: 16px 0 12px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+/* 抽中的那一家:整个面板里最大的字 */
+.wish-result {
+  padding: 24px 0 32px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.wish-result-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.wish-result-actions .sheet-secondary,
+.wish-result-actions .sheet-primary {
+  flex: 1;
+  height: 56px;
+  border-radius: var(--radius-full);
+}
