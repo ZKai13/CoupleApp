@@ -32,12 +32,12 @@
   padding: 24px var(--gutter) max(24px, env(safe-area-inset-bottom));
   background: var(--canvas);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  animation: sheet-up 0.2s ease-out;
+  animation: sheet-up 0.3s var(--ease-drawer);
 }
 
 @keyframes sheet-up {
-  from { transform: translateY(40px); opacity: 0; }
-  to { transform: none; opacity: 1; }
+  from { transform: translateY(100%); }
+  to { transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

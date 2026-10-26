@@ -89,7 +89,7 @@ function Expenses() {
 
   const other = partnerName || '对方'
   const balanceText =
-    balance === 0 ? '两清了 ✨' : balance > 0 ? `${other}欠我 ¥${yuan(balance)}` : `我欠${other} ¥${yuan(-balance)}`
+    balance === 0 ? '两清了 ✨' : balance > 0 ? `${other}欠我 RM${yuan(balance)}` : `我欠${other} RM${yuan(-balance)}`
 
   const cents = Math.round(parseFloat(amount) * 100)
   const canSave = title.trim() && cents > 0
@@ -131,7 +131,7 @@ function Expenses() {
       <section className="expenses-summary">
         <div>
           <p className="expenses-summary-label">本月一共花了</p>
-          <p className="expenses-summary-total">¥{yuan(monthTotal)}</p>
+          <p className="expenses-summary-total">RM{yuan(monthTotal)}</p>
         </div>
         <p className="expenses-summary-balance">{balanceText}</p>
       </section>
@@ -155,7 +155,7 @@ function Expenses() {
                     {formatDate(item.spent_on)}
                   </p>
                 </div>
-                <span className="expenses-item-amount">¥{yuan(item.amount_cents)}</span>
+                <span className="expenses-item-amount">RM{yuan(item.amount_cents)}</span>
 
                 {/* 只有自己记的才能删 */}
                 {item.paid_by === user.id && (
@@ -205,7 +205,7 @@ function Expenses() {
               inputMode="decimal"
               min="0"
               step="0.01"
-              placeholder="金额(元)"
+              placeholder="金额(RM)"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
             />
