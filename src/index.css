@@ -92,6 +92,22 @@ select {
   font-size: 16px;
 }
 
+/* iPhone 的日期框有自己的一套内部尺寸:不管会撑出容器、也不听 height 的话。
+   去掉它的原生外观,再让文字靠左,和别的输入框一致 */
+input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+}
+
+input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.2em;
+}
+
 body {
   margin: 0;
 }
