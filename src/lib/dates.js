@@ -69,3 +69,10 @@ export function formatDate(str) {
   const [y, m, d] = str.split('-').map(Number)
   return `${y} 年 ${m} 月 ${d} 日`
 }
+
+// "2026-10-26" -> "10/26 星期一"(账单按天分组时的小标题)
+export function dayHeading(str) {
+  const d = parseDate(str)
+  const weekday = '日一二三四五六'[d.getDay()]
+  return `${d.getMonth() + 1}/${d.getDate()} 星期${weekday}`
+}

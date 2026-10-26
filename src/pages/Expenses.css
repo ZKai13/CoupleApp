@@ -99,11 +99,33 @@
   font-size: 32px;
 }
 
-.expenses-list {
+/* 按天分组:一天一个小标题 + 一张卡片 */
+.expenses-days {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.expenses-day-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.expenses-day-card {
   margin: 0;
-  /* 左右缩进 20px,和上面卡片里的字(卡片内边距 20px)对齐 */
-  padding: 8px 20px 0;
+  /* 左右 20px:和最上面总结卡里的字对齐 */
+  padding: 0 20px;
   list-style: none;
+  background: var(--surface-soft);
+  border-radius: var(--radius-lg);
+}
+
+.expenses-day-card .expenses-item:last-child {
+  border-bottom: none;
 }
 
 .expenses-item {
@@ -295,55 +317,6 @@
   color: var(--muted-soft);
   cursor: not-allowed;
   opacity: 0.5;
-}
-
-/* 分类统计:每个分类一行,中间是一条横条 */
-.expenses-stats {
-  margin-top: 16px;
-  padding: 20px;
-  background: var(--surface-soft);
-  border-radius: var(--radius-lg);
-}
-
-.expenses-stats-title {
-  margin-bottom: 12px;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.expenses-stat {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 32px;
-}
-
-.expenses-stat-name {
-  flex: none;
-  width: 80px;
-  font-size: 14px;
-}
-
-.expenses-stat-track {
-  flex: 1;
-  height: 8px;
-  overflow: hidden;
-  background: var(--canvas);
-  border-radius: var(--radius-full);
-}
-
-.expenses-stat-bar {
-  height: 100%;
-  background: var(--primary);
-  border-radius: var(--radius-full);
-}
-
-.expenses-stat-amount {
-  flex: none;
-  min-width: 72px;
-  font-size: 14px;
-  font-weight: 600;
-  text-align: right;
 }
 
 /* 自己记的账,整块文字可以点,点了去修改 */
