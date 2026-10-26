@@ -1,0 +1,74 @@
+/* 悬浮在屏幕下方的胶囊形按钮条 */
+.tab-bar {
+  position: fixed;
+  left: var(--gutter);
+  right: var(--gutter);
+  /* 离屏幕底部留一点空隙,iPhone 的小横杠也算在里面 */
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  height: 64px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 6px;
+  background: var(--canvas);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow);
+}
+
+.tab-bar-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--muted-soft);
+  text-decoration: none;
+  border-radius: var(--radius-full);
+}
+
+/* NavLink 会自动给"当前所在的页面"加上 active:整颗按钮变成粉色小胶囊 */
+.tab-bar-item.active {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.tab-bar-icon {
+  position: relative;
+  font-size: 22px;
+  line-height: 1;
+  /* 没选中的图标变淡,选中的才鲜艳 */
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.tab-bar-item.active .tab-bar-icon {
+  filter: none;
+  opacity: 1;
+}
+
+.tab-bar-label {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tab-bar-dot {
+  position: absolute;
+  top: -6px;
+  right: -12px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--on-primary);
+  background: var(--primary);
+  border-radius: var(--radius-full);
+  /* 红点本身不跟着图标变灰变淡 */
+  filter: none;
+}

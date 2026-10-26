@@ -1,5 +1,5 @@
 .notes-page {
-  min-height: 100svh;
+  min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
   max-width: 600px;
   margin: 0 auto;
   padding: 0 var(--gutter);
@@ -104,13 +104,14 @@
 /* 输入栏:贴在屏幕最底下 */
 .notes-composer {
   position: sticky;
-  bottom: 0;
+  /* 停在 Tab 栏上面 */
+  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
   gap: 8px;
   /* 抵消页面左右留白,让上方分隔线贴满屏幕宽度 */
   margin: 0 calc(var(--gutter) * -1);
-  padding: 12px var(--gutter) max(12px, env(safe-area-inset-bottom));
+  padding: 12px var(--gutter);
   background: var(--canvas);
   border-top: 1px solid var(--hairline);
 }

@@ -1,0 +1,74 @@
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import './TabBar.css'
+
+// 底部的按钮们。soon: true 的是还没做的,按了没反应
+// also:这个按钮"管辖"的其他页面。比如在购物清单页,"更多"也要亮着
+const TABS = [
+  { to: '/', icon: '🏠', label: '首页' },
+  { to: '/expenses', icon: '💰', label: '记账', soon: true },
+  { to: '/notes', icon: '💌', label: '小纸条' },
+  { to: '/more', icon: '➕', label: '更多', also: ['/shopping', '/anniversary', '/feedback'] },
+]
+
+function TabBar() {
+  const [unread, setUnread] = useState(0)
+  // 换页面时 pathname 会变,拿它来触发"重新数一次未读"
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    function loadUnread() {
+      supabase.rpc('unread_notes_count').then(({ data }) => setUnread(data ?? 0))
+    }
+
+    loadUnread()
+
+    // 对方发了新纸条时马上更新红点
+    const channel = supabase
+      .channel('tabbar_notes_changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notes' }, loadUnread)
+      .subscribe()
+
+    return () => supabase.removeChannel(channel)
+  }, [pathname])
+
+  return (
+    <nav className="tab-bar">
+      {TABS.map((tab) => {
+        const content = (
+          <>
+            <span className="tab-bar-icon">
+              {tab.icon}
+              {tab.to === '/notes' && unread > 0 && (
+                <span className="tab-bar-dot" aria-label={`${unread} 张未读`}>
+                  {unread > 99 ? '99+' : unread}
+                </span>
+              )}
+            </span>
+            <span className="tab-bar-label">{tab.label}</span>
+          </>
+        )
+
+        // 还没做的功能:普通的 div,不是链接,所以按了没反应
+        if (tab.soon) {
+          return (
+            <div key={tab.to} className="tab-bar-item" aria-disabled="true">
+              {content}
+            </div>
+          )
+        }
+
+        const paths = [tab.to, ...(tab.also ?? [])]
+        const active = paths.includes(pathname)
+        return (
+          <Link key={tab.to} to={tab.to} className={`tab-bar-item${active ? ' active' : ''}`}>
+            {content}
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}
+
+export default TabBar

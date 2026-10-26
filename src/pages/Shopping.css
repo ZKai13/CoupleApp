@@ -1,9 +1,9 @@
 .shopping-page {
-  min-height: 100svh;
+  min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
   max-width: 600px;
   margin: 0 auto;
   /* 左右留白;上下避开 iPhone 底部横条 */
-  padding: 0 var(--gutter) max(32px, env(safe-area-inset-bottom));
+  padding: 0 var(--gutter) 32px;
 }
 
 /* 标题 */

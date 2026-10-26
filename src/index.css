@@ -4,6 +4,7 @@
   --primary: #ff385c;
   --primary-active: #e00b41;
   --primary-disabled: #ffd1da;
+  --primary-soft: #fff0f3; /* 选中按钮的淡粉底 */
   --error: #c13515;
   --ink: #222222;
   --body: #3f3f3f;
@@ -19,6 +20,9 @@
 
   /* 页面左右留白(手机上 16px) */
   --gutter: 16px;
+
+  /* 底部胶囊 Tab 栏占的高度:64px 本体 + 上下空隙(不含 iPhone 底部横杠) */
+  --tabbar-height: 88px;
 
   /* 圆角 */
   --radius-sm: 8px;
@@ -55,6 +59,8 @@ body {
 
 #root {
   min-height: 100svh;
+  /* 给底部 Tab 栏留位置,不然页面最后一行会被盖住 */
+  padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
 }
 
 h1,

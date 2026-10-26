@@ -1,8 +1,8 @@
 .fb-page {
-  min-height: 100svh;
+  min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
   max-width: 600px;
   margin: 0 auto;
-  padding: 0 var(--gutter) max(32px, env(safe-area-inset-bottom));
+  padding: 0 var(--gutter) 32px;
 }
 
 .fb-header {
