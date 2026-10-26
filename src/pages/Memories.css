@@ -2,74 +2,86 @@
   padding-bottom: 104px; /* 不被右下角的 + 挡住 */
 }
 
-.mem-month {
-  margin: 32px 0 12px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
-}
-
+/* 时间线:左边一条竖线,每条回忆前面一个小圆点 */
 .mem-list {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  margin: 0;
-  padding: 0;
+  margin: 16px 0 0;
+  padding: 0 0 0 24px;
   list-style: none;
 }
 
-/* 一张回忆卡片:照片在最上面,下面是日期、标题、简介 */
+.mem-list::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 4px;
+  width: 1.5px;
+  background: var(--hairline);
+}
+
+.mem-item {
+  position: relative;
+}
+
+.mem-item::before {
+  content: '';
+  position: absolute;
+  top: 22px;
+  left: -24px;
+  width: 9px;
+  height: 9px;
+  background: var(--primary);
+  border: 2px solid var(--canvas);
+  border-radius: var(--radius-full);
+  box-sizing: content-box;
+  margin-left: -2px;
+}
+
+/* 一张回忆卡片:左边文字,右边一张方形缩略图 */
 .mem-card {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  gap: 12px;
   width: 100%;
-  padding: 0 0 16px;
+  padding: 16px;
   text-align: left;
   color: var(--ink);
-  background: var(--canvas);
+  background: var(--surface-soft);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
-  overflow: hidden;
   cursor: pointer;
 }
 
-.mem-cover {
-  position: relative;
-  display: block;
-  margin-bottom: 12px;
-  background: var(--surface-soft);
+.mem-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.mem-cover img {
-  display: block;
-  width: 100%;
-  max-height: 360px;
-  object-fit: cover;
-}
-
-/* 右下角的张数 */
-.mem-count {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  padding: 2px 10px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.55);
-  border-radius: var(--radius-full);
-}
-
-.mem-date,
-.mem-title,
-.mem-desc {
-  padding: 0 16px;
+.mem-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .mem-date {
   font-size: 13px;
   color: var(--muted);
+}
+
+.mem-tag {
+  flex: none;
+  padding: 2px 10px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--canvas);
+  border-radius: var(--radius-full);
 }
 
 .mem-title {
@@ -83,10 +95,41 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--muted);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.mem-cover {
+  position: relative;
+  flex: none;
+  align-self: flex-end;
+  width: 96px;
+  height: 96px;
+  background: var(--canvas);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.mem-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 缩略图右下角的张数 */
+.mem-count {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: var(--radius-full);
 }
 
 /* ---- 面板 ---- */

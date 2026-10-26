@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { resizeToFit } from '../lib/image'
-import { parseDate } from '../lib/dates'
 import TopNav from '../components/TopNav'
 // 空状态、页面留白沿用购物清单;面板里的按钮、全屏看图沿用心愿清单
 import './Shopping.css'
@@ -21,17 +20,11 @@ function todayStr() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-const monthKey = (dateStr) => dateStr.slice(0, 7) // "2026-10"
+// 标签:选填。要和 supabase/memories_tag.sql 对应的 tag 字段一起用
+const TAGS = ['日常', '旅行', '特别时刻', '美食']
 
-function monthLabel(key) {
-  const [y, m] = key.split('-')
-  return `${y} 年 ${Number(m)} 月`
-}
-
-function dayLabel(dateStr) {
-  const d = parseDate(dateStr)
-  return `${d.getMonth() + 1} 月 ${d.getDate()} 日`
-}
+// 卡片上的日期:2026.10.27
+const dayLabel = (dateStr) => dateStr.replaceAll('-', '.')
 
 function Memories() {
   const [items, setItems] = useState([])
@@ -42,6 +35,7 @@ function Memories() {
   const [title, setTitle] = useState('')
   const [date, setDate] = useState('')
   const [description, setDescription] = useState('')
+  const [tag, setTag] = useState(null)
   // 面板里的照片。已有的:{ path, url };新选的(还没上传):{ blob, url }
   const [photos, setPhotos] = useState([])
   const [sheetError, setSheetError] = useState('')
@@ -90,6 +84,7 @@ function Memories() {
     setTitle(item?.title ?? '')
     setDate(item?.happened_on ?? todayStr())
     setDescription(item?.description ?? '')
+    setTag(item?.tag ?? null)
     setPhotos((item?.photos ?? []).map((path) => ({ path, url: photoUrl(path) })))
     setSheetError('')
     setConfirmDelete(false)
@@ -133,7 +128,7 @@ function Memories() {
     setSheetError('')
 
     try {
-      const fields = { title: name, happened_on: date, description: description.trim() || null }
+      const fields = { title: name, happened_on: date, description: description.trim() || null, tag }
       let id = editing.id
       if (editing.isNew) {
         // 先新增,拿到数据库给的编号,再用它当文件夹名上传照片
@@ -187,15 +182,6 @@ function Memories() {
     loadItems()
   }
 
-  // 按月份分组(items 已经是最新的在前)
-  const groups = []
-  items.forEach((item) => {
-    const key = monthKey(item.happened_on)
-    const last = groups[groups.length - 1]
-    if (last?.key === key) last.items.push(item)
-    else groups.push({ key, items: [item] })
-  })
-
   return (
     <div className="shopping-page mem-page">
       <TopNav title="回忆" backTo="/more" />
@@ -209,28 +195,28 @@ function Memories() {
         </div>
       )}
 
-      {groups.map((group) => (
-        <section key={group.key}>
-          <h2 className="mem-month">{monthLabel(group.key)}</h2>
-          <ul className="mem-list">
-            {group.items.map((item) => (
-              <li key={item.id}>
-                <button className="mem-card" onClick={() => openSheet(item)}>
-                  {item.photos.length > 0 && (
-                    <span className="mem-cover">
-                      <img src={photoUrl(item.photos[0])} alt="" loading="lazy" />
-                      {item.photos.length > 1 && <span className="mem-count">{item.photos.length}</span>}
-                    </span>
-                  )}
+      <ul className="mem-list">
+        {items.map((item) => (
+          <li key={item.id} className="mem-item">
+            <button className="mem-card" onClick={() => openSheet(item)}>
+              <span className="mem-text">
+                <span className="mem-top">
                   <span className="mem-date">{dayLabel(item.happened_on)}</span>
-                  <span className="mem-title">{item.title}</span>
-                  {item.description && <span className="mem-desc">{item.description}</span>}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+                  {item.tag && <span className="mem-tag">{item.tag}</span>}
+                </span>
+                <span className="mem-title">{item.title}</span>
+                {item.description && <span className="mem-desc">{item.description}</span>}
+              </span>
+              {item.photos.length > 0 && (
+                <span className="mem-cover">
+                  <img src={photoUrl(item.photos[0])} alt="" loading="lazy" />
+                  {item.photos.length > 1 && <span className="mem-count">{item.photos.length}</span>}
+                </span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
 
       <button className="fab" onClick={() => openSheet(null)} aria-label="添加回忆">
         <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -294,6 +280,20 @@ function Memories() {
                   aria-label="日期"
                   onChange={(e) => setDate(e.target.value)}
                 />
+                <div className="wish-chips wish-chips-wrap" role="radiogroup" aria-label="标签">
+                  {TAGS.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      role="radio"
+                      aria-checked={tag === t}
+                      className={`wish-chip${tag === t ? ' is-on' : ''}`}
+                      onClick={() => setTag(tag === t ? null : t)}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
                 <textarea
                   className="sheet-input mem-textarea"
                   value={description}
