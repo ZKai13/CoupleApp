@@ -26,6 +26,50 @@
   outline: none;
 }
 
+/* 金额:整个面板里最大的字 */
+.expenses-input.is-amount {
+  height: 72px;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+/* 名字输入框 + 日期小标签,同一行 */
+.expenses-title-row {
+  display: flex;
+  gap: 8px;
+}
+
+.expenses-title-row .expenses-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.expenses-date-chip {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 56px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+/* 真正的日期框:盖满整个小标签,透明。手指点到它,iPhone 就会弹出日期选择 */
+.expenses-date-chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
 .expenses-input::placeholder {
   color: var(--muted);
 }
@@ -234,6 +278,11 @@
   padding: 20px;
   background: var(--surface-soft);
   border-radius: var(--radius-lg);
+}
+
+.expenses-summary-label {
+  font-size: 14px;
+  color: var(--muted);
 }
 
 .expenses-summary-total {

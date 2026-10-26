@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
-import { dayHeading, timeLabel } from '../lib/dates'
+import { dayHeading, timeLabel, parseDate, today, daysBetween } from '../lib/dates'
 import { CATEGORIES, getCategory } from '../lib/categories'
 import { PAYMENTS, getPayment, loadLastPayment, saveLastPayment } from '../lib/payments'
 import Avatar from '../components/Avatar'
@@ -21,6 +21,15 @@ function todayStr() {
   const d = new Date()
   const pad = (n) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+// 日期小标签上的字:今天 / 昨天 / 10 月 23 日
+function dateChipLabel(dateStr) {
+  const d = parseDate(dateStr)
+  const diff = daysBetween(d, today())
+  if (diff === 0) return '今天'
+  if (diff === 1) return '昨天'
+  return `${d.getMonth() + 1} 月 ${d.getDate()} 日`
 }
 
 // 分(整数)变成 "12.50" 这样给人看的元
@@ -285,6 +294,7 @@ function Expenses() {
 
       <section className="expenses-summary">
         <div>
+          <p className="expenses-summary-label">{isCurrentMonth ? '本月' : '这个月'}一共花了</p>
           <p className="expenses-summary-total">RM{yuan(monthTotal)}</p>
         </div>
         {/* 私人账不和对方算账,所以只有"我们的"才显示谁欠谁 */}
@@ -484,6 +494,50 @@ function Expenses() {
               </div>
 
       <form className="expenses-form" onSubmit={addExpense}>
+            {/* 金额最大、放最上面:每次记账最先、也一定要填的就是它 */}
+            <input
+              className="expenses-input is-amount"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              placeholder="RM 0.00"
+              aria-label="金额"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
+
+            {/* 名字 + 日期小标签同一行。日期大多是"今天",所以只显示一个小标签,点了才打开日期选择 */}
+            <div className="expenses-title-row">
+              <input
+                className="expenses-input"
+                placeholder="花在哪了?比如:火锅"
+                value={title}
+                maxLength={50}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+              <label className="expenses-date-chip">
+                {dateChipLabel(date)}
+                {/* 真正的日期框盖在标签上面、看不见,但手指点到的是它,所以会直接弹出日期选择 */}
+                <input type="date" aria-label="日期" value={date} onChange={(e) => setDate(e.target.value)} />
+              </label>
+            </div>
+
+            <div className="expenses-categories" role="radiogroup" aria-label="分类">
+              {CATEGORIES.map((c) => (
+                <button
+                  key={c.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={category === c.value}
+                  className={`expenses-split expenses-category${category === c.value ? ' is-on' : ''}`}
+                  onClick={() => setCategory(c.value)}
+                >
+                  {c.icon} {c.label}
+                </button>
+              ))}
+            </div>
+
             {/* 私人账不用选怎么分 */}
             {!isMine && (
             <div className="expenses-segmented" role="radiogroup" aria-label="怎么分">
@@ -501,39 +555,6 @@ function Expenses() {
               ))}
             </div>
             )}
-    
-            <input
-              className="expenses-input"
-              placeholder="花在哪了?比如:火锅"
-              value={title}
-              maxLength={50}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-            <input
-              className="expenses-input"
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
-              placeholder="金额(RM)"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
-    
-            <div className="expenses-categories" role="radiogroup" aria-label="分类">
-              {CATEGORIES.map((c) => (
-                <button
-                  key={c.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={category === c.value}
-                  className={`expenses-split expenses-category${category === c.value ? ' is-on' : ''}`}
-                  onClick={() => setCategory(c.value)}
-                >
-                  {c.icon} {c.label}
-                </button>
-              ))}
-            </div>
 
             {/* 用什么付的:和"怎么分"一样的分段条 */}
             <div className="expenses-segmented" role="radiogroup" aria-label="付款方式">
@@ -551,14 +572,7 @@ function Expenses() {
               ))}
             </div>
 
-            <input
-              className="expenses-input"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
-    
-            {error && <p className="expenses-error">{error}</p>}
+            {error &&<p className="expenses-error">{error}</p>}
     
             <button className="expenses-add" type="submit" disabled={!canSave}>
               {editing ? '保存修改' : '记下来'}
