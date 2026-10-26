@@ -70,7 +70,7 @@
 
 /* 我的:黑底白字(红色留给"发送"按钮,保持克制) */
 .note-row.is-mine .note-bubble {
-  color: var(--on-primary);
+  color: var(--on-ink);
   background: var(--ink);
   cursor: pointer;
 }
