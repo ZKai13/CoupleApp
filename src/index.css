@@ -20,6 +20,14 @@
   /* 放在 --ink 底色上的文字(浅色模式 ink 是深色,所以用白;深色模式 ink 是浅色,所以用黑) */
   --on-ink: #ffffff;
 
+  /* 记账分类图标的底色(浅色模式:淡淡的彩色) */
+  --cat-food: #ffe8d6;
+  --cat-transport: #dbeafe;
+  --cat-shopping: #fde2ea;
+  --cat-fun: #ece3fb;
+  --cat-home: #dcf2e3;
+  --cat-other: #eeeeee;
+
   /* 页面左右留白(手机上 16px) */
   --gutter: 16px;
 
@@ -127,6 +135,13 @@ input {
     --surface-soft: #1c1c1c;
     --surface-strong: #262626;
     --shadow: rgba(0, 0, 0, 0.4) 0 4px 12px;
+    /* 分类图标底色(深色模式:暗一点的同色系) */
+    --cat-food: #4a3020;
+    --cat-transport: #1f3350;
+    --cat-shopping: #4a2230;
+    --cat-fun: #35294f;
+    --cat-home: #1f4030;
+    --cat-other: #2e2e2e;
   }
 }
 

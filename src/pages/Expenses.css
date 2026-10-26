@@ -145,14 +145,25 @@
   gap: 8px;
 }
 
-/* 分类图标:自己一列 */
+/* 分类图标:放在一个彩色小圆圈里,颜色在 index.css 的 --cat-xxx 变量里 */
 .expenses-item-icon {
   flex: none;
-  width: 24px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
   font-size: 20px;
   line-height: 1;
-  text-align: center;
+  background: var(--cat-other);
+  border-radius: var(--radius-full);
 }
+
+.expenses-item-icon.cat-food { background: var(--cat-food); }
+.expenses-item-icon.cat-transport { background: var(--cat-transport); }
+.expenses-item-icon.cat-shopping { background: var(--cat-shopping); }
+.expenses-item-icon.cat-fun { background: var(--cat-fun); }
+.expenses-item-icon.cat-home { background: var(--cat-home); }
+.expenses-item-icon.cat-settle { background: var(--primary-soft); }
 
 /* 名字和日期上下叠在一起,左边对齐 */
 .expenses-item-body {
@@ -372,4 +383,26 @@
   background: none;
   border: none;
   cursor: pointer;
+}
+
+/* 右下角悬浮的"+"按钮:停在 Tab 栏上面 */
+.expenses-fab {
+  position: fixed;
+  z-index: 2;
+  right: max(var(--gutter), calc((100vw - 600px) / 2 + var(--gutter)));
+  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 12px);
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  color: var(--on-primary);
+  background: var(--primary);
+  border: none;
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.expenses-fab:active {
+  background: var(--primary-active);
 }

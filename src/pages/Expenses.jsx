@@ -231,16 +231,14 @@ function Expenses() {
 
   return (
     <div className="expenses-page">
-      <TopNav
-        left={<span className="top-nav-title">记账</span>}
-        right={
-          <button className="top-nav-action" onClick={openAdd} aria-label="记一笔">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M8 2v12M2 8h12" />
-            </svg>
-          </button>
-        }
-      />
+      <TopNav left={<span className="top-nav-title">记账</span>} />
+
+      {/* 右下角悬浮的"+":单手拿手机,大拇指一点就能记一笔 */}
+      <button className="expenses-fab" onClick={openAdd} aria-label="记一笔">
+        <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M8 2v12M2 8h12" />
+        </svg>
+      </button>
 
       <div className="expenses-tabs" role="tablist">
         {[
@@ -324,7 +322,7 @@ function Expenses() {
                         setToDelete({ kind: 'settlement', record: pay, name: payerIsMe ? `我还了${other}` : `${other}还了我` }),
                     })}
                   >
-                    <span className="expenses-item-icon">💸</span>
+                    <span className="expenses-item-icon cat-settle">💸</span>
                     <div className="expenses-item-body">
                       <p className="expenses-item-title">还款</p>
                       <p className="expenses-item-meta">
@@ -353,7 +351,7 @@ function Expenses() {
                   })}
                 >
                   {/* 分类图标单独占一列,名字和日期在它右边上下对齐 */}
-                  <span className="expenses-item-icon">{getCategory(item.category).icon}</span>
+                  <span className={`expenses-item-icon cat-${item.category}`}>{getCategory(item.category).icon}</span>
                   <div className="expenses-item-body">
                     <p className="expenses-item-title">{item.title}</p>
                     <p className="expenses-item-meta">{timeLabel(item.created_at)}</p>
