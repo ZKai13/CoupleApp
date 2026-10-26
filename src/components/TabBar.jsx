@@ -14,8 +14,33 @@ const TABS = [
 
 const TAP_SLOP = 6 // 手指移动不超过 6px,就当成普通点击
 const PRESS_SCALE = 1.05 // 按住时底色放大一点点
-const SPRING = 'cubic-bezier(0.34, 1.56, 0.64, 1)' // 末尾会"冲过头再弹回来"的曲线
-const SPRING_MS = 280
+// 弹簧参数(apple-design):damping 越小回弹越明显,response 越小越快
+const SPRING_DAMPING = 0.8
+const SPRING_RESPONSE = 0.3 // 秒
+const FLICK_DECEL = 0.99 // 甩出去之后"滑行"多远:越小滑得越近
+const VELOCITY_WINDOW = 100 // 只看松手前最近 100ms 的手指移动,算出松手时的速度
+
+// 算出一段弹簧动画的每一帧位置。v0 是起步速度(px/秒),这样手指甩出去的速度能"接"进动画里,
+// 拖动和动画之间没有断层。结果是一串 transform,交给浏览器的 element.animate() 去播
+function springFrames(from, to, v0, fromScale) {
+  const w0 = (2 * Math.PI) / SPRING_RESPONSE
+  const z = SPRING_DAMPING
+  const wd = w0 * Math.sqrt(1 - z * z)
+  const d0 = from - to
+  const frames = []
+  const dt = 1 / 60
+  let t = 0
+  for (; t < 1.2; t += dt) {
+    const decay = Math.exp(-z * w0 * t)
+    const d = decay * (d0 * Math.cos(wd * t) + ((v0 + z * w0 * d0) / wd) * Math.sin(wd * t))
+    const scale = 1 + (fromScale - 1) * Math.exp(-14 * t)
+    frames.push({ transform: `translateX(${to + d}px) scale(${scale})` })
+    // 离终点不到半个像素了,就当停稳了
+    if (t > 0.1 && Math.abs(d) < 0.5) break
+  }
+  frames.push({ transform: `translateX(${to}px) scale(1)` })
+  return { frames, duration: Math.round(t * 1000) }
+}
 
 function TabBar() {
   const [unread, setUnread] = useState(0)
@@ -27,6 +52,8 @@ function TabBar() {
   const navRef = useRef(null)
   const pillRef = useRef(null)
   const dragRef = useRef(null)
+  const springRef = useRef(null) // 正在播放的弹簧动画
+  const lastTargetRef = useRef(0) // 底色最近一次被安排去的那一格
   // 拖动途中,底色经过哪一格,那一格的图标就先亮起来
   const [previewIndex, setPreviewIndex] = useState(null)
 
@@ -46,23 +73,64 @@ function TabBar() {
     pill.style.transform = `translateX(${x}px) scale(${scale})`
   }
 
-  function springMs() {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : SPRING_MS
+  // 底色"此刻在屏幕上"的真实位置(动画播到一半时也读得准)
+  function currentX() {
+    return new DOMMatrix(getComputedStyle(pillRef.current).transform).m41
   }
 
-  // 页面换了(点击、后退等),底色就滑到对应那一格;第一次显示时直接放好,不播动画
+  // 如果有弹簧动画还在播:停掉它,并让底色停在当下的位置,方便手指接管
+  function stopSpring() {
+    const anim = springRef.current
+    if (!anim) return
+    const x = currentX()
+    anim.cancel()
+    springRef.current = null
+    movePill(x, 1, 0)
+  }
+
+  // 松手:用弹簧滑到第 index 格。v0 是松手时手指的速度
+  function settleTo(index, v0 = 0) {
+    const pill = pillRef.current
+    const to = index * getStep()
+    lastTargetRef.current = index
+    stopSpring()
+    const from = currentX()
+    // 开了"减少动态效果":不弹,直接到位
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      movePill(to, 1, 0)
+      return
+    }
+    const { frames, duration } = springFrames(from, to, v0, PRESS_SCALE)
+    // 先把最终位置写进 style,动画播完(或被打断取消)后,底色就留在这里
+    movePill(to, 1, 0)
+    springRef.current = pill.animate(frames, { duration, easing: 'linear' })
+    springRef.current.onfinish = () => {
+      springRef.current = null
+    }
+  }
+
+  // 页面换了不是因为手指(比如按返回、页面里的链接),底色也要滑过去;
+  // 第一次显示时直接放好,不播动画
   useLayoutEffect(() => {
     if (dragRef.current) return
     const pill = pillRef.current
-    const first = !pill.dataset.ready
-    pill.dataset.ready = '1'
-    movePill(Math.max(activeIndex, 0) * getStep(), 1, first ? 0 : springMs(), SPRING)
+    const index = Math.max(activeIndex, 0)
+    if (!pill.dataset.ready) {
+      pill.dataset.ready = '1'
+      lastTargetRef.current = index
+      movePill(index * getStep(), 1, 0)
+      return
+    }
+    // 手指松手时已经安排好动画了,别重复安排(会打断带着速度的弹簧)
+    if (lastTargetRef.current === index) return
+    settleTo(index)
   }, [activeIndex])
 
   // 转屏/改变窗口大小后,按钮宽度变了,底色要重新对齐
   useEffect(() => {
     function realign() {
       if (dragRef.current) return
+      stopSpring()
       movePill(Math.max(activeIndex, 0) * getStep(), 1, 0)
     }
     window.addEventListener('resize', realign)
@@ -72,8 +140,10 @@ function TabBar() {
   function onPointerDown(e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return
     if (dragRef.current) return // 已经有一根手指在拖了,忽略第二根
-    const start = Math.max(activeIndex, 0) * getStep()
-    dragRef.current = { id: e.pointerId, startX: e.clientX, start, x: start, moved: false }
+    // 如果上一个弹簧动画还没播完,手指可以直接"抓住"它:从它当下的位置开始,不会跳一下
+    stopSpring()
+    const start = currentX()
+    dragRef.current = { id: e.pointerId, startX: e.clientX, start, x: start, moved: false, samples: [] }
     // "抓住"这根手指:之后手指滑出导航栏范围,事件也还是发给导航栏
     e.currentTarget.setPointerCapture(e.pointerId)
     movePill(start, PRESS_SCALE, 120, 'var(--ease-out)')
@@ -90,6 +160,21 @@ function TabBar() {
     drag.x = Math.min(Math.max(drag.start + dx, 0), step * (TABS.length - 1))
     movePill(drag.x, PRESS_SCALE, 0)
     setPreviewIndex(Math.round(drag.x / step))
+    // 记下最近几次手指的位置和时间,松手时用来算速度
+    drag.samples.push({ t: e.timeStamp, x: e.clientX })
+    while (drag.samples.length > 1 && e.timeStamp - drag.samples[0].t > VELOCITY_WINDOW) {
+      drag.samples.shift()
+    }
+  }
+
+  // 松手时手指的横向速度(像素/秒)。最后一次移动离松手太久,说明手指其实停住了,速度算 0
+  function releaseVelocity(drag, upTime) {
+    const { samples } = drag
+    if (samples.length < 2) return 0
+    const first = samples[0]
+    const last = samples[samples.length - 1]
+    if (upTime - last.t > VELOCITY_WINDOW || last.t === first.t) return 0
+    return ((last.x - first.x) / (last.t - first.t)) * 1000
   }
 
   function onPointerUp(e) {
@@ -98,9 +183,13 @@ function TabBar() {
     dragRef.current = null
     const step = getStep()
     let target
+    let velocity = 0
     if (drag.moved) {
-      // 拖动:停在离底色最近的那一格
-      target = Math.round(drag.x / step)
+      // 拖动:先算出"按这个速度会滑到哪里"(动量投射),再停在离那里最近的一格。
+      // 所以轻轻一甩就能越过一格,不用把底色真的拖过去
+      velocity = releaseVelocity(drag, e.timeStamp)
+      const projected = drag.x + ((velocity / 1000) * FLICK_DECEL) / (1 - FLICK_DECEL)
+      target = Math.round(projected / step)
     } else {
       // 点击:手指落在哪一格就去哪一格
       const nav = navRef.current
@@ -112,8 +201,8 @@ function TabBar() {
     target = Math.min(Math.max(target, 0), TABS.length - 1)
 
     setPreviewIndex(null)
-    // 松手:缩回原大小,同时用带回弹的曲线滑到那一格
-    movePill(target * step, 1, springMs(), SPRING)
+    // 松手:缩回原大小,同时用弹簧滑到那一格(带着手指的速度,有一点回弹)
+    settleTo(target, velocity)
     if (target !== activeIndex && !TABS[target].soon) navigate(TABS[target].to)
   }
 
@@ -122,7 +211,7 @@ function TabBar() {
     if (!dragRef.current) return
     dragRef.current = null
     setPreviewIndex(null)
-    movePill(Math.max(activeIndex, 0) * getStep(), 1, springMs(), SPRING)
+    settleTo(Math.max(activeIndex, 0))
   }
 
   // 手指/鼠标造成的 click 一律不让链接自己跳转(上面的 onPointerUp 已经处理了)。
