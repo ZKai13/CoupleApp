@@ -41,6 +41,14 @@
   margin-bottom: 12px;
 }
 
+/* 头像对着气泡的正中间:先在整行里居中,再往上抬"时间那一行"高度的一半 */
+.note-row > .avatar {
+  align-self: center;
+  flex: none;
+  /* 时间那一行 = 上边距 4px + 12px 字 × 1.5 行高 = 22px,往上抬一半是 11px,所以 margin-bottom 写 22px */
+  margin-bottom: 22px;
+}
+
 /* 我写的靠右,对方的靠左 */
 .note-row.is-mine {
   justify-content: flex-end;
