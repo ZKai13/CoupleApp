@@ -28,13 +28,15 @@ function yuan(cents) {
 
 function Expenses() {
   const { user, getProfile, partnerName } = useProfile()
-  const [items, setItems] = useState([])
+  const [allItems, setAllItems] = useState([])
   const [title, setTitle] = useState('')
   const [amount, setAmount] = useState('') // 输入框里是"元",存进数据库时再换成"分"
   const [split, setSplit] = useState('half')
   const [date, setDate] = useState(todayStr())
   const [error, setError] = useState('')
   const [open, setOpen] = useState(false) // 记一笔的弹窗开了没
+  const [tab, setTab] = useState('shared') // 'shared' = 我们的,'mine' = 我的(私人)
+  const isMine = tab === 'mine'
 
   async function loadItems() {
     const { data, error } = await supabase
@@ -44,7 +46,7 @@ function Expenses() {
       .order('created_at', { ascending: false })
 
     if (error) setError(error.message)
-    else setItems(data)
+    else setAllItems(data)
   }
 
   useEffect(() => {
@@ -64,6 +66,9 @@ function Expenses() {
     if (error) setError(error.message)
     loadItems()
   }
+
+  // 当前标签下要显示的账:私人账只有自己看得到(数据库的 RLS 已经挡住了对方)
+  const items = allItems.filter((item) => item.is_private === isMine)
 
   // 这一笔怎么分,用文字说出来(站在看的人的角度)
   function splitText(item) {
@@ -101,7 +106,14 @@ function Expenses() {
     // paid_by 不用写:数据库会自动填成当前登入的人
     const { error } = await supabase
       .from('expenses')
-      .insert({ title: title.trim(), amount_cents: cents, split, spent_on: date })
+      .insert({
+        title: title.trim(),
+        amount_cents: cents,
+        // 私人账没有"分给谁",固定记成自己花的
+        split: isMine ? 'self' : split,
+        is_private: isMine,
+        spent_on: date,
+      })
 
     if (error) {
       setError(error.message)
@@ -128,18 +140,36 @@ function Expenses() {
         }
       />
 
+      <div className="expenses-tabs" role="tablist">
+        {[
+          { value: 'shared', label: '我们的' },
+          { value: 'mine', label: '我的' },
+        ].map((t) => (
+          <button
+            key={t.value}
+            role="tab"
+            aria-selected={tab === t.value}
+            className={`expenses-tab${tab === t.value ? ' is-on' : ''}`}
+            onClick={() => setTab(t.value)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
       <section className="expenses-summary">
         <div>
           <p className="expenses-summary-label">本月一共花了</p>
           <p className="expenses-summary-total">RM{yuan(monthTotal)}</p>
         </div>
-        <p className="expenses-summary-balance">{balanceText}</p>
+        {/* 私人账不和对方算账,所以只有"我们的"才显示谁欠谁 */}
+        {!isMine && <p className="expenses-summary-balance">{balanceText}</p>}
       </section>
 
       {items.length === 0 ? (
         <p className="expenses-empty">
           <span className="expenses-empty-icon">💰</span>
-          还没有账单
+          {isMine ? '还没有私人账单,只有你自己能看到' : '还没有账单'}
         </p>
       ) : (
         <ul className="expenses-list">
@@ -151,8 +181,9 @@ function Expenses() {
                   <p className="expenses-item-title">{item.title}</p>
                   <p className="expenses-item-meta">
                     <Avatar url={payer?.avatar_url} name={payer?.name} size={20} />
-                    {item.paid_by === user.id ? '我' : payer?.name || '对方'}付 · {splitText(item)} ·{' '}
-                    {formatDate(item.spent_on)}
+                    {isMine
+                      ? formatDate(item.spent_on)
+                      : `${item.paid_by === user.id ? '我' : payer?.name || '对方'}付 · ${splitText(item)} · ${formatDate(item.spent_on)}`}
                   </p>
                 </div>
                 <span className="expenses-item-amount">RM{yuan(item.amount_cents)}</span>
@@ -183,7 +214,7 @@ function Expenses() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="sheet-header">
-                <h2 className="sheet-title">记一笔(我付的)</h2>
+                <h2 className="sheet-title">{isMine ? '记一笔(只有我能看)' : '记一笔(我付的)'}</h2>
                 <button className="sheet-close" onClick={() => setOpen(false)} aria-label="关闭">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <path d="M2 2l10 10M12 2L2 12" />
@@ -210,6 +241,8 @@ function Expenses() {
               onChange={(e) => setAmount(e.target.value)}
             />
     
+            {/* 私人账不用选怎么分 */}
+            {!isMine && (
             <div className="expenses-splits" role="radiogroup" aria-label="怎么分">
               {SPLITS.map((s) => (
                 <button
@@ -224,6 +257,7 @@ function Expenses() {
                 </button>
               ))}
             </div>
+            )}
     
             <input
               className="expenses-input"
