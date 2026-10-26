@@ -360,6 +360,24 @@ function Expenses() {
               </div>
 
       <form className="expenses-form" onSubmit={addExpense}>
+            {/* 私人账不用选怎么分 */}
+            {!isMine && (
+            <div className="expenses-splits" role="radiogroup" aria-label="怎么分">
+              {SPLITS.map((s) => (
+                <button
+                  key={s.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={split === s.value}
+                  className={`expenses-split${split === s.value ? ' is-on' : ''}`}
+                  onClick={() => setSplit(s.value)}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            )}
+    
             <input
               className="expenses-input"
               placeholder="花在哪了?比如:火锅"
@@ -393,24 +411,6 @@ function Expenses() {
               ))}
             </div>
 
-            {/* 私人账不用选怎么分 */}
-            {!isMine && (
-            <div className="expenses-splits" role="radiogroup" aria-label="怎么分">
-              {SPLITS.map((s) => (
-                <button
-                  key={s.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={split === s.value}
-                  className={`expenses-split${split === s.value ? ' is-on' : ''}`}
-                  onClick={() => setSplit(s.value)}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-            )}
-    
             <input
               className="expenses-input"
               type="date"
