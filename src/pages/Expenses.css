@@ -188,3 +188,28 @@
   background: var(--canvas);
   border-radius: var(--radius-full);
 }
+
+/* 顶部"我们的 / 我的"两个标签 */
+.expenses-tabs {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.expenses-tab {
+  flex: 1;
+  height: 44px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.expenses-tab.is-on {
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
