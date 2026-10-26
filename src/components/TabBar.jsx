@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import './TabBar.css'
@@ -16,6 +16,17 @@ function TabBar() {
   const [unread, setUnread] = useState(0)
   // 换页面时 pathname 会变,拿它来触发"重新数一次未读"
   const { pathname } = useLocation()
+  // ref 像一根"绳子",让我们能抓到真正的 <nav> 元素
+  const navRef = useRef(null)
+
+  // 换页面后,把亮着的那颗按钮滑到中间,免得它藏在看不见的那一边
+  useEffect(() => {
+    const nav = navRef.current
+    const active = nav?.querySelector('.tab-bar-item.active')
+    if (!nav || !active) return
+    const target = active.offsetLeft - (nav.clientWidth - active.clientWidth) / 2
+    nav.scrollTo({ left: target, behavior: 'smooth' })
+  }, [pathname])
 
   useEffect(() => {
     function loadUnread() {
@@ -40,7 +51,7 @@ function TabBar() {
   }, [pathname])
 
   return (
-    <nav className="tab-bar">
+    <nav className="tab-bar" ref={navRef}>
       {TABS.map((tab) => {
         const content = (
           <>
