@@ -342,3 +342,8 @@
   font-weight: 600;
   text-align: right;
 }
+
+/* 自己记的账,整块文字可以点,点了去修改 */
+.expenses-item-text.is-editable {
+  cursor: pointer;
+}

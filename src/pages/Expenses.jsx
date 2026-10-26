@@ -48,6 +48,7 @@ function Expenses() {
   const [date, setDate] = useState(todayStr())
   const [error, setError] = useState('')
   const [open, setOpen] = useState(false) // 记一笔的弹窗开了没
+  const [editing, setEditing] = useState(null) // 正在改哪一笔(null = 是在记新的一笔)
   const [tab, setTab] = useState('shared') // 'shared' = 我们的,'mine' = 我的(私人)
   const isMine = tab === 'mine'
 
@@ -173,33 +174,59 @@ function Expenses() {
   const cents = Math.round(parseFloat(amount) * 100)
   const canSave = title.trim() && cents > 0
 
+  function resetForm() {
+    setError('')
+    setTitle('')
+    setAmount('')
+    setSplit('half')
+    setCategory('food')
+    setDate(todayStr())
+  }
+
+  // 点 + 号:空白的表单,记新的一笔
+  function openAdd() {
+    resetForm()
+    setEditing(null)
+    setOpen(true)
+  }
+
+  // 点自己记的某一笔:把原来的内容填进表单,存的时候改掉这一笔
+  function openEdit(item) {
+    setError('')
+    setTitle(item.title)
+    setAmount(yuan(item.amount_cents))
+    setSplit(item.split)
+    setCategory(item.category)
+    setDate(item.spent_on)
+    setEditing(item)
+    setOpen(true)
+  }
+
   async function addExpense(e) {
     e.preventDefault()
     if (!canSave) return
 
-    // paid_by 不用写:数据库会自动填成当前登入的人
-    const { error } = await supabase
-      .from('expenses')
-      .insert({
-        title: title.trim(),
-        amount_cents: cents,
-        // 私人账没有"分给谁",固定记成自己花的
-        category,
-        split: isMine ? 'self' : split,
-        is_private: isMine,
-        spent_on: date,
-      })
+    const fields = {
+      title: title.trim(),
+      amount_cents: cents,
+      category,
+      // 私人账没有"分给谁",固定记成自己花的
+      split: isMine ? 'self' : split,
+      spent_on: date,
+    }
+
+    // 改旧的:update 这一笔;记新的:insert(paid_by 不用写,数据库会自动填成当前登入的人)
+    const { error } = editing
+      ? await supabase.from('expenses').update(fields).eq('id', editing.id)
+      : await supabase.from('expenses').insert({ ...fields, is_private: isMine })
 
     if (error) {
       setError(error.message)
     } else {
-      setError('')
       setOpen(false)
-      setTitle('')
-      setAmount('')
-      setSplit('half')
-      setCategory('food')
-      setDate(todayStr())
+      resetForm()
+      setEditing(null)
+      loadItems()
     }
   }
 
@@ -208,7 +235,7 @@ function Expenses() {
       <TopNav
         left={<span className="top-nav-title">记账</span>}
         right={
-          <button className="top-nav-action" onClick={() => setOpen(true)} aria-label="记一笔">
+          <button className="top-nav-action" onClick={openAdd} aria-label="记一笔">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M8 2v12M2 8h12" />
             </svg>
@@ -316,7 +343,17 @@ function Expenses() {
             const payer = getProfile(item.paid_by)
             return (
               <li key={item.id} className="expenses-item">
-                <div className="expenses-item-text">
+                {/* 自己记的,点一下可以修改 */}
+                <div
+                  className={`expenses-item-text${item.paid_by === user.id ? ' is-editable' : ''}`}
+                  {...(item.paid_by === user.id && {
+                    role: 'button',
+                    tabIndex: 0,
+                    'aria-label': `修改${item.title}`,
+                    onClick: () => openEdit(item),
+                    onKeyDown: (e) => e.key === 'Enter' && openEdit(item),
+                  })}
+                >
                   <p className="expenses-item-title">
                     {getCategory(item.category).icon} {item.title}
                   </p>
@@ -398,7 +435,7 @@ function Expenses() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="sheet-header">
-                <h2 className="sheet-title">{isMine ? '记一笔(只有我能看)' : '记一笔(我付的)'}</h2>
+                <h2 className="sheet-title">{editing ? '改一笔' : isMine ? '记一笔(只有我能看)' : '记一笔(我付的)'}</h2>
                 <button className="sheet-close" onClick={() => setOpen(false)} aria-label="关闭">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <path d="M2 2l10 10M12 2L2 12" />
@@ -468,7 +505,7 @@ function Expenses() {
             {error && <p className="expenses-error">{error}</p>}
     
             <button className="expenses-add" type="submit" disabled={!canSave}>
-              记下来
+              {editing ? '保存修改' : '记下来'}
             </button>
           </form>
             </div>
