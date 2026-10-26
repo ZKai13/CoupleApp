@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
-import { formatDate } from '../lib/dates'
+import { dayHeading, timeLabel } from '../lib/dates'
 import { CATEGORIES, getCategory } from '../lib/categories'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
@@ -104,14 +104,6 @@ function Expenses() {
   const monthItems = items.filter((item) => item.spent_on.startsWith(month))
   const monthTotal = monthItems.reduce((sum, item) => sum + item.amount_cents, 0)
 
-  // 这个月每个分类花了多少,多的排前面
-  const byCategory = CATEGORIES.map((c) => ({
-    ...c,
-    total: monthItems.filter((item) => item.category === c.value).reduce((sum, item) => sum + item.amount_cents, 0),
-  }))
-    .filter((c) => c.total > 0)
-    .sort((a, b) => b.total - a.total)
-
   // 谁欠谁:每一笔里,"对方欠付钱的人"多少钱
   //   我付的:对方欠我 → 加;对方付的:我欠对方 → 减
   // 结果 balance > 0 是对方欠我,< 0 是我欠对方
@@ -164,6 +156,19 @@ function Expenses() {
       ? []
       : settlements.filter((pay) => pay.created_at.startsWith(month)).map((pay) => ({ kind: 'settlement', day: pay.created_at.slice(0, 10), created: pay.created_at, pay }))),
   ].sort((a, b) => (a.day === b.day ? b.created.localeCompare(a.created) : b.day.localeCompare(a.day)))
+
+  // 按天分组:rows 已经是新的在前,所以同一天的账本来就挨在一起。
+  // 每一天算一下"当天花了多少"(还款不算花钱)
+  const days = []
+  for (const row of rows) {
+    let group = days[days.length - 1]
+    if (!group || group.day !== row.day) {
+      group = { day: row.day, rows: [], total: 0 }
+      days.push(group)
+    }
+    group.rows.push(row)
+    if (row.kind === 'expense') group.total += row.item.amount_cents
+  }
 
   const cents = Math.round(parseFloat(amount) * 100)
   const canSave = title.trim() && cents > 0
@@ -286,31 +291,21 @@ function Expenses() {
         )}
       </section>
 
-      {byCategory.length > 0 && (
-        <section className="expenses-stats">
-          <h2 className="expenses-stats-title">花在哪了</h2>
-          {byCategory.map((c) => (
-            <div key={c.value} className="expenses-stat">
-              <span className="expenses-stat-name">
-                {c.icon} {c.label}
-              </span>
-              <div className="expenses-stat-track">
-                <div className="expenses-stat-bar" style={{ width: `${(c.total / monthTotal) * 100}%` }} />
-              </div>
-              <span className="expenses-stat-amount">RM{yuan(c.total)}</span>
-            </div>
-          ))}
-        </section>
-      )}
-
       {rows.length === 0 ? (
         <p className="expenses-empty">
           <span className="expenses-empty-icon">💰</span>
           {isMine ? '这个月还没有私人账单,只有你自己能看到' : '这个月还没有账单'}
         </p>
       ) : (
-        <ul className="expenses-list">
-          {rows.map((row) => {
+        <div className="expenses-days">
+          {days.map((group) => (
+            <section key={group.day} className="expenses-day">
+              <div className="expenses-day-header">
+                <span>{dayHeading(group.day)}</span>
+                <span>花了 RM{yuan(group.total)}</span>
+              </div>
+              <ul className="expenses-day-card">
+          {group.rows.map((row) => {
             if (row.kind === 'settlement') {
               const pay = row.pay
               const payerIsMe = pay.payer === user.id
@@ -333,7 +328,7 @@ function Expenses() {
                     <div className="expenses-item-body">
                       <p className="expenses-item-title">还款</p>
                       <p className="expenses-item-meta">
-                        {payerIsMe ? `我还了${other}` : `${other}还了我`} · {formatDate(row.day)}
+                        {payerIsMe ? `我还了${other}` : `${other}还了我`} · {timeLabel(row.created)}
                       </p>
                     </div>
                   </div>
@@ -361,7 +356,7 @@ function Expenses() {
                   <span className="expenses-item-icon">{getCategory(item.category).icon}</span>
                   <div className="expenses-item-body">
                     <p className="expenses-item-title">{item.title}</p>
-                    <p className="expenses-item-meta">{formatDate(item.spent_on)}</p>
+                    <p className="expenses-item-meta">{timeLabel(item.created_at)}</p>
                   </div>
                 </div>
                 <span className="expenses-item-amount">RM{yuan(item.amount_cents)}</span>
@@ -371,7 +366,10 @@ function Expenses() {
               </li>
             )
           })}
-        </ul>
+              </ul>
+            </section>
+          ))}
+        </div>
       )}
 
       {toDelete &&
