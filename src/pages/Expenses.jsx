@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { dayHeading, timeLabel, parseDate, today, daysBetween } from '../lib/dates'
@@ -248,7 +249,16 @@ function Expenses() {
   return (
     <div className="expenses-page">
       {/* 大标题 + 月份:没有分隔线,直接写在页面上(参考 Record 那个 app 的账本页) */}
-      <TopNav title="记账" />
+      <TopNav
+        title="记账"
+        right={
+          <Link to="/analysis" className="top-nav-action" aria-label="分析">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M3 15V9M9 15V3M15 15v-4" />
+            </svg>
+          </Link>
+        }
+      />
       <div className="expenses-month">
         <span className="expenses-month-label">{month.replace('-', ' 年 ')} 月</span>
         <button className="expenses-month-arrow" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="上个月">

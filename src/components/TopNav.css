@@ -39,3 +39,19 @@
 .top-nav-back:active {
   background: var(--hairline);
 }
+
+/* 标题右边的圆形小按钮(比如记账页进入分析页的那个) */
+.top-nav-action {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--ink);
+  background: var(--surface-strong);
+  border-radius: var(--radius-full);
+  text-decoration: none;
+}
+
+.top-nav-action:active {
+  background: var(--hairline);
+}

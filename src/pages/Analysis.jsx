@@ -1,0 +1,274 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { CATEGORIES } from '../lib/categories'
+import { PAYMENTS } from '../lib/payments'
+import TopNav from '../components/TopNav'
+import './Analysis.css'
+
+// 这一页用到的小工具(和记账页的写法一样,只是这里用不到别的功能,就不和它共用了)
+function thisMonth() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+// 月份加减:'2026-10' 加 -1 变成 '2026-09'(跨年也对)
+function shiftMonth(month, delta) {
+  const [y, m] = month.split('-').map(Number)
+  const d = new Date(y, m - 1 + delta, 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+// 分(整数)变成 "12.50" 这样给人看的元
+function yuan(cents) {
+  return (cents / 100).toFixed(2)
+}
+
+// 竖条图上的金额:短一点放得下,1200 元写成 1.2K
+function compact(cents) {
+  const v = cents / 100
+  return v >= 1000 ? `${(v / 1000).toFixed(1)}K` : String(Math.round(v))
+}
+
+// 环形图的几何:半径 80、线宽 28,画在 200×200 的画布上
+const RADIUS = 80
+const STROKE = 28
+const CIRCLE = 2 * Math.PI * RADIUS
+const GAP = 2 // 相邻两块之间留 2 的空隙(用页面底色隔开,不画描边)
+
+function Analysis() {
+  const [rows, setRows] = useState([])
+  const [tab, setTab] = useState('shared') // 'shared' = 我们的,'mine' = 我的(私人)
+  const [month, setMonth] = useState(thisMonth())
+  const [picked, setPicked] = useState(null) // 点中了环形图里的哪个分类(null = 没点)
+  const isMine = tab === 'mine'
+
+  useEffect(() => {
+    // 只拿分析要用的几列;私人账有数据库的 RLS 挡着,对方的私人账本来就读不到
+    function load() {
+      supabase
+        .from('expenses')
+        .select('amount_cents, category, payment_method, spent_on, is_private')
+        .then(({ data }) => data && setRows(data))
+    }
+    load()
+
+    // 实时同步:记账页那边改了,这边也跟着变
+    const channel = supabase
+      .channel('analysis_expenses')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, load)
+      .subscribe()
+    return () => supabase.removeChannel(channel)
+  }, [])
+
+  const scoped = rows.filter((row) => row.is_private === isMine)
+  const monthOf = (m) => scoped.filter((row) => row.spent_on.startsWith(m))
+  const sum = (list) => list.reduce((total, row) => total + row.amount_cents, 0)
+
+  const currentRows = monthOf(month)
+  const total = sum(currentRows)
+  const prevTotal = sum(monthOf(shiftMonth(month, -1)))
+  const isCurrentMonth = month === thisMonth()
+
+  // 每个分类花了多少。环形图按固定顺序排(吃饭、交通…),列表按金额从多到少排
+  const slices = CATEGORIES.map((c) => ({
+    ...c,
+    cents: sum(currentRows.filter((row) => row.category === c.value)),
+  })).filter((s) => s.cents > 0)
+  const byAmount = [...slices].sort((a, b) => b.cents - a.cents)
+  let offset = 0
+  slices.forEach((s) => {
+    s.length = (s.cents / total) * CIRCLE
+    s.start = offset
+    offset += s.length
+  })
+  // 环中间显示:点中的那个分类;没点就显示花得最多的
+  const focus = byAmount.find((s) => s.value === picked) ?? byAmount[0]
+
+  // 每种付款方式花了多少。以前没记过的账归到"没记",这样几行加起来才等于总数
+  const payments = [...PAYMENTS, { value: null, label: '没记' }]
+    .map((p) => ({ ...p, cents: sum(currentRows.filter((row) => (row.payment_method ?? null) === p.value)) }))
+    .filter((p) => p.cents > 0)
+    .sort((a, b) => b.cents - a.cents)
+  const maxPayment = payments[0]?.cents ?? 0
+
+  // 最近 6 个月(到现在看的这个月为止)
+  const months = [5, 4, 3, 2, 1, 0].map((back) => {
+    const m = shiftMonth(month, -back)
+    return { month: m, cents: sum(monthOf(m)) }
+  })
+  const maxMonth = Math.max(...months.map((m) => m.cents))
+
+  function changeMonth(delta) {
+    setMonth(shiftMonth(month, delta))
+    setPicked(null)
+  }
+
+  function changeTab(value) {
+    setTab(value)
+    setPicked(null)
+  }
+
+  const diff = total - prevTotal
+
+  return (
+    <div className="analysis-page">
+      <TopNav title="分析" backTo="/expenses" />
+
+      <div className="analysis-month">
+        <span className="analysis-month-label">{month.replace('-', ' 年 ')} 月</span>
+        <button className="analysis-month-arrow" onClick={() => changeMonth(-1)} aria-label="上个月">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M10 3L5 8l5 5" />
+          </svg>
+        </button>
+        <button className="analysis-month-arrow" onClick={() => changeMonth(1)} disabled={isCurrentMonth} aria-label="下个月">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 3l5 5-5 5" />
+          </svg>
+        </button>
+      </div>
+
+      <div className="analysis-tabs" role="tablist">
+        {[
+          { value: 'shared', label: '我们的' },
+          { value: 'mine', label: '我的' },
+        ].map((t) => (
+          <button
+            key={t.value}
+            role="tab"
+            aria-selected={tab === t.value}
+            className={`analysis-tab${tab === t.value ? ' is-on' : ''}`}
+            onClick={() => changeTab(t.value)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* 这一页的主角:这个月一共花了多少,和上个月比 */}
+      <section className="analysis-hero">
+        <p className="analysis-total">RM{yuan(total)}</p>
+        {prevTotal > 0 && total > 0 && diff !== 0 && (
+          <p className="analysis-compare">
+            比上个月{diff > 0 ? '多' : '少'} RM{yuan(Math.abs(diff))}
+          </p>
+        )}
+      </section>
+
+      {total === 0 ? (
+        <p className="analysis-empty">这个月还没有账单</p>
+      ) : (
+        <>
+          <section className="analysis-section">
+            <h2 className="analysis-heading">花在哪了</h2>
+
+            <div className="analysis-donut">
+              <svg viewBox="0 0 200 200" role="img" aria-label={`分类占比:${byAmount.map((s) => `${s.label} RM${yuan(s.cents)}`).join(',')}`}>
+                {slices.map((s) => (
+                  <circle
+                    key={s.value}
+                    className="analysis-slice"
+                    cx="100"
+                    cy="100"
+                    r={RADIUS}
+                    fill="none"
+                    stroke={`var(--chart-${s.value})`}
+                    strokeWidth={STROKE}
+                    // 画出这一块弧:先画 length 这么长,再空一大段;起点往回挪 start,从 12 点钟方向开始
+                    strokeDasharray={`${Math.max(s.length - (slices.length > 1 ? GAP : 0), 0.01)} ${CIRCLE}`}
+                    strokeDashoffset={-(s.start + (slices.length > 1 ? GAP / 2 : 0))}
+                    transform="rotate(-90 100 100)"
+                    opacity={picked && picked !== s.value ? 0.3 : 1}
+                    onClick={() => setPicked(picked === s.value ? null : s.value)}
+                  />
+                ))}
+              </svg>
+              {focus && (
+                <div className="analysis-donut-center">
+                  <span className="analysis-donut-name">
+                    {focus.icon} {focus.label}
+                  </span>
+                  <span className="analysis-donut-percent">{Math.round((focus.cents / total) * 100)}%</span>
+                </div>
+              )}
+            </div>
+
+            {/* 列表就是图的"表格版":每个分类的名字、占比、金额都写出来,不用靠颜色去猜 */}
+            <ul className="analysis-legend">
+              {byAmount.map((s) => (
+                <li key={s.value}>
+                  <button
+                    className={`analysis-legend-row${picked === s.value ? ' is-on' : ''}`}
+                    aria-pressed={picked === s.value}
+                    onClick={() => setPicked(picked === s.value ? null : s.value)}
+                  >
+                    <span className="analysis-dot" style={{ background: `var(--chart-${s.value})` }} />
+                    <span className="analysis-legend-name">{s.label}</span>
+                    <span className="analysis-legend-percent">{Math.round((s.cents / total) * 100)}%</span>
+                    <span className="analysis-legend-amount">RM{yuan(s.cents)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="analysis-section">
+            <h2 className="analysis-heading">用什么付的</h2>
+            <ul className="analysis-bars">
+              {payments.map((p) => (
+                <li key={p.label} className="analysis-bar-row">
+                  <span className="analysis-bar-label">{p.label}</span>
+                  <span className="analysis-bar-track">
+                    <span
+                      className={`analysis-bar${p.value === null ? ' is-muted' : ''}`}
+                      style={{ width: `${(p.cents / maxPayment) * 100}%` }}
+                    />
+                  </span>
+                  <span className="analysis-bar-amount">RM{yuan(p.cents)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
+
+      {maxMonth > 0 && (
+        <section className="analysis-section">
+          <h2 className="analysis-heading">最近 6 个月</h2>
+          <div className="analysis-columns">
+            {months.map((m, i) => {
+              const isLast = i === months.length - 1
+              return (
+                <div key={m.month} className="analysis-column">
+                  {/* 只在现在看的这个月上面写金额,其余的不写(每根都写数字会乱) */}
+                  <span className="analysis-column-value">{isLast ? `RM${compact(m.cents)}` : ''}</span>
+                  <span className="analysis-column-slot">
+                    <span
+                      className={`analysis-column-bar${isLast ? ' is-on' : ''}`}
+                      style={{ height: `${(m.cents / maxMonth) * 100}%` }}
+                    />
+                  </span>
+                  <span className="analysis-column-label">{Number(m.month.slice(5))} 月</span>
+                </div>
+              )
+            })}
+          </div>
+          {/* 给读屏软件的表格版:竖条图的数字全在这里 */}
+          <table className="analysis-sr">
+            <caption>最近 6 个月花了多少</caption>
+            <tbody>
+              {months.map((m) => (
+                <tr key={m.month}>
+                  <th scope="row">{m.month}</th>
+                  <td>RM{yuan(m.cents)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+    </div>
+  )
+}
+
+export default Analysis

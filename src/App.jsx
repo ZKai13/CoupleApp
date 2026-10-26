@@ -10,6 +10,7 @@ import Notes from './pages/Notes'
 import Feedback from './pages/Feedback'
 import More from './pages/More'
 import Expenses from './pages/Expenses'
+import Analysis from './pages/Analysis'
 import TabBar from './components/TabBar'
 
 function App() {
@@ -47,6 +48,7 @@ function App() {
           <Route path="/notes" element={<Notes />} />
           <Route path="/feedback" element={<Feedback />} />
           <Route path="/expenses" element={<Expenses />} />
+          <Route path="/analysis" element={<Analysis />} />
           <Route path="/more" element={<More />} />
           {/* 乱输的网址,一律回到首页 */}
           <Route path="*" element={<Navigate to="/" replace />} />

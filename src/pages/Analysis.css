@@ -1,0 +1,294 @@
+.analysis-page {
+  min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 32px;
+}
+
+/* 标题下面的月份:2026 年 10 月 ‹ › (和记账页一样) */
+.analysis-month {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.analysis-month-label {
+  margin-right: 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.analysis-month-arrow {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.analysis-month-arrow:disabled {
+  color: var(--muted-soft);
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* "我们的 / 我的" */
+.analysis-tabs {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.analysis-tab {
+  flex: 1;
+  height: 44px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.analysis-tab.is-on {
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+/* 主角:这个月一共花了多少(整页只有这一个大数字) */
+.analysis-hero {
+  margin-top: 24px;
+}
+
+.analysis-total {
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.analysis-compare {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.analysis-empty {
+  padding: 48px 0 16px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.analysis-section {
+  margin-top: 32px;
+}
+
+.analysis-heading {
+  margin: 0 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* ---- 环形图 ---- */
+.analysis-donut {
+  position: relative;
+  width: min(100%, 240px);
+  margin: 0 auto;
+}
+
+.analysis-donut svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.analysis-slice {
+  cursor: pointer;
+  /* 只动透明度,不写 all */
+  transition: opacity 160ms var(--ease-out);
+}
+
+/* 环中间的字:盖在图上面,但不挡住手指点环 */
+.analysis-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.analysis-donut-name {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.analysis-donut-percent {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* ---- 图例(兼做表格版) ---- */
+.analysis-legend {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.analysis-legend-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  font-size: 16px;
+  color: var(--ink);
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.analysis-legend-row.is-on {
+  background: var(--surface-soft);
+}
+
+/* 色块只负责"认出是哪个分类",文字永远用文字色 */
+.analysis-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+}
+
+.analysis-legend-percent {
+  min-width: 40px;
+  font-size: 14px;
+  text-align: right;
+  color: var(--muted);
+}
+
+.analysis-legend-amount {
+  min-width: 84px;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* ---- 横条图(付款方式) ---- */
+.analysis-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.analysis-bar-row {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 24px;
+}
+
+.analysis-bar-label {
+  font-size: 14px;
+}
+
+.analysis-bar-track {
+  display: flex;
+  height: 16px;
+}
+
+/* 从左边的基线长出来:靠基线的一端是直的,末端 4px 圆角 */
+.analysis-bar {
+  height: 100%;
+  min-width: 2px;
+  background: var(--primary);
+  border-radius: 0 4px 4px 0;
+}
+
+.analysis-bar.is-muted {
+  background: var(--border-strong);
+}
+
+.analysis-bar-amount {
+  min-width: 84px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* ---- 竖条图(最近 6 个月) ---- */
+.analysis-columns {
+  display: flex;
+  gap: 12px;
+}
+
+.analysis-column {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.analysis-column-value {
+  height: 18px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 固定高度的"槽",条按比例从下面长上来;槽底下一条细线就是基线 */
+.analysis-column-slot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 120px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.analysis-column-bar {
+  width: min(100%, 24px);
+  background: var(--border-strong);
+  border-radius: 4px 4px 0 0;
+}
+
+.analysis-column-bar.is-on {
+  background: var(--primary);
+}
+
+.analysis-column-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* 只给读屏软件看的表格(看不见,但屏幕朗读会读) */
+.analysis-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .analysis-slice {
+    transition: none;
+  }
+}

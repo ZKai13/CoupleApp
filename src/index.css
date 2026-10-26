@@ -28,6 +28,15 @@
   --cat-home: #dcf2e3;
   --cat-other: #eeeeee;
 
+  /* 分析页图表的分类颜色(来自 dataviz skill 的调色板,已用验证脚本检查过:
+     色盲也分得开、浅色/深色各一套)。颜色跟着"分类"走,不跟着排名走 */
+  --chart-food: #2a78d6;
+  --chart-transport: #eb6834;
+  --chart-shopping: #1baf7a;
+  --chart-fun: #eda100;
+  --chart-home: #e87ba4;
+  --chart-other: #008300;
+
   /* 页面左右留白(手机上 16px) */
   --gutter: 16px;
 
@@ -153,6 +162,13 @@ input {
     --surface-soft: #1c1c1c;
     --surface-strong: #262626;
     --shadow: rgba(0, 0, 0, 0.4) 0 4px 12px;
+    /* 图表分类颜色(深色模式:同样的六个色相,按深色底重新选过的深浅) */
+    --chart-food: #3987e5;
+    --chart-transport: #d95926;
+    --chart-shopping: #199e70;
+    --chart-fun: #c98500;
+    --chart-home: #d55181;
+    --chart-other: #008300;
     /* 分类图标底色(深色模式:暗一点的同色系) */
     --cat-food: #4a3020;
     --cat-transport: #1f3350;

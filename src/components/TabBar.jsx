@@ -7,7 +7,7 @@ import './TabBar.css'
 // also:这个按钮"管辖"的其他页面。比如在购物清单页,"更多"也要亮着
 const TABS = [
   { to: '/', icon: '🏠', label: '首页' },
-  { to: '/expenses', icon: '💰', label: '记账' },
+  { to: '/expenses', icon: '💰', label: '记账', also: ['/analysis'] },
   { to: '/notes', icon: '💌', label: '小纸条' },
   { to: '/more', icon: '➕', label: '更多', also: ['/shopping', '/anniversary', '/feedback'] },
 ]
