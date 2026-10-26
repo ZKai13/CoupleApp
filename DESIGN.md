@@ -354,7 +354,7 @@ The shape language is **soft**. Buttons are 8px radius (`{rounded.sm}`), propert
 - **Plus Magenta** (`{colors.plus}` — #92174d): Sub-brand accent for Airbnb Plus. Same scoping as Luxe — sub-product only.
 
 ### Surface
-- **Canvas** (`{colors.canvas}` — #ffffff): The default page floor for every public page. Airbnb does not have a dark mode on the public web.
+- **Canvas** (`{colors.canvas}` — #ffffff): The default page floor in light mode. **This app follows the phone's light/dark setting**: in dark mode the same CSS variables (in `src/index.css`) switch to a dark set (canvas #121212, ink #f5f5f5, etc.). Never hard-code colors in components so dark mode keeps working.
 - **Surface Soft** (`{colors.surface-soft}` — #f7f7f7): The lightest fill — used on disabled fields, sub-nav hover backgrounds, and the inline search filter band.
 - **Surface Strong** (`{colors.surface-strong}` — #f2f2f2): Slightly heavier fill — circular icon-button surface (e.g., the breadcrumb back-arrow and listing toolbar buttons).
 
@@ -443,7 +443,7 @@ The system has essentially **one shadow tier** plus the flat baseline.
 - **Card hover float:** `box-shadow: rgba(0, 0, 0, 0.02) 0 0 0 1px, rgba(0, 0, 0, 0.04) 0 2px 6px 0, rgba(0, 0, 0, 0.1) 0 4px 8px 0` — applied to property cards on pointer hover, the search bar at rest, and the dropdown menus (account menu, language picker, date picker). This is the single shadow definition in the entire system.
 - **Modal scrim:** `{colors.scrim}` rendered at 50% opacity — the global modal backdrop. Used on date pickers, login dialogs, language picker.
 
-There are no progressive elevation tiers — the system either has the one shadow or none. Depth comes from photography, the white-on-white surface separation, and rounded-corner clipping rather than from layered shadows.
+The floating bottom tab bar is the one exception to flat white: it uses a translucent frosted-glass surface (72% canvas + `backdrop-filter: blur(20px) saturate(180%)`, from apple-design) together with the single shadow. There are no progressive elevation tiers — the system either has the one shadow or none. Depth comes from photography, the white-on-white surface separation, and rounded-corner clipping rather than from layered shadows.
 
 ## Components
 
@@ -451,7 +451,7 @@ There are no progressive elevation tiers — the system either has the one shado
 
 **`button-primary`** — Rausch fill, white text, 8px radius, 14×24px padding, 48px height, weight 500. The most common CTA across the system: "Reserve", "Continue", "Search", account-flow primaries.
 
-**`button-primary-active`** — The press state. Background flips to `{colors.primary-active}`. No transform, no shadow change.
+**`button-primary-active`** — The press state. Background flips to `{colors.primary-active}` and the button scales down to 0.97 for 120ms with `--ease-out` (mobile-native / emil-design-eng). No shadow change. Every tappable element (buttons, links, tab items) gets the same scale-on-press; reduced-motion users get none.
 
 **`button-primary-disabled`** — Pale Rausch tint at #ffd1da with white text. Cursor not-allowed.
 
@@ -543,3 +543,16 @@ There are no progressive elevation tiers — the system either has the one shado
 - **Map view styling:** the search-results map uses Mapbox-tinted tiles with custom Rausch markers; not captured here.
 - **Form input error states:** error text color (`{colors.primary-error-text}`) is documented, but the full input outline + helper-text combination on validation failure was not visible in the captured surfaces.
 - **Sub-brand palettes:** Luxe (`{colors.luxe}`) and Plus (`{colors.plus}`) are documented as tokens, but their full sub-system (typography overrides, surface treatment) lives on separate sub-domains and is not captured here.
+
+## Mobile & Motion (from the installed skills)
+
+These rules come from the `mobile-native`, `emil-design-eng` and `apple-design` skills and **override** anything above that conflicts.
+
+- **Press feedback:** `:active` scales to 0.97, 120ms, `--ease-out` (`cubic-bezier(0.23, 1, 0.32, 1)`). Respect `prefers-reduced-motion`.
+- **Sheets / drawers:** slide up from the bottom (`translateY(100%)` → 0) in 300ms with `--ease-drawer` (`cubic-bezier(0.32, 0.72, 0, 1)`).
+- **Animation:** UI motion stays under 300ms, never `ease-in`, never `transition: all`.
+- **Hover:** any `:hover` style must sit inside `@media (hover: hover) and (pointer: fine)`.
+- **Inputs:** font size at least 16px (prevents iPhone zoom). Never disable zoom.
+- **Controls:** buttons/links use `touch-action: manipulation` and `user-select: none`; body text stays selectable.
+- **Page:** `overscroll-behavior: none`, safe-area insets with `viewport-fit=cover`, `theme-color` per color scheme.
+- **Dark mode:** supported via CSS variables (see Colors > Surface).

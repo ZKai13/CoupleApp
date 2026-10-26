@@ -6,6 +6,11 @@
 - 写任何界面之前,先读项目根目录的 DESIGN.md,颜色、字体、组件样式都要照它来做。
 - 手机屏幕优先(主要在 iPhone 上用),先做手机版,再考虑大屏幕。
 - 颜色、圆角、字号等用 src/index.css 里的 CSS 变量,不要在组件里写死。
+- 支持深色模式(跟随手机设置),所以颜色一定要用变量。
+- 动效和手机体验的规则:DESIGN.md 最后的 "Mobile & Motion" 一节。如果它和 DESIGN.md 前面的内容冲突,以那一节(来自 skills)为准。
+- 写手机界面时可以用 mobile-native、emil-design-eng、apple-design 这几个 skills;做动画前用 animate。
+- 记账的钱用马来西亚令吉,符号写 RM(不是 ¥)。
+- 电脑上 npm 在 ~/.local/node/bin,跑命令前要先 export PATH="$HOME/.local/node/bin:$PATH"。
 
 关于我:
 - 我是大学生、初学者,请用简单的话解释,并告诉我需要自己去哪里设置什么。
