@@ -17,6 +17,7 @@
 .top-nav-side {
   display: flex;
   align-items: center;
+  gap: 12px;
 }
 
 .top-nav-brand {
@@ -50,5 +51,22 @@
 }
 
 .top-nav-back:active {
+  background: var(--hairline);
+}
+
+/* 头像旁边的圆形小按钮,比如记账页的 ➕ */
+.top-nav-action {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--ink);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.top-nav-action:active {
   background: var(--hairline);
 }

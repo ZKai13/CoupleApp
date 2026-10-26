@@ -3,11 +3,11 @@ import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import './TabBar.css'
 
-// 底部的按钮们。soon: true 的是还没做的,按了没反应
+// 底部的按钮们。soon: true 的是还没做的,按了没反应(现在没有)
 // also:这个按钮"管辖"的其他页面。比如在购物清单页,"更多"也要亮着
 const TABS = [
   { to: '/', icon: '🏠', label: '首页' },
-  { to: '/expenses', icon: '💰', label: '记账', soon: true },
+  { to: '/expenses', icon: '💰', label: '记账' },
   { to: '/notes', icon: '💌', label: '小纸条' },
   { to: '/more', icon: '➕', label: '更多', also: ['/shopping', '/anniversary', '/feedback'] },
 ]

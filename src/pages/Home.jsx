@@ -28,7 +28,7 @@ function Home() {
 
   return (
     <div className="home-page">
-      <TopNav left={<span className="home-nav-title">首页</span>} />
+      <TopNav showProfile left={<span className="home-nav-title">首页</span>} />
 
       {/* 情侣卡:头像、名字、在一起多少天 */}
       <section className="home-card">

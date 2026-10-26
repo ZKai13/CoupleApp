@@ -1,0 +1,190 @@
+.expenses-page {
+  min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 32px;
+}
+
+.expenses-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 0;
+}
+
+
+.expenses-input {
+  width: 100%;
+  height: 56px;
+  padding: 14px 20px;
+  /* iPhone 上输入框小于 16px 会自动放大页面 */
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  outline: none;
+}
+
+.expenses-input::placeholder {
+  color: var(--muted);
+}
+
+.expenses-input:focus {
+  background: var(--canvas);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+/* 三个选项排成一排,选中的变成主色 */
+.expenses-splits {
+  display: flex;
+  gap: 8px;
+}
+
+.expenses-split {
+  flex: 1;
+  height: 44px;
+  padding: 0 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.expenses-split.is-on {
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.expenses-error {
+  font-size: 14px;
+  color: var(--error);
+}
+
+
+.expenses-add {
+  height: 48px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--on-primary);
+  background: var(--primary);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.expenses-add:active:not(:disabled) {
+  background: var(--primary-active);
+}
+
+.expenses-add:disabled {
+  background: var(--primary-disabled);
+  cursor: not-allowed;
+}
+
+.expenses-empty {
+  padding: 48px 0 16px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.expenses-empty-icon {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 32px;
+}
+
+.expenses-list {
+  margin: 0;
+  padding: 8px 0 0;
+  list-style: none;
+}
+
+.expenses-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hairline-soft);
+}
+
+.expenses-item-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.expenses-item-title {
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.expenses-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.expenses-item-amount {
+  flex: none;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.expenses-delete {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--muted);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.expenses-delete:active {
+  background: var(--surface-strong);
+}
+
+/* 最上面的总结卡:本月花了多少、现在谁欠谁 */
+.expenses-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 20px;
+  background: var(--surface-soft);
+  border-radius: var(--radius-lg);
+}
+
+.expenses-summary-label {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.expenses-summary-total {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.expenses-summary-balance {
+  align-self: flex-start;
+  padding: 6px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--canvas);
+  border-radius: var(--radius-full);
+}

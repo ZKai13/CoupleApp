@@ -106,6 +106,7 @@
   position: sticky;
   /* 停在 Tab 栏上面 */
   bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -114,6 +115,17 @@
   padding: 12px var(--gutter);
   background: var(--canvas);
   border-top: 1px solid var(--hairline);
+}
+
+/* 输入栏和 Tab 栏之间的空隙:用白色盖住,聊天记录滑到这里就不会露出来 */
+.notes-composer::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+  background: var(--canvas);
 }
 
 .notes-input {
