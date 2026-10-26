@@ -48,6 +48,7 @@ function Expenses() {
   const [date, setDate] = useState(todayStr())
   const [error, setError] = useState('')
   const [open, setOpen] = useState(false) // 记一笔的弹窗开了没
+  const [toDelete, setToDelete] = useState(null) // 等着确认要不要删的那一笔:{ kind, record, name }
   const [editing, setEditing] = useState(null) // 正在改哪一笔(null = 是在记新的一笔)
   const [tab, setTab] = useState('shared') // 'shared' = 我们的,'mine' = 我的(私人)
   const isMine = tab === 'mine'
@@ -82,9 +83,15 @@ function Expenses() {
     return () => supabase.removeChannel(channel)
   }, [])
 
-  async function deleteItem(item) {
-    const { error } = await supabase.from('expenses').delete().eq('id', item.id)
+  // 点了"确认删除"才真的删:账单和还款走各自的表
+  async function confirmDelete() {
+    const { kind, record } = toDelete
+    const { error } = await supabase
+      .from(kind === 'settlement' ? 'settlements' : 'expenses')
+      .delete()
+      .eq('id', record.id)
     if (error) setError(error.message)
+    setToDelete(null)
     loadItems()
   }
 
@@ -154,12 +161,6 @@ function Expenses() {
       setError('')
       setSettleOpen(false)
     }
-    loadItems()
-  }
-
-  async function deleteSettlement(pay) {
-    const { error } = await supabase.from('settlements').delete().eq('id', pay.id)
-    if (error) setError(error.message)
     loadItems()
   }
 
@@ -330,7 +331,7 @@ function Expenses() {
                   </div>
                   <span className="expenses-item-amount">RM{yuan(pay.amount_cents)}</span>
                   {pay.recorded_by === user.id && (
-                    <button className="expenses-delete" onClick={() => deleteSettlement(pay)} aria-label="删除这笔还款">
+                    <button className="expenses-delete" onClick={() => setToDelete({ kind: 'settlement', record: pay, name: payerIsMe ? `我还了${other}` : `${other}还了我` })} aria-label="删除这笔还款">
                       <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                         <path d="M2 2l10 10M12 2L2 12" />
                       </svg>
@@ -368,7 +369,7 @@ function Expenses() {
 
                 {/* 只有自己记的才能删 */}
                 {item.paid_by === user.id && (
-                  <button className="expenses-delete" onClick={() => deleteItem(item)} aria-label="删除这笔账">
+                  <button className="expenses-delete" onClick={() => setToDelete({ kind: 'expense', record: item, name: item.title })} aria-label="删除这笔账">
                     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                       <path d="M2 2l10 10M12 2L2 12" />
                     </svg>
@@ -379,6 +380,42 @@ function Expenses() {
           })}
         </ul>
       )}
+
+      {toDelete &&
+        createPortal(
+          <div className="sheet-scrim" onClick={() => setToDelete(null)}>
+            <div
+              className="sheet"
+              role="alertdialog"
+              aria-modal="true"
+              aria-label="确认删除"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="sheet-header">
+                <h2 className="sheet-title">要删掉这笔吗?</h2>
+                <button className="sheet-close" onClick={() => setToDelete(null)} aria-label="关闭">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M2 2l10 10M12 2L2 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <div className="expenses-form">
+                <p className="expenses-delete-name">
+                  {toDelete.name} · RM{yuan(toDelete.record.amount_cents)}
+                </p>
+                <p className="expenses-delete-warn">删掉以后找不回来,欠款和统计也会跟着重新算。</p>
+                <button className="expenses-danger" onClick={confirmDelete}>
+                  确认删除
+                </button>
+                <button className="expenses-cancel" onClick={() => setToDelete(null)}>
+                  先不删
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
 
       {settleOpen &&
         createPortal(

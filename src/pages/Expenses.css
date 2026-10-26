@@ -347,3 +347,37 @@
 .expenses-item-text.is-editable {
   cursor: pointer;
 }
+
+/* 删除确认面板 */
+.expenses-delete-name {
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.expenses-delete-warn {
+  font-size: 14px;
+  color: var(--error);
+}
+
+.expenses-danger {
+  height: 48px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--on-primary);
+  background: var(--error);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.expenses-cancel {
+  height: 48px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
