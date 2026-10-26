@@ -4,7 +4,7 @@
   left: var(--gutter);
   right: var(--gutter);
   /* 离屏幕底部留一点空隙,iPhone 的小横杠也算在里面 */
-  bottom: calc(12px + env(safe-area-inset-bottom));
+  bottom: calc(4px + env(safe-area-inset-bottom));
   z-index: 2;
   display: flex;
   gap: 4px;
