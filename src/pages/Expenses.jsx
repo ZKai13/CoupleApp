@@ -27,6 +27,13 @@ function yuan(cents) {
   return (cents / 100).toFixed(2)
 }
 
+// 月份加减:'2026-10' 加 -1 变成 '2026-09'(跨年也对)
+function shiftMonth(month, delta) {
+  const [y, m] = month.split('-').map(Number)
+  const d = new Date(y, m - 1 + delta, 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
 function Expenses() {
   const { user, partner, getProfile, partnerName } = useProfile()
   const [allItems, setAllItems] = useState([])
@@ -37,6 +44,7 @@ function Expenses() {
   const [amount, setAmount] = useState('') // 输入框里是"元",存进数据库时再换成"分"
   const [split, setSplit] = useState('half')
   const [category, setCategory] = useState('food')
+  const [month, setMonth] = useState(todayStr().slice(0, 7)) // 现在看的是哪个月,比如 '2026-10'
   const [date, setDate] = useState(todayStr())
   const [error, setError] = useState('')
   const [open, setOpen] = useState(false) // 记一笔的弹窗开了没
@@ -89,11 +97,19 @@ function Expenses() {
     return `替${item.paid_by === user.id ? partnerName || '对方' : '我'}付`
   }
 
-  // 这个月一共花了多少:日期以 "2026-10" 开头的加起来
-  const monthPrefix = todayStr().slice(0, 7)
-  const monthTotal = items
-    .filter((item) => item.spent_on.startsWith(monthPrefix))
-    .reduce((sum, item) => sum + item.amount_cents, 0)
+  // 现在看的这个月:只留日期以 "2026-10" 开头的账
+  const currentMonth = todayStr().slice(0, 7)
+  const isCurrentMonth = month === currentMonth
+  const monthItems = items.filter((item) => item.spent_on.startsWith(month))
+  const monthTotal = monthItems.reduce((sum, item) => sum + item.amount_cents, 0)
+
+  // 这个月每个分类花了多少,多的排前面
+  const byCategory = CATEGORIES.map((c) => ({
+    ...c,
+    total: monthItems.filter((item) => item.category === c.value).reduce((sum, item) => sum + item.amount_cents, 0),
+  }))
+    .filter((c) => c.total > 0)
+    .sort((a, b) => b.total - a.total)
 
   // 谁欠谁:每一笔里,"对方欠付钱的人"多少钱
   //   我付的:对方欠我 → 加;对方付的:我欠对方 → 减
@@ -148,10 +164,10 @@ function Expenses() {
 
   // 列表:账单和还款按日期混在一起,新的在上面。私人账里没有还款
   const rows = [
-    ...items.map((item) => ({ kind: 'expense', day: item.spent_on, created: item.created_at, item })),
+    ...monthItems.map((item) => ({ kind: 'expense', day: item.spent_on, created: item.created_at, item })),
     ...(isMine
       ? []
-      : settlements.map((pay) => ({ kind: 'settlement', day: pay.created_at.slice(0, 10), created: pay.created_at, pay }))),
+      : settlements.filter((pay) => pay.created_at.startsWith(month)).map((pay) => ({ kind: 'settlement', day: pay.created_at.slice(0, 10), created: pay.created_at, pay }))),
   ].sort((a, b) => (a.day === b.day ? b.created.localeCompare(a.created) : b.day.localeCompare(a.day)))
 
   const cents = Math.round(parseFloat(amount) * 100)
@@ -218,8 +234,22 @@ function Expenses() {
       </div>
 
       <section className="expenses-summary">
+        <div className="expenses-month">
+          <button className="expenses-month-arrow" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="上个月">
+            ‹
+          </button>
+          <span className="expenses-month-label">{month.replace('-', ' 年 ')} 月</span>
+          <button
+            className="expenses-month-arrow"
+            onClick={() => setMonth(shiftMonth(month, 1))}
+            disabled={isCurrentMonth}
+            aria-label="下个月"
+          >
+            ›
+          </button>
+        </div>
         <div>
-          <p className="expenses-summary-label">本月一共花了</p>
+          <p className="expenses-summary-label">{isCurrentMonth ? '本月' : '这个月'}一共花了</p>
           <p className="expenses-summary-total">RM{yuan(monthTotal)}</p>
         </div>
         {/* 私人账不和对方算账,所以只有"我们的"才显示谁欠谁 */}
@@ -235,10 +265,27 @@ function Expenses() {
         )}
       </section>
 
+      {byCategory.length > 0 && (
+        <section className="expenses-stats">
+          <h2 className="expenses-stats-title">花在哪了</h2>
+          {byCategory.map((c) => (
+            <div key={c.value} className="expenses-stat">
+              <span className="expenses-stat-name">
+                {c.icon} {c.label}
+              </span>
+              <div className="expenses-stat-track">
+                <div className="expenses-stat-bar" style={{ width: `${(c.total / monthTotal) * 100}%` }} />
+              </div>
+              <span className="expenses-stat-amount">RM{yuan(c.total)}</span>
+            </div>
+          ))}
+        </section>
+      )}
+
       {rows.length === 0 ? (
         <p className="expenses-empty">
           <span className="expenses-empty-icon">💰</span>
-          {isMine ? '还没有私人账单,只有你自己能看到' : '还没有账单'}
+          {isMine ? '这个月还没有私人账单,只有你自己能看到' : '这个月还没有账单'}
         </p>
       ) : (
         <ul className="expenses-list">
