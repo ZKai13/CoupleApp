@@ -25,6 +25,27 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+  /* 滚动时收起/弹回:只动 transform 和 opacity */
+  transition: transform 200ms var(--ease-out), opacity 200ms var(--ease-out);
+}
+
+/* 收起:整条往下滑出屏幕(自己的高度 + 离底部的空隙 + 阴影的余量)并淡出。
+   留白(body 的 padding-bottom)不变,所以内容不会跳 */
+.tab-bar[data-hidden='true'] {
+  transform: translateY(calc(100% + 12px + env(safe-area-inset-bottom)));
+  opacity: 0;
+  /* 看不见的时候也不能被点到 */
+  pointer-events: none;
+}
+
+/* 开了"减少动态效果":不滑动,只淡出 */
+@media (prefers-reduced-motion: reduce) {
+  .tab-bar {
+    transition: opacity 200ms var(--ease-out);
+  }
+  .tab-bar[data-hidden='true'] {
+    transform: none;
+  }
 }
 
 /* 会跟着手指滑动的那块"选中底色"。位置和缩放全部由 TabBar.jsx 用 transform 控制 */

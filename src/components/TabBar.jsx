@@ -220,6 +220,90 @@ function TabBar() {
     if (e.detail !== 0) e.preventDefault()
   }
 
+  // ---- 滚动时自动隐藏 ----
+  // scrollHidden:因为往下滚而收起;focusHidden:因为输入框聚焦(键盘出来了)而收起
+  const hideRef = useRef({ scrollHidden: false, focusHidden: false, lastY: 0, acc: 0 })
+
+  function applyHidden() {
+    const { scrollHidden, focusHidden } = hideRef.current
+    const hidden = scrollHidden || focusHidden
+    navRef.current.dataset.hidden = String(hidden)
+    // 写在最外层 <html> 上,让别的元素(比如小纸条的输入栏)也能跟着一起沉下去
+    if (hidden) document.documentElement.dataset.tabbarHidden = 'true'
+    else delete document.documentElement.dataset.tabbarHidden
+  }
+
+  useEffect(() => {
+    const state = hideRef.current
+    let ticking = false
+
+    function update() {
+      ticking = false
+      const y = window.scrollY
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      // iPhone 橡皮筋:拉过头时 scrollY 会小于 0 或大于最大值,这时的数字不可信,跳过
+      if (y < 0 || y > max) return
+
+      const dy = y - state.lastY
+      state.lastY = y
+
+      if (y === 0) {
+        // 在最顶端:一定显示
+        state.acc = 0
+        state.scrollHidden = false
+      } else if (dy > 0) {
+        // 往下滚:累计滚了超过 10px 才收起,避免手指轻微抖动就收
+        state.acc += dy
+        if (state.acc > 10) state.scrollHidden = true
+      } else if (dy < 0) {
+        // 往上滚:哪怕一点点也马上出来
+        state.acc = 0
+        state.scrollHidden = false
+      }
+      applyHidden()
+    }
+
+    // 滚动事件一秒会来几十次,用 requestAnimationFrame 让每一帧最多处理一次
+    function onScroll() {
+      if (ticking) return
+      ticking = true
+      requestAnimationFrame(update)
+    }
+
+    const isField = (el) => el instanceof Element && el.matches('input, textarea, select, [contenteditable]')
+    function onFocusIn(e) {
+      if (!isField(e.target)) return
+      state.focusHidden = true
+      applyHidden()
+    }
+    function onFocusOut(e) {
+      // 只是从一个输入框跳到另一个:不用先出来再收回去
+      if (isField(e.relatedTarget)) return
+      state.focusHidden = false
+      state.scrollHidden = false
+      applyHidden()
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    document.addEventListener('focusin', onFocusIn)
+    document.addEventListener('focusout', onFocusOut)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      document.removeEventListener('focusin', onFocusIn)
+      document.removeEventListener('focusout', onFocusOut)
+      delete document.documentElement.dataset.tabbarHidden
+    }
+  }, [])
+
+  // 换页面:导航栏重置为显示,并从新页面当前的滚动位置重新开始算
+  useEffect(() => {
+    const state = hideRef.current
+    state.scrollHidden = false
+    state.acc = 0
+    state.lastY = Math.max(window.scrollY, 0)
+    applyHidden()
+  }, [pathname])
+
   useEffect(() => {
     function loadUnread() {
       supabase.rpc('unread_notes_count').then(({ data }) => setUnread(data ?? 0))

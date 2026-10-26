@@ -123,6 +123,18 @@
   padding: 12px var(--gutter);
   background: var(--canvas);
   border-top: 1px solid var(--hairline);
+  transition: transform 200ms var(--ease-out);
+}
+
+/* Tab 栏收起时,输入栏跟着沉到屏幕底部,免得悬在半空 */
+:root[data-tabbar-hidden='true'] .notes-composer {
+  transform: translateY(calc(var(--tabbar-height) + env(safe-area-inset-bottom)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notes-composer {
+    transition: none;
+  }
 }
 
 /* 输入栏和 Tab 栏之间的空隙:用白色盖住,聊天记录滑到这里就不会露出来 */
