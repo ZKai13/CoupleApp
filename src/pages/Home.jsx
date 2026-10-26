@@ -15,6 +15,7 @@ function yuan(cents) {
 function Home() {
   const { profile, partner, displayName, partnerName } = useProfile()
   const [items, setItems] = useState(null) // null = 还在加载
+  const [spentTab, setSpentTab] = useState('shared') // 卡片上现在看哪一边:shared = 我们的,mine = 我的
   const [spent, setSpent] = useState(null) // 这个月的账:{ shared: 我们的总额, mine: 我自己的总额 },单位是分
 
   // 拿下所有纪念日:其中 is_main 的是"在一起那天",其余的找出最近的一个
@@ -107,15 +108,32 @@ function Home() {
         )}
       </section>
 
-      {/* 本月花了多少:点一下去记账页 */}
-      <Link to="/expenses" className="home-card home-card-link">
-        <h2 className="home-card-title">💰 本月花了</h2>
-        <div className="home-next">
-          <p className="home-spent">RM{spent ? yuan(spent.shared) : '–'}</p>
-          <p className="home-next-left">我自己 RM{spent ? yuan(spent.mine) : '–'}</p>
+      {/* 本月花了多少:右上角切换"我们的 / 我的",点数字去记账页 */}
+      <section className="home-card">
+        <div className="home-spent-header">
+          <h2 className="home-card-title">💰 本月花了</h2>
+          <div className="home-toggle" role="tablist">
+            {[
+              { value: 'shared', label: '我们的' },
+              { value: 'mine', label: '我的' },
+            ].map((t) => (
+              <button
+                key={t.value}
+                role="tab"
+                aria-selected={spentTab === t.value}
+                className={`home-toggle-item${spentTab === t.value ? ' is-on' : ''}`}
+                onClick={() => setSpentTab(t.value)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <p className="home-muted">我们一起花的</p>
-      </Link>
+        <Link to="/expenses" className="home-spent-link">
+          <p className="home-spent">RM{spent ? yuan(spent[spentTab]) : '–'}</p>
+          <p className="home-muted">{spentTab === 'shared' ? '我们一起花的' : '只有我能看到'}</p>
+        </Link>
+      </section>
     </div>
   )
 }
