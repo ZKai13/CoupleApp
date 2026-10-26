@@ -39,9 +39,9 @@
   }
 }
 
-/* 页面底部多留一截,最后一张卡片滚到底时不会被右下角的 + 挡住 */
+/* 页面底部多留一截,最后一张卡片滚到底时不会被右下角的 + 和骰子挡住 */
 .wish-page {
-  padding-bottom: 104px;
+  padding-bottom: 168px;
 }
 
 /* 右下角悬浮的"+",和记账页那个一模一样 */
@@ -66,18 +66,23 @@
   background: var(--primary-active);
 }
 
-/* "今天吃什么"按钮 */
-.wish-draw {
-  display: block;
-  width: 100%;
+/* "今天吃什么":比 + 小一圈的圆按钮,正好叠在 + 的正上面(中心对齐,所以往右挪 4px)。
+   白底加细边,看起来是"次要"的,粉色的 + 才是主要的 */
+.wish-dice {
+  position: fixed;
+  z-index: 2;
+  right: calc(max(var(--gutter), calc((100vw - 600px) / 2 + var(--gutter))) + 4px);
+  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 12px + 56px + 12px);
+  display: grid;
+  place-items: center;
+  width: 48px;
   height: 48px;
-  margin: 16px 0 12px;
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--primary);
-  background: var(--primary-soft);
-  border: 1px solid var(--primary);
+  font-size: 24px;
+  line-height: 1;
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-full);
+  box-shadow: var(--shadow);
   cursor: pointer;
 }
 
@@ -322,4 +327,85 @@
 /* "+ 添加具体位置":靠左的文字按钮 */
 .wish-link-left {
   align-self: flex-start;
+}
+
+/* ---- 价位 / 地区 ---- */
+/* 筛选按钮:一行一行的小药丸,放不下就左右滑。两边撑到屏幕边缘,滑起来不会被页面边距切掉 */
+.wish-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.wish-chips {
+  display: flex;
+  gap: 8px;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 0 var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.wish-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.wish-chip {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.wish-chip.is-on {
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+/* 编辑面板里的按钮:放得下就换行排,不用左右滑 */
+.wish-chips-wrap {
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.wish-area-suggest {
+  margin-top: 8px;
+}
+
+.wish-field-label {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* 卡片上的"RM40-60 · Bangsar" */
+.wish-meta {
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* 包在容器里的输入框(比如地区)也要撑满整行,和名字、位置一样宽 */
+.wish-form .sheet-input {
+  width: 100%;
+}
+
+/* 上映日期:日期框 + 右边一个"清除" */
+.wish-date-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }

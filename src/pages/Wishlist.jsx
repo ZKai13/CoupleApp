@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { resizeToFit } from '../lib/image'
+import { parseDate } from '../lib/dates'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 // 空状态、页面的留白沿用购物清单的样式
@@ -11,10 +12,30 @@ import './Wishlist.css'
 
 // 三类心愿。value 对应数据库 category 字段(要和 supabase/wishlist.sql 里的一致)
 const CATEGORIES = [
-  { value: 'place', icon: '📍', label: '想去', placeholder: '想去哪里?', doneLabel: '去过了' },
-  { value: 'food', icon: '🍜', label: '想吃', placeholder: '想吃哪家?', doneLabel: '吃过了' },
-  { value: 'movie', icon: '🎬', label: '想看', placeholder: '想看什么?', doneLabel: '看过了' },
+  { value: 'place', icon: '📍', label: '想去', doneLabel: '去过了' },
+  { value: 'food', icon: '🍜', label: '想吃', doneLabel: '吃过了' },
+  { value: 'movie', icon: '🎬', label: '想看', doneLabel: '看过了' },
 ]
+
+// 人均价位(只有"想吃"用)。value 对应数据库 price_range 字段(要和 supabase/wishlist_price_area.sql 里的一致)
+const PRICES = [
+  { value: '20-40', label: 'RM20-40' },
+  { value: '40-60', label: 'RM40-60' },
+  { value: '60-80', label: 'RM60-80' },
+  { value: '80+', label: 'RM80以上' },
+]
+const priceLabel = (value) => PRICES.find((p) => p.value === value)?.label
+
+// 判断两个地区是不是同一个:大小写、前后空格、多打的空格、全角半角都不算区别。
+// 所以 "bangsar"、"Bangsar "、"BANGSAR" 都算同一个
+const areaKey = (area) => area.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ')
+
+// 电影上映日期怎么显示:11 月 7 日 上映(不是今年的,前面加年份)
+function releaseLabel(dateStr) {
+  const d = parseDate(dateStr)
+  const year = d.getFullYear() === new Date().getFullYear() ? '' : `${d.getFullYear()} 年 `
+  return `${year}${d.getMonth() + 1} 月 ${d.getDate()} 日 上映`
+}
 
 // 去地图搜"位置"那一栏填的店名或地址。
 // 如果填的是网址(比如 Google 地图分享出来的链接),就直接打开它
@@ -31,6 +52,8 @@ function Wishlist() {
   const { getProfile } = useProfile()
   const [items, setItems] = useState([])
   const [category, setCategory] = useState('food')
+  const [priceFilter, setPriceFilter] = useState(null) // 筛选:只看这个价位(null = 不筛)
+  const [areaFilter, setAreaFilter] = useState(null) // 筛选:只看这个地区
   const [error, setError] = useState('')
   const [picked, setPicked] = useState(null) // "今天吃什么"抽到的那一家;null = 面板没开
   const [rolling, setRolling] = useState(false) // 正在"摇"(名字快速跳动)
@@ -41,6 +64,9 @@ function Wishlist() {
   const [editName, setEditName] = useState('')
   const [editLocation, setEditLocation] = useState('')
   const [viewing, setViewing] = useState(false) // 全屏看大图
+  const [editPrice, setEditPrice] = useState(null)
+  const [editArea, setEditArea] = useState('')
+  const [editRelease, setEditRelease] = useState('') // 电影的上映日期,格式 2026-11-07;空 = 没填
   const [showLocation, setShowLocation] = useState(false) // 具体位置那一栏默认收起,点"+ 添加位置"才展开
   // 照片先留在手机里,点"保存"才一起上传:这样中途取消不会留下东西
   const [photoBlob, setPhotoBlob] = useState(null) // 新选的照片(已经缩小好了)
@@ -78,6 +104,13 @@ function Wishlist() {
   // 离开页面时,别让"摇一摇"的计时器还在跑
   useEffect(() => () => clearInterval(timer.current), [])
 
+  // 换分类时把筛选清掉:"想吃"的价位筛选,到了"想去"就没意义了
+  function changeCategory(value) {
+    setCategory(value)
+    setPriceFilter(null)
+    setAreaFilter(null)
+  }
+
   async function toggleDone(item) {
     const { error } = await supabase
       .from('wishlist_items')
@@ -99,6 +132,9 @@ function Wishlist() {
     setEditName(item?.name ?? '')
     setEditLocation(item?.location ?? '')
     setShowLocation(Boolean(item?.location))
+    setEditPrice(item?.price_range ?? null)
+    setEditArea(item?.area ?? '')
+    setEditRelease(item?.release_date ?? '')
     setViewing(false)
     setPhotoBlob(null)
     setPhotoPreview(item?.photo_url ?? null)
@@ -155,7 +191,13 @@ function Wishlist() {
 
     try {
       // 电影不需要位置
-      const fields = { name, location: category === 'movie' ? null : editLocation.trim() || null }
+      const fields = {
+        name,
+        location: category === 'movie' ? null : editLocation.trim() || null,
+        area: category === 'movie' || !editArea.trim() ? null : areaLabel(editArea.trim()),
+        price_range: category === 'food' ? editPrice : null,
+        release_date: category === 'movie' ? editRelease || null : null,
+      }
 
       if (editing.isNew) {
         // 先新增,拿到数据库给的编号;有照片的话,再用这个编号当文件夹名上传
@@ -209,8 +251,23 @@ function Wishlist() {
 
   // 只看现在这一类;分成"还没做"和"做过了"两组
   const inCategory = items.filter((item) => item.category === category)
-  const todo = inCategory.filter((item) => !item.is_done)
-  const done = inCategory.filter((item) => item.is_done)
+  // 以前用过的地区(去重):做成筛选按钮,也做成面板里的快捷选项
+  // (同一个地区只留一个,用最早那条心愿的写法;其他写法归到它名下)
+  const areaLabels = new Map()
+  inCategory.forEach((item) => {
+    if (item.area && !areaLabels.has(areaKey(item.area))) areaLabels.set(areaKey(item.area), item.area)
+  })
+  const areas = [...areaLabels.values()]
+  const areaLabel = (area) => areaLabels.get(areaKey(area)) ?? area
+  // 按筛选条件,只留下符合的
+  const visible = inCategory.filter(
+    (item) => (!priceFilter || item.price_range === priceFilter) && (!areaFilter || (item.area && areaKey(item.area) === areaKey(areaFilter))),
+  )
+  const todo = visible.filter((item) => !item.is_done)
+  if (category === 'movie') {
+    todo.sort((a, b) => (a.release_date ?? '9999').localeCompare(b.release_date ?? '9999'))
+  }
+  const done = visible.filter((item) => item.is_done)
 
   // 今天吃什么:从"想吃"里还没吃过的随机抽一家。
   // 先让名字快速跳几下(像抽签),最后停在抽中的那一家;再抽一次时不会抽到同一家
@@ -253,6 +310,17 @@ function Wishlist() {
         <button className="wish-card-main" onClick={() => openSheet(item)}>
           {item.photo_url && <img className="wish-photo" src={item.photo_url} alt="" loading="lazy" />}
           <span className="wish-name">{item.name}</span>
+          {(priceLabel(item.price_range) || item.area || item.release_date) && (
+            <span className="wish-meta">
+              {[
+                priceLabel(item.price_range),
+                item.area && areaLabel(item.area),
+                item.release_date && releaseLabel(item.release_date),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          )}
           {item.location && <span className="wish-location">{item.location}</span>}
         </button>
         <div className="wish-card-foot">
@@ -282,7 +350,7 @@ function Wishlist() {
             role="tab"
             aria-selected={category === c.value}
             className={`wish-segment${category === c.value ? ' is-on' : ''}`}
-            onClick={() => setCategory(c.value)}
+            onClick={() => changeCategory(c.value)}
           >
             {c.icon} {c.label}
           </button>
@@ -296,10 +364,50 @@ function Wishlist() {
         </svg>
       </button>
 
-      {/* 只有"想吃"、并且有还没吃的,才出现抽签按钮 */}
+      {/* 筛选:价位(只有想吃)、地区。点一下只看这一类,再点一下取消;"今天吃什么"也只从筛出来的里面抽 */}
+      {category !== 'movie' && inCategory.length > 0 && (
+        <div className="wish-filters">
+          {category === 'food' && (
+            <div className="wish-chips" role="group" aria-label="价位">
+              <button className={`wish-chip${!priceFilter ? ' is-on' : ''}`} onClick={() => setPriceFilter(null)}>
+                全部
+              </button>
+              {PRICES.map((p) => (
+                <button
+                  key={p.value}
+                  className={`wish-chip${priceFilter === p.value ? ' is-on' : ''}`}
+                  aria-pressed={priceFilter === p.value}
+                  onClick={() => setPriceFilter(priceFilter === p.value ? null : p.value)}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {areas.length > 0 && (
+            <div className="wish-chips" role="group" aria-label="地区">
+              <button className={`wish-chip${!areaFilter ? ' is-on' : ''}`} onClick={() => setAreaFilter(null)}>
+                全部
+              </button>
+              {areas.map((a) => (
+                <button
+                  key={a}
+                  className={`wish-chip${areaFilter === a ? ' is-on' : ''}`}
+                  aria-pressed={areaFilter === a}
+                  onClick={() => setAreaFilter(areaFilter === a ? null : a)}
+                >
+                  {a}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 今天吃什么:一个小骰子,叠在 + 上面。只有"想吃"、并且有还没吃的才出现 */}
       {category === 'food' && todo.length > 0 && (
-        <button className="wish-draw" onClick={() => draw(null)}>
-          🎲 今天吃什么
+        <button className="wish-dice" onClick={() => draw(null)} aria-label="今天吃什么">
+          🎲
         </button>
       )}
 
@@ -311,6 +419,8 @@ function Wishlist() {
           点右下角的 + 加一个吧
         </div>
       )}
+
+      {inCategory.length > 0 && visible.length === 0 && <div className="shopping-empty">没有符合的</div>}
 
       {todo.length > 0 && <ul className="wish-list">{todo.map(renderItem)}</ul>}
 
@@ -367,10 +477,80 @@ function Wishlist() {
                   className="sheet-input"
                   value={editName}
                   maxLength={50}
-                  placeholder={current.placeholder}
+                  placeholder="名字"
                   aria-label="名字"
                   onChange={(e) => setEditName(e.target.value)}
                 />
+                {/* 上映日期:只有电影。选填 */}
+                {category === 'movie' && (
+                  <div>
+                    <p className="wish-field-label">上映日期</p>
+                    <div className="wish-date-row">
+                      <input
+                        className="sheet-input"
+                        type="date"
+                        value={editRelease}
+                        aria-label="上映日期"
+                        onChange={(e) => setEditRelease(e.target.value)}
+                      />
+                      {editRelease && (
+                        <button type="button" className="wish-link" onClick={() => setEditRelease('')}>
+                          清除
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* 人均价位:只有想吃。点一个选上,再点一下取消 */}
+                {category === 'food' && (
+                  <div>
+                    <p className="wish-field-label">人均价位</p>
+                    <div className="wish-chips wish-chips-wrap" role="radiogroup" aria-label="人均价位">
+                      {PRICES.map((p) => (
+                        <button
+                          key={p.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={editPrice === p.value}
+                          className={`wish-chip${editPrice === p.value ? ' is-on' : ''}`}
+                          onClick={() => setEditPrice(editPrice === p.value ? null : p.value)}
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 地区:第一次自己打,以后以前用过的会变成小按钮,点一下就选上(写法也不会不一致) */}
+                {category !== 'movie' && (
+                  <div>
+                    <input
+                      className="sheet-input"
+                      value={editArea}
+                      maxLength={40}
+                      placeholder="地区"
+                      aria-label="地区"
+                      onChange={(e) => setEditArea(e.target.value)}
+                    />
+                    {areas.length > 0 && (
+                      <div className="wish-chips wish-chips-wrap wish-area-suggest">
+                        {areas.map((a) => (
+                          <button
+                            key={a}
+                            type="button"
+                            className={`wish-chip${editArea.trim() && areaKey(editArea) === areaKey(a) ? ' is-on' : ''}`}
+                            onClick={() => setEditArea(editArea.trim() && areaKey(editArea) === areaKey(a) ? '' : a)}
+                          >
+                            {a}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* 想去、想吃才有位置;电影没有 */}
                 {category !== 'movie' && (
                   <>
