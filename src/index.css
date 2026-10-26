@@ -24,7 +24,7 @@
   --gutter: 16px;
 
   /* 底部胶囊 Tab 栏占的高度:64px 本体 + 上下空隙(不含 iPhone 底部横杠) */
-  --tabbar-height: 88px;
+  --tabbar-height: 80px;
 
   /* 动画曲线(来自 emil-design-eng):先快后慢,点下去马上有反应 */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
