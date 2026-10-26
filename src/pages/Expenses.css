@@ -159,22 +159,6 @@
   font-weight: 600;
 }
 
-.expenses-delete {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  color: var(--muted);
-  background: var(--canvas);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-full);
-  cursor: pointer;
-}
-
-.expenses-delete:active {
-  background: var(--surface-strong);
-}
 
 /* 最上面的总结卡:本月花了多少、现在谁欠谁 */
 .expenses-summary {
@@ -401,7 +385,18 @@
   cursor: pointer;
 }
 
-/* 最左边的头像不被挤扁 */
+/* 最右边的头像不被挤扁 */
 .expenses-item > .avatar {
   flex: none;
+}
+
+/* "改一笔"面板最下面的删除按钮:红字,不抢眼 */
+.expenses-delete-link {
+  height: 48px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--error);
+  background: none;
+  border: none;
+  cursor: pointer;
 }

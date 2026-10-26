@@ -316,8 +316,19 @@ function Expenses() {
               const payerIsMe = pay.payer === user.id
               return (
                 <li key={pay.id} className="expenses-item is-settled">
-                  <Avatar url={getProfile(pay.payer)?.avatar_url} name={getProfile(pay.payer)?.name} size={32} />
-                  <div className="expenses-item-text">
+                  {/* 自己记的还款,点一下可以删除(还款没有"修改") */}
+                  <div
+                    className={`expenses-item-text${pay.recorded_by === user.id ? ' is-editable' : ''}`}
+                    {...(pay.recorded_by === user.id && {
+                      role: 'button',
+                      tabIndex: 0,
+                      'aria-label': '删除这笔还款',
+                      onClick: () => setToDelete({ kind: 'settlement', record: pay, name: payerIsMe ? `我还了${other}` : `${other}还了我` }),
+                      onKeyDown: (e) =>
+                        e.key === 'Enter' &&
+                        setToDelete({ kind: 'settlement', record: pay, name: payerIsMe ? `我还了${other}` : `${other}还了我` }),
+                    })}
+                  >
                     <span className="expenses-item-icon">💸</span>
                     <div className="expenses-item-body">
                       <p className="expenses-item-title">还款</p>
@@ -327,13 +338,7 @@ function Expenses() {
                     </div>
                   </div>
                   <span className="expenses-item-amount">RM{yuan(pay.amount_cents)}</span>
-                  {pay.recorded_by === user.id && (
-                    <button className="expenses-delete" onClick={() => setToDelete({ kind: 'settlement', record: pay, name: payerIsMe ? `我还了${other}` : `${other}还了我` })} aria-label="删除这笔还款">
-                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                        <path d="M2 2l10 10M12 2L2 12" />
-                      </svg>
-                    </button>
-                  )}
+                  <Avatar url={getProfile(pay.payer)?.avatar_url} name={getProfile(pay.payer)?.name} size={32} />
                 </li>
               )
             }
@@ -341,8 +346,6 @@ function Expenses() {
             const payer = getProfile(item.paid_by)
             return (
               <li key={item.id} className="expenses-item">
-                {/* 最左边是付钱的人的头像 */}
-                <Avatar url={payer?.avatar_url} name={payer?.name} size={32} />
                 {/* 自己记的,点一下可以修改 */}
                 <div
                   className={`expenses-item-text${item.paid_by === user.id ? ' is-editable' : ''}`}
@@ -363,14 +366,8 @@ function Expenses() {
                 </div>
                 <span className="expenses-item-amount">RM{yuan(item.amount_cents)}</span>
 
-                {/* 只有自己记的才能删 */}
-                {item.paid_by === user.id && (
-                  <button className="expenses-delete" onClick={() => setToDelete({ kind: 'expense', record: item, name: item.title })} aria-label="删除这笔账">
-                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                      <path d="M2 2l10 10M12 2L2 12" />
-                    </svg>
-                  </button>
-                )}
+                {/* 最右边是付钱的人的头像。要删除:点进去修改,在里面删 */}
+                <Avatar url={payer?.avatar_url} name={payer?.name} size={32} />
               </li>
             )
           })}
@@ -540,6 +537,20 @@ function Expenses() {
             <button className="expenses-add" type="submit" disabled={!canSave}>
               {editing ? '保存修改' : '记下来'}
             </button>
+
+            {/* 删除只放在"改一笔"里面,不会在列表里误点到 */}
+            {editing && (
+              <button
+                className="expenses-delete-link"
+                type="button"
+                onClick={() => {
+                  setOpen(false)
+                  setToDelete({ kind: 'expense', record: editing, name: editing.title })
+                }}
+              >
+                删除这笔账
+              </button>
+            )}
           </form>
             </div>
           </div>,
