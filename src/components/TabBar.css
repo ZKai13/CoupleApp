@@ -18,27 +18,10 @@
   backdrop-filter: blur(20px) saturate(180%);
   border-radius: var(--radius-full);
   box-shadow: var(--shadow);
-  /* 可以左右滑:按钮多到放不下时,用手指滑动查看 */
-  overflow-x: auto;
-  overflow-y: hidden;
-  /* 松手后自动"吸"到某个按钮上,不会停在两个按钮中间 */
-  scroll-snap-type: x proximity;
-  /* 只在横向滑动时拦截手势,不影响页面上下滚动 */
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
-  /* 藏起滚动条(滑动功能还在) */
-  scrollbar-width: none;
-}
-
-.tab-bar::-webkit-scrollbar {
-  display: none;
 }
 
 .tab-bar-item {
-  /* 够宽时平分空间;放不下时不再被挤扁,而是保持最小宽度然后可以滑动 */
-  flex: 1 0 auto;
-  min-width: 76px;
-  scroll-snap-align: center;
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
