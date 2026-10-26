@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { daysTogether, daysUntilNext, formatDate } from '../lib/dates'
 import { useProfile } from '../lib/ProfileContext'
@@ -6,9 +7,15 @@ import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import './Home.css'
 
+// 分(整数)变成 "12.50" 这样给人看的元
+function yuan(cents) {
+  return (cents / 100).toFixed(2)
+}
+
 function Home() {
   const { profile, partner, displayName, partnerName } = useProfile()
   const [items, setItems] = useState(null) // null = 还在加载
+  const [spent, setSpent] = useState(null) // 这个月的账:{ shared: 我们的总额, mine: 我自己的总额 },单位是分
 
   // 拿下所有纪念日:其中 is_main 的是"在一起那天",其余的找出最近的一个
   useEffect(() => {
@@ -16,6 +23,37 @@ function Home() {
       .from('anniversaries')
       .select('title, date, is_main')
       .then(({ data }) => setItems(data ?? []))
+  }, [])
+
+  // 拿这个月所有的账(私人账数据库只会给自己,所以"我的"不会混进对方的)
+  useEffect(() => {
+    const now = new Date()
+    const first = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
+
+    function loadSpent() {
+      supabase
+        .from('expenses')
+        .select('amount_cents, is_private')
+        .gte('spent_on', first)
+        .then(({ data }) => {
+          const sum = (list) => list.reduce((total, item) => total + item.amount_cents, 0)
+          const rows = data ?? []
+          setSpent({
+            shared: sum(rows.filter((item) => !item.is_private)),
+            mine: sum(rows.filter((item) => item.is_private)),
+          })
+        })
+    }
+
+    loadSpent()
+
+    // 实时同步:记了新账,首页的数字马上跟着变
+    const channel = supabase
+      .channel('home_expenses')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, loadSpent)
+      .subscribe()
+
+    return () => supabase.removeChannel(channel)
   }, [])
 
   const main = items?.find((item) => item.is_main)
@@ -68,6 +106,16 @@ function Home() {
           <p className="home-muted">{items === null ? ' ' : '还没有纪念日,去"更多"里添加吧'}</p>
         )}
       </section>
+
+      {/* 本月花了多少:点一下去记账页 */}
+      <Link to="/expenses" className="home-card home-card-link">
+        <h2 className="home-card-title">💰 本月花了</h2>
+        <div className="home-next">
+          <p className="home-spent">RM{spent ? yuan(spent.shared) : '–'}</p>
+          <p className="home-next-left">我自己 RM{spent ? yuan(spent.mine) : '–'}</p>
+        </div>
+        <p className="home-muted">我们一起花的</p>
+      </Link>
     </div>
   )
 }
