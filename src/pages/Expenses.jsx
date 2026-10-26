@@ -231,7 +231,26 @@ function Expenses() {
 
   return (
     <div className="expenses-page">
-      <TopNav left={<span className="top-nav-title">记账</span>} />
+      {/* 大标题 + 月份:没有分隔线,直接写在页面上(参考 Record 那个 app 的账本页) */}
+      <TopNav title="记账" />
+      <div className="expenses-month">
+        <span className="expenses-month-label">{month.replace('-', ' 年 ')} 月</span>
+        <button className="expenses-month-arrow" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="上个月">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M10 3L5 8l5 5" />
+          </svg>
+        </button>
+        <button
+          className="expenses-month-arrow"
+          onClick={() => setMonth(shiftMonth(month, 1))}
+          disabled={isCurrentMonth}
+          aria-label="下个月"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 3l5 5-5 5" />
+          </svg>
+        </button>
+      </div>
 
       {/* 右下角悬浮的"+":单手拿手机,大拇指一点就能记一笔 */}
       <button className="expenses-fab" onClick={openAdd} aria-label="记一笔">
@@ -258,20 +277,6 @@ function Expenses() {
       </div>
 
       <section className="expenses-summary">
-        <div className="expenses-month">
-          <button className="expenses-month-arrow" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="上个月">
-            ‹
-          </button>
-          <span className="expenses-month-label">{month.replace('-', ' 年 ')} 月</span>
-          <button
-            className="expenses-month-arrow"
-            onClick={() => setMonth(shiftMonth(month, 1))}
-            disabled={isCurrentMonth}
-            aria-label="下个月"
-          >
-            ›
-          </button>
-        </div>
         <div>
           <p className="expenses-summary-label">{isCurrentMonth ? '本月' : '这个月'}一共花了</p>
           <p className="expenses-summary-total">RM{yuan(monthTotal)}</p>

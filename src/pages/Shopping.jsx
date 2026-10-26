@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import Avatar from '../components/Avatar'
@@ -98,21 +97,10 @@ function Shopping() {
 
   return (
     <div className="shopping-page">
-      <TopNav
-        left={
-          <>
-            <Link to="/" className="top-nav-back" aria-label="返回首页">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M10 3L5 8l5 5" />
-              </svg>
-            </Link>
-            <span className="top-nav-title">购物清单</span>
-          </>
-        }
-      />
+      <TopNav title="购物清单" backTo="/more" />
 
       <header className="shopping-header">
-        <h1 className="shopping-title">要买的东西</h1>
+        <h2 className="shopping-title">要买的东西</h2>
         <p className="shopping-subtitle">
           {todo.length === 0 ? '没有要买的东西啦' : `还有 ${todo.length} 样没买`}
         </p>

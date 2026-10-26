@@ -284,11 +284,21 @@ function TabBar() {
       applyHidden()
     }
 
+    // 页面自己滚动(比如小纸条自动滚到底)之后,重新从当前位置开始算,并保持显示
+    function onReset() {
+      state.scrollHidden = false
+      state.acc = 0
+      state.lastY = Math.max(window.scrollY, 0)
+      applyHidden()
+    }
+
     window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('tabbar-reset', onReset)
     document.addEventListener('focusin', onFocusIn)
     document.addEventListener('focusout', onFocusOut)
     return () => {
       window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('tabbar-reset', onReset)
       document.removeEventListener('focusin', onFocusIn)
       document.removeEventListener('focusout', onFocusOut)
       delete document.documentElement.dataset.tabbarHidden

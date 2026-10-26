@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { dayLabel } from '../lib/dates'
@@ -101,21 +100,10 @@ function Feedback() {
 
   return (
     <div className="fb-page">
-      <TopNav
-        left={
-          <>
-            <Link to="/" className="top-nav-back" aria-label="返回首页">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M10 3L5 8l5 5" />
-              </svg>
-            </Link>
-            <span className="top-nav-title">意见单</span>
-          </>
-        }
-      />
+      <TopNav title="意见单" backTo="/more" />
 
       <header className="fb-header">
-        <h1 className="fb-title">想要什么功能?</h1>
+        <h2 className="fb-title">想要什么功能?</h2>
         <p className="fb-subtitle">新功能、哪里不好用,都写在这里</p>
       </header>
 

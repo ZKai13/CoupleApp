@@ -53,7 +53,7 @@ function More() {
 
   return (
     <div className="more-page">
-      <TopNav left={<span className="top-nav-title">更多</span>} />
+      <TopNav title="更多" />
 
       <div className="more-grid">
         <Link to="/shopping" className="more-card">

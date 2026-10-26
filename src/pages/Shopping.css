@@ -7,14 +7,16 @@
 }
 
 /* 标题 */
+/* 页面大标题已经在最上面了,这里的小标题降一级(20px),不要两个大字叠在一起 */
 .shopping-header {
-  padding: 24px 0 16px;
+  padding: 8px 0 16px;
 }
 
 .shopping-title {
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1.43;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .shopping-subtitle {

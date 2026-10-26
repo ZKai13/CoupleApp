@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { dayKey, dayLabel, timeLabel } from '../lib/dates'
@@ -50,6 +49,8 @@ function Notes() {
     // 滚到整个页面的最底部。不能用 scrollIntoView:它会把最后一张纸条对齐到屏幕最下缘,
     // 那里正好被"贴在底部的输入栏"盖住,所以会差一截
     window.scrollTo({ top: document.documentElement.scrollHeight })
+    // 这是程序自己滚的,不是手指在滑:通知 Tab 栏别把它当成"往下滚"而收起来
+    window.dispatchEvent(new Event('tabbar-reset'))
   }, [notes.length])
 
   async function sendNote(e) {
@@ -73,18 +74,7 @@ function Notes() {
 
   return (
     <div className="notes-page">
-      <TopNav
-        left={
-          <>
-            <Link to="/" className="top-nav-back" aria-label="返回首页">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M10 3L5 8l5 5" />
-              </svg>
-            </Link>
-            <span className="top-nav-title">小纸条</span>
-          </>
-        }
-      />
+      <TopNav title="小纸条" />
 
       <div className="notes-list">
         {notes.length === 0 && (

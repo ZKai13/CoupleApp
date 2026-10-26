@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { daysTogether, daysUntilNext, formatDate, nextMilestone } from '../lib/dates'
 import TopNav from '../components/TopNav'
@@ -65,18 +64,7 @@ function Anniversary() {
 
   return (
     <div className="anniv-page">
-      <TopNav
-        left={
-          <>
-            <Link to="/" className="top-nav-back" aria-label="返回首页">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M10 3L5 8l5 5" />
-              </svg>
-            </Link>
-            <span className="top-nav-title">纪念日</span>
-          </>
-        }
-      />
+      <TopNav title="纪念日" backTo="/more" />
 
       {/* 最大的一块:在一起第几天 */}
       <section className="anniv-hero">

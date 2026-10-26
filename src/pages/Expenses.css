@@ -298,36 +298,35 @@
   gap: 8px;
 }
 
-/* 总结卡顶部:‹ 2026 年 10 月 › */
+/* 标题下面的月份:2026 年 10 月 ‹ › 。小箭头紧贴在月份后面,不要圆圈 */
 .expenses-month {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  margin-bottom: 4px;
 }
 
 .expenses-month-label {
-  font-size: 16px;
+  margin-right: 4px;
+  font-size: 20px;
   font-weight: 600;
 }
 
+/* 看起来只有一个小箭头,但点击范围是 40×40,手指好点 */
 .expenses-month-arrow {
   display: grid;
   place-items: center;
   width: 40px;
   height: 40px;
-  font-size: 22px;
-  line-height: 1;
-  color: var(--ink);
-  background: var(--canvas);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-full);
+  color: var(--muted);
+  background: none;
+  border: none;
   cursor: pointer;
 }
 
 .expenses-month-arrow:disabled {
   color: var(--muted-soft);
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.4;
 }
 
 /* 自己记的账,整块文字可以点,点了去修改 */

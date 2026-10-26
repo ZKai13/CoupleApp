@@ -98,11 +98,6 @@
 }
 
 /* 顶部栏左边的"首页"两个字,比别的页面标题大一点 */
-.home-nav-title {
-  font-size: 28px;
-  font-weight: 700;
-}
-
 /* 卡片标题那一行:左边标题,右边"我们的 / 我的"切换 */
 .home-spent-header {
   display: flex;
