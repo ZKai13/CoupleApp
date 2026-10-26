@@ -1,0 +1,184 @@
+.mem-page {
+  padding-bottom: 104px; /* 不被右下角的 + 挡住 */
+}
+
+.mem-month {
+  margin: 32px 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.mem-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 一张回忆卡片:照片在最上面,下面是日期、标题、简介 */
+.mem-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 0 0 16px;
+  text-align: left;
+  color: var(--ink);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.mem-cover {
+  position: relative;
+  display: block;
+  margin-bottom: 12px;
+  background: var(--surface-soft);
+}
+
+.mem-cover img {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: cover;
+}
+
+/* 右下角的张数 */
+.mem-count {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 2px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: var(--radius-full);
+}
+
+.mem-date,
+.mem-title,
+.mem-desc {
+  padding: 0 16px;
+}
+
+.mem-date {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.mem-title {
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.mem-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 15px;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---- 面板 ---- */
+.mem-textarea {
+  resize: vertical;
+  font-family: inherit;
+  line-height: 1.5;
+}
+
+/* 缩略图:三个一排 */
+.mem-thumbs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.mem-thumb {
+  position: relative;
+  aspect-ratio: 1;
+}
+
+.mem-thumb-img {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: var(--surface-soft);
+  border: none;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.mem-thumb-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mem-thumb-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.mem-thumb-add {
+  font-size: 24px;
+  color: var(--muted);
+  background: var(--surface-soft);
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+/* 全屏看图:一排大图,左右滑动,每次停在一张上 */
+.mem-viewer {
+  cursor: default;
+}
+
+.mem-viewer-strip {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.mem-viewer-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.mem-viewer-slide {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  scroll-snap-align: center;
+}
+
+.mem-viewer-slide img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}

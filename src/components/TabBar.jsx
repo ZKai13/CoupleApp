@@ -9,7 +9,7 @@ const TABS = [
   { to: '/', icon: '🏠', label: '首页' },
   { to: '/expenses', icon: '💰', label: '记账', also: ['/analysis'] },
   { to: '/notes', icon: '💌', label: '小纸条' },
-  { to: '/more', icon: '➕', label: '更多', also: ['/shopping', '/anniversary', '/feedback', '/wishlist'] },
+  { to: '/more', icon: '➕', label: '更多', also: ['/shopping', '/anniversary', '/feedback', '/wishlist', '/memories'] },
 ]
 
 const TAP_SLOP = 6 // 手指移动不超过 6px,就当成普通点击

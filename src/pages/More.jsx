@@ -7,7 +7,6 @@ import './More.css'
 // 还没做的功能(对应 TODOLIST.md)。做好一个,就把它挪出这里,变成上面可以点的卡片
 const COMING_SOON = [
   { icon: '📅', title: '日历' },
-  { icon: '🎞️', title: '回忆' },
 ]
 
 function More() {
@@ -73,6 +72,11 @@ function More() {
           <span className="more-card-icon">📮</span>
           <span className="more-card-title">意见单</span>
           <span className="more-card-hint">{feedbackHint}</span>
+        </Link>
+
+        <Link to="/memories" className="more-card">
+          <span className="more-card-icon">🎞️</span>
+          <span className="more-card-title">回忆</span>
         </Link>
 
         {COMING_SOON.map((feature) => (

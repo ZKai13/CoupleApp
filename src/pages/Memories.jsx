@@ -1,0 +1,346 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { supabase } from '../lib/supabase'
+import { resizeToFit } from '../lib/image'
+import { parseDate } from '../lib/dates'
+import TopNav from '../components/TopNav'
+// 空状态、页面留白沿用购物清单;面板里的按钮、全屏看图沿用心愿清单
+import './Shopping.css'
+import './Wishlist.css'
+import './Memories.css'
+
+const MAX_PHOTOS = 9
+
+// 数据库里存的是照片在存储桶里的路径,显示时换成能打开的网址
+const photoUrl = (path) => supabase.storage.from('memories').getPublicUrl(path).data.publicUrl
+
+// 今天的日期,格式 2026-10-27(新回忆的日期默认是今天)
+function todayStr() {
+  const d = new Date()
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+const monthKey = (dateStr) => dateStr.slice(0, 7) // "2026-10"
+
+function monthLabel(key) {
+  const [y, m] = key.split('-')
+  return `${y} 年 ${Number(m)} 月`
+}
+
+function dayLabel(dateStr) {
+  const d = parseDate(dateStr)
+  return `${d.getMonth() + 1} 月 ${d.getDate()} 日`
+}
+
+function Memories() {
+  const [items, setItems] = useState([])
+  const [error, setError] = useState('')
+
+  // 添加/编辑面板。editing:正在改的那条;新建时是 { isNew: true }。null = 没开
+  const [editing, setEditing] = useState(null)
+  const [title, setTitle] = useState('')
+  const [date, setDate] = useState('')
+  const [description, setDescription] = useState('')
+  // 面板里的照片。已有的:{ path, url };新选的(还没上传):{ blob, url }
+  const [photos, setPhotos] = useState([])
+  const [sheetError, setSheetError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [viewer, setViewer] = useState(null) // 全屏看图:{ urls, index }
+  const fileInput = useRef(null)
+  const viewerRef = useRef(null)
+
+  async function loadItems() {
+    const { data, error } = await supabase
+      .from('memories')
+      .select('*')
+      .order('happened_on', { ascending: false })
+      .order('created_at', { ascending: false })
+
+    if (error) setError(error.message)
+    else setItems(data)
+  }
+
+  useEffect(() => {
+    loadItems()
+
+    // 实时同步:对方加了回忆,这边马上看到
+    const channel = supabase
+      .channel('memories_changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'memories' }, loadItems)
+      .subscribe()
+
+    return () => supabase.removeChannel(channel)
+  }, [])
+
+  // 打开全屏后,直接滑到点的那一张
+  useEffect(() => {
+    if (viewer && viewerRef.current) viewerRef.current.scrollLeft = viewer.index * viewerRef.current.clientWidth
+  }, [viewer])
+
+  // 新选的照片在手机上是临时网址,用完要释放
+  function releaseTemp(list) {
+    list.forEach((p) => p.blob && URL.revokeObjectURL(p.url))
+  }
+
+  function openSheet(item) {
+    releaseTemp(photos)
+    setEditing(item ?? { isNew: true })
+    setTitle(item?.title ?? '')
+    setDate(item?.happened_on ?? todayStr())
+    setDescription(item?.description ?? '')
+    setPhotos((item?.photos ?? []).map((path) => ({ path, url: photoUrl(path) })))
+    setSheetError('')
+    setConfirmDelete(false)
+  }
+
+  function closeSheet() {
+    releaseTemp(photos)
+    setPhotos([])
+    setViewer(null)
+    setEditing(null)
+  }
+
+  async function pickPhotos(e) {
+    const files = [...(e.target.files ?? [])].slice(0, MAX_PHOTOS - photos.length)
+    e.target.value = '' // 清掉,这样下次选同一张也会触发
+    if (files.length === 0) return
+    setSheetError('')
+    try {
+      const added = []
+      for (const file of files) {
+        const blob = await resizeToFit(file, 1080)
+        added.push({ blob, url: URL.createObjectURL(blob) })
+      }
+      setPhotos((prev) => [...prev, ...added])
+    } catch (err) {
+      setSheetError(err.message)
+    }
+  }
+
+  function removePhoto(index) {
+    const p = photos[index]
+    if (p.blob) URL.revokeObjectURL(p.url)
+    setPhotos(photos.filter((_, i) => i !== index))
+  }
+
+  async function saveSheet(e) {
+    e.preventDefault()
+    const name = title.trim()
+    if (!name || !date || busy) return
+    setBusy(true)
+    setSheetError('')
+
+    try {
+      const fields = { title: name, happened_on: date, description: description.trim() || null }
+      let id = editing.id
+      if (editing.isNew) {
+        // 先新增,拿到数据库给的编号,再用它当文件夹名上传照片
+        const { data, error } = await supabase.from('memories').insert(fields).select('id').single()
+        if (error) throw error
+        id = data.id
+      }
+
+      // 新照片上传,拼出最终的路径列表(顺序就是面板里的顺序)
+      const paths = []
+      for (const p of photos) {
+        if (p.path) {
+          paths.push(p.path)
+          continue
+        }
+        const path = `${id}/${Date.now()}-${paths.length}.jpg`
+        const { error } = await supabase.storage.from('memories').upload(path, p.blob, { contentType: 'image/jpeg' })
+        if (error) throw error
+        paths.push(path)
+      }
+
+      const { error } = await supabase.from('memories').update({ ...fields, photos: paths }).eq('id', id)
+      if (error) throw error
+
+      // 被移除的照片从存储桶删掉;删不掉也不影响显示
+      const removed = (editing.photos ?? []).filter((path) => !paths.includes(path))
+      if (removed.length) supabase.storage.from('memories').remove(removed)
+
+      closeSheet()
+      loadItems()
+    } catch (err) {
+      setSheetError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // 删除要点两次:第一次按钮变成"再点一次",防止手滑
+  async function deleteEditing() {
+    if (!confirmDelete) {
+      setConfirmDelete(true)
+      return
+    }
+    const { error } = await supabase.from('memories').delete().eq('id', editing.id)
+    if (error) {
+      setSheetError(error.message)
+      return
+    }
+    if (editing.photos?.length) supabase.storage.from('memories').remove(editing.photos)
+    closeSheet()
+    loadItems()
+  }
+
+  // 按月份分组(items 已经是最新的在前)
+  const groups = []
+  items.forEach((item) => {
+    const key = monthKey(item.happened_on)
+    const last = groups[groups.length - 1]
+    if (last?.key === key) last.items.push(item)
+    else groups.push({ key, items: [item] })
+  })
+
+  return (
+    <div className="shopping-page mem-page">
+      <TopNav title="回忆" backTo="/more" />
+
+      {error && <p className="shopping-error" role="alert">出错了:{error}</p>}
+
+      {items.length === 0 && !error && (
+        <div className="shopping-empty">
+          <span className="shopping-empty-heart">♥</span>
+          点右下角的 + 记下第一件事吧
+        </div>
+      )}
+
+      {groups.map((group) => (
+        <section key={group.key}>
+          <h2 className="mem-month">{monthLabel(group.key)}</h2>
+          <ul className="mem-list">
+            {group.items.map((item) => (
+              <li key={item.id}>
+                <button className="mem-card" onClick={() => openSheet(item)}>
+                  {item.photos.length > 0 && (
+                    <span className="mem-cover">
+                      <img src={photoUrl(item.photos[0])} alt="" loading="lazy" />
+                      {item.photos.length > 1 && <span className="mem-count">{item.photos.length}</span>}
+                    </span>
+                  )}
+                  <span className="mem-date">{dayLabel(item.happened_on)}</span>
+                  <span className="mem-title">{item.title}</span>
+                  {item.description && <span className="mem-desc">{item.description}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      <button className="fab" onClick={() => openSheet(null)} aria-label="添加回忆">
+        <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M8 2v12M2 8h12" />
+        </svg>
+      </button>
+
+      {editing &&
+        createPortal(
+          <div className="sheet-scrim" onClick={closeSheet}>
+            <div className="sheet" role="dialog" aria-modal="true" aria-label={editing.isNew ? '添加回忆' : '编辑回忆'} onClick={(e) => e.stopPropagation()}>
+              <div className="sheet-header">
+                <h2 className="sheet-title">{editing.isNew ? '新回忆' : '编辑回忆'}</h2>
+                <button className="sheet-close" onClick={closeSheet} aria-label="关闭">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M2 2l10 10M12 2L2 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <form className="wish-form" onSubmit={saveSheet}>
+                {/* 一次可以选好几张 */}
+                <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={pickPhotos} />
+                <div className="mem-thumbs">
+                  {photos.map((p, i) => (
+                    <div key={p.url} className="mem-thumb">
+                      <button
+                        type="button"
+                        className="mem-thumb-img"
+                        onClick={() => setViewer({ urls: photos.map((x) => x.url), index: i })}
+                        aria-label="查看大图"
+                      >
+                        <img src={p.url} alt="" />
+                      </button>
+                      <button type="button" className="mem-thumb-remove" onClick={() => removePhoto(i)} aria-label="移除这张照片">
+                        <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                          <path d="M2 2l10 10M12 2L2 12" />
+                        </svg>
+                      </button>
+                    </div>
+                  ))}
+                  {photos.length < MAX_PHOTOS && (
+                    <button type="button" className="mem-thumb mem-thumb-add" onClick={() => fileInput.current.click()} aria-label="添加照片">
+                      📷
+                    </button>
+                  )}
+                </div>
+
+                <input
+                  className="sheet-input"
+                  value={title}
+                  maxLength={60}
+                  placeholder="标题"
+                  aria-label="标题"
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+                <input
+                  className="sheet-input"
+                  type="date"
+                  value={date}
+                  aria-label="日期"
+                  onChange={(e) => setDate(e.target.value)}
+                />
+                <textarea
+                  className="sheet-input mem-textarea"
+                  value={description}
+                  maxLength={1000}
+                  rows={3}
+                  placeholder="简介"
+                  aria-label="简介"
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+
+                {sheetError && <p className="sheet-error" role="alert">{sheetError}</p>}
+
+                <button className="sheet-primary wish-save" type="submit" disabled={!title.trim() || !date || busy}>
+                  {busy ? '保存中...' : editing.isNew ? '添加' : '保存'}
+                </button>
+                {!editing.isNew && (
+                  <button type="button" className="wish-delete-link" onClick={deleteEditing}>
+                    {confirmDelete ? '再点一次,确定删除' : '删除这条回忆'}
+                  </button>
+                )}
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* 全屏看图:左右滑看下一张 */}
+      {viewer &&
+        createPortal(
+          <div className="wish-viewer mem-viewer" role="dialog" aria-modal="true" aria-label="大图">
+            <div className="mem-viewer-strip" ref={viewerRef}>
+              {viewer.urls.map((url) => (
+                <div key={url} className="mem-viewer-slide" onClick={() => setViewer(null)}>
+                  <img src={url} alt="" />
+                </div>
+              ))}
+            </div>
+            <button className="wish-viewer-close" aria-label="关闭" onClick={() => setViewer(null)}>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M2 2l10 10M12 2L2 12" />
+              </svg>
+            </button>
+          </div>,
+          document.body,
+        )}
+    </div>
+  )
+}
+
+export default Memories
