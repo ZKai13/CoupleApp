@@ -254,3 +254,10 @@
   font-weight: 400;
   color: var(--muted);
 }
+
+/* 分类:6 个选项排成 3 列 2 行(样式沿用"怎么分"的按钮) */
+.expenses-categories {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
