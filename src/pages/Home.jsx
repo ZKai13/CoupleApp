@@ -76,12 +76,9 @@ function Home() {
             <Avatar url={profile.avatar_url} name={displayName} size={48} />
             {partner && <Avatar url={partner.avatar_url} name={partnerName} size={48} />}
           </span>
-          <div>
-            <p className="home-couple-names">
-              {partner ? `${displayName} & ${partnerName}` : displayName}
-            </p>
-            <p className="home-muted">{main ? `从 ${formatDate(main.date)}开始` : ' '}</p>
-          </div>
+          <p className="home-couple-names">
+            {partner ? `${displayName} & ${partnerName}` : displayName}
+          </p>
         </div>
 
         <p className="home-muted">在一起</p>
@@ -131,7 +128,6 @@ function Home() {
         </div>
         <Link to="/expenses" className="home-spent-link">
           <p className="home-spent">RM{spent ? yuan(spent[spentTab]) : '–'}</p>
-          <p className="home-muted">{spentTab === 'shared' ? '我们一起花的' : '只有我能看到'}</p>
         </Link>
       </section>
     </div>

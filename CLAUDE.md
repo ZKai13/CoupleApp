@@ -9,6 +9,8 @@
 - 支持深色模式(跟随手机设置),所以颜色一定要用变量。
 - 动效和手机体验的规则:DESIGN.md 最后的 "Mobile & Motion" 一节。如果它和 DESIGN.md 前面的内容冲突,以那一节(来自 skills)为准。
 - 写手机界面时可以用 mobile-native、emil-design-eng、apple-design 这几个 skills;做动画前用 animate。
+- Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.
+  避免不必要的次要标签和描述。让布局自己说话。
 - 记账的钱用马来西亚令吉,符号写 RM(不是 ¥)。
 - 电脑上 npm 在 ~/.local/node/bin,跑命令前要先 export PATH="$HOME/.local/node/bin:$PATH"。
 

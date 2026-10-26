@@ -6,26 +6,9 @@
   padding: 0 var(--gutter) 32px;
 }
 
-/* 标题 */
-/* 页面大标题已经在最上面了,这里的小标题降一级(20px),不要两个大字叠在一起 */
-.shopping-header {
-  padding: 8px 0 16px;
-}
-
-.shopping-title {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.shopping-subtitle {
-  font-size: 14px;
-  color: var(--muted);
-}
-
 /* 添加栏:仿 DESIGN.md 里的搜索胶囊 + 红色圆球按钮 */
 .shopping-add {
+  margin-top: 8px;
   display: flex;
   align-items: center;
   gap: 8px;

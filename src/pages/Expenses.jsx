@@ -278,7 +278,6 @@ function Expenses() {
 
       <section className="expenses-summary">
         <div>
-          <p className="expenses-summary-label">{isCurrentMonth ? '本月' : '这个月'}一共花了</p>
           <p className="expenses-summary-total">RM{yuan(monthTotal)}</p>
         </div>
         {/* 私人账不和对方算账,所以只有"我们的"才显示谁欠谁 */}
@@ -297,7 +296,7 @@ function Expenses() {
       {rows.length === 0 ? (
         <p className="expenses-empty">
           <span className="expenses-empty-icon">💰</span>
-          {isMine ? '这个月还没有私人账单,只有你自己能看到' : '这个月还没有账单'}
+          这个月还没有账单
         </p>
       ) : (
         <div className="expenses-days">
@@ -433,7 +432,7 @@ function Expenses() {
               <form className="expenses-form" onSubmit={addSettlement}>
                 <p className="expenses-settle-text">
                   {balance > 0 ? `${other}还我多少?` : `我还${other}多少?`}
-                  <span className="expenses-settle-hint">一共欠 RM{yuan(Math.abs(balance))},可以只还一部分</span>
+                  <span className="expenses-settle-hint">一共欠 RM{yuan(Math.abs(balance))}</span>
                 </p>
                 <input
                   className="expenses-input"

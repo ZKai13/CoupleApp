@@ -102,11 +102,6 @@ function Feedback() {
     <div className="fb-page">
       <TopNav title="意见单" backTo="/more" />
 
-      <header className="fb-header">
-        <h2 className="fb-title">想要什么功能?</h2>
-        <p className="fb-subtitle">新功能、哪里不好用,都写在这里</p>
-      </header>
-
       <form className="fb-form" onSubmit={addItem}>
         <textarea
           className="fb-input"

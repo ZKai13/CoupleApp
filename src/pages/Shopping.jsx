@@ -99,13 +99,6 @@ function Shopping() {
     <div className="shopping-page">
       <TopNav title="购物清单" backTo="/more" />
 
-      <header className="shopping-header">
-        <h2 className="shopping-title">要买的东西</h2>
-        <p className="shopping-subtitle">
-          {todo.length === 0 ? '没有要买的东西啦' : `还有 ${todo.length} 样没买`}
-        </p>
-      </header>
-
       <form className="shopping-add" onSubmit={addItem}>
         <input
           className="shopping-add-input"

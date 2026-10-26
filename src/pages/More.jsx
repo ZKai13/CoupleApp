@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { daysTogether } from '../lib/dates'
 import TopNav from '../components/TopNav'
 import './More.css'
 
@@ -16,7 +15,6 @@ const COMING_SOON = [
 
 function More() {
   const [todoCount, setTodoCount] = useState(null)
-  const [startDate, setStartDate] = useState(null)
   const [feedbackCount, setFeedbackCount] = useState(null)
 
   // 只数一下"还没买"有几样,不用把整张清单拿下来
@@ -30,15 +28,6 @@ function More() {
 
   useEffect(() => {
     supabase
-      .from('anniversaries')
-      .select('date')
-      .eq('is_main', true)
-      .maybeSingle()
-      .then(({ data }) => setStartDate(data?.date ?? null))
-  }, [])
-
-  useEffect(() => {
-    supabase
       .from('feedback')
       .select('*', { count: 'exact', head: true })
       .eq('is_done', false)
@@ -47,7 +36,6 @@ function More() {
 
   const shoppingHint =
     todoCount === null ? ' ' : todoCount === 0 ? '没有要买的啦' : `还有 ${todoCount} 样没买`
-  const togetherHint = startDate ? `在一起第 ${daysTogether(startDate)} 天` : ' '
   const feedbackHint =
     feedbackCount === null ? ' ' : feedbackCount === 0 ? '没有待处理的' : `${feedbackCount} 条待处理`
 
@@ -65,7 +53,6 @@ function More() {
         <Link to="/anniversary" className="more-card">
           <span className="more-card-icon">💝</span>
           <span className="more-card-title">纪念日</span>
-          <span className="more-card-hint">{togetherHint}</span>
         </Link>
 
         <Link to="/feedback" className="more-card">
@@ -78,7 +65,6 @@ function More() {
           <div key={feature.title} className="more-card is-soon" aria-disabled="true">
             <span className="more-card-icon">{feature.icon}</span>
             <span className="more-card-title">{feature.title}</span>
-            <span className="more-card-badge">即将推出</span>
           </div>
         ))}
       </div>
