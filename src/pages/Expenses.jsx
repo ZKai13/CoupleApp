@@ -98,13 +98,6 @@ function Expenses() {
   // 当前标签下要显示的账:私人账只有自己看得到(数据库的 RLS 已经挡住了对方)
   const items = allItems.filter((item) => item.is_private === isMine)
 
-  // 这一笔怎么分,用文字说出来(站在看的人的角度)
-  function splitText(item) {
-    if (item.split === 'half') return '对半分'
-    if (item.split === 'self') return '自己花的'
-    return `替${item.paid_by === user.id ? partnerName || '对方' : '我'}付`
-  }
-
   // 现在看的这个月:只留日期以 "2026-10" 开头的账
   const currentMonth = todayStr().slice(0, 7)
   const isCurrentMonth = month === currentMonth
@@ -360,9 +353,7 @@ function Expenses() {
                   </p>
                   <p className="expenses-item-meta">
                     <Avatar url={payer?.avatar_url} name={payer?.name} size={20} />
-                    {isMine
-                      ? formatDate(item.spent_on)
-                      : `${item.paid_by === user.id ? '我' : payer?.name || '对方'}付 · ${splitText(item)} · ${formatDate(item.spent_on)}`}
+                    {formatDate(item.spent_on)}
                   </p>
                 </div>
                 <span className="expenses-item-amount">RM{yuan(item.amount_cents)}</span>

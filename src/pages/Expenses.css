@@ -101,7 +101,8 @@
 
 .expenses-list {
   margin: 0;
-  padding: 8px 0 0;
+  /* 左右缩进 20px,和上面卡片里的字(卡片内边距 20px)对齐 */
+  padding: 8px 20px 0;
   list-style: none;
 }
 
