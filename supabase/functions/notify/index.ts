@@ -1,0 +1,99 @@
+// 寄通知的 Edge Function(放在 Supabase 云端的小程序)。
+// 数据库的 Webhook 在 miss_you / notes / daily_answers 多了一行时叫它,它负责把通知寄到"对方"的手机。
+// 部署方法见 supabase/PUSH_SETUP.md
+
+import webpush from 'npm:web-push@3.6.7'
+import { createClient } from 'npm:@supabase/supabase-js@2'
+
+// 用管理员身份(service role)查数据库:要看到对方的收件地址,不受 RLS 限制
+const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+
+webpush.setVapidDetails(
+  Deno.env.get('SUPABASE_URL')!, // 寄件人身份:一个属于我们的网址
+  Deno.env.get('VAPID_PUBLIC_KEY')!,
+  Deno.env.get('VAPID_PRIVATE_KEY')!,
+)
+
+// 马来西亚今天 0 点(UTC+8),用来算"今天第几次"
+function startOfTodayMYT() {
+  const now = new Date(Date.now() + 8 * 3600 * 1000)
+  now.setUTCHours(0, 0, 0, 0)
+  return new Date(now.getTime() - 8 * 3600 * 1000).toISOString()
+}
+
+const ok = () => new Response('ok')
+
+Deno.serve(async (req) => {
+  // 只有带着正确暗号的请求(我们自己设的 Webhook)才理,别人乱叫一律拒绝
+  if (req.headers.get('x-webhook-secret') !== Deno.env.get('WEBHOOK_SECRET')) {
+    return new Response('forbidden', { status: 401 })
+  }
+
+  const { type, table, record } = await req.json()
+  if (type !== 'INSERT') return ok() // 只管"新增";改答案之类的不寄
+
+  // 谁做的这件事:三张表的栏位名字不一样
+  const sender = record.from_user ?? record.added_by ?? record.user_id
+  const { data: people } = await supabase.from('profiles').select('id, name, notify_miss, notify_notes, notify_question')
+  const from = people?.find((p) => p.id === sender)
+  const to = people?.find((p) => p.id !== sender) // 这个 app 只有两个人:不是寄件人的那个就是对方
+  if (!to) return ok()
+  const name = from?.name || '对方'
+
+  let message: { title: string; body: string; url: string; tag?: string } | null = null
+
+  if (table === 'miss_you' && to.notify_miss) {
+    // 防刷屏:5 分钟内已经点过就不再寄(这一次本身也算在里面,所以 > 1 才跳过)
+    const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString()
+    const { count: recent } = await supabase
+      .from('miss_you')
+      .select('*', { count: 'exact', head: true })
+      .eq('from_user', sender)
+      .gte('created_at', fiveMinAgo)
+    if ((recent ?? 0) > 1) return ok()
+
+    const { count: today } = await supabase
+      .from('miss_you')
+      .select('*', { count: 'exact', head: true })
+      .eq('from_user', sender)
+      .gte('created_at', startOfTodayMYT())
+    message = { title: `${name} 想你了 🫶`, body: `今天第 ${today ?? 1} 次`, url: '/', tag: 'miss' }
+  }
+
+  if (table === 'notes' && to.notify_notes) {
+    // 小纸条:像聊天一样每条都寄,内容直接显示(太长就截断)
+    const text = String(record.content)
+    message = { title: `💌 ${name}`, body: text.length > 100 ? `${text.slice(0, 100)}…` : text, url: '/notes' }
+  }
+
+  if (table === 'daily_answers' && to.notify_question) {
+    // 对方自己答了没:答了就是"也答好了,去看看",没答就是"等你回答"
+    const { count: answered } = await supabase
+      .from('daily_answers')
+      .select('*', { count: 'exact', head: true })
+      .eq('day', record.day)
+      .eq('user_id', to.id)
+    message = answered
+      ? { title: `${name} 也答好了 💬`, body: '去看看你们的答案', url: '/question', tag: 'question' }
+      : { title: `${name} 答好了今天的问题 💬`, body: '你答完就能看到 ta 的答案', url: '/question', tag: 'question' }
+  }
+
+  if (!message) return ok()
+
+  // 寄到对方的每一部手机
+  const { data: subs } = await supabase.from('push_subscriptions').select('*').eq('user_id', to.id)
+  await Promise.all(
+    (subs ?? []).map(async (s) => {
+      try {
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(message))
+      } catch (err) {
+        // 404 / 410 = 这个地址失效了(删了 app、关了通知),从数据库删掉
+        const status = (err as { statusCode?: number }).statusCode
+        if (status === 404 || status === 410) await supabase.from('push_subscriptions').delete().eq('endpoint', s.endpoint)
+        else console.error('寄通知失败', status, err)
+      }
+    }),
+  )
+
+  return ok()
+})

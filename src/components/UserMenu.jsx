@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
+import { isSubscribed, pushSupported, subscribe, unsubscribe } from '../lib/push'
 import Avatar from './Avatar'
 import './UserMenu.css'
 
@@ -14,12 +15,51 @@ function UserMenu() {
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
   const fileInput = useRef(null)
+  // 通知:这部手机有没有在收(null = 还在查),以及每种通知要不要收
+  const [pushOn, setPushOn] = useState(null)
+  const [prefs, setPrefs] = useState(null)
+  const [pushBusy, setPushBusy] = useState(false)
 
   function openMenu() {
     setName(displayName)
     setError('')
     setSaved(false)
     setOpen(true)
+    loadNotify()
+  }
+
+  // 打开面板时查一下通知的状态。单独查,就算还没运行 push.sql,头像和名字也照常能用
+  async function loadNotify() {
+    setPushOn(await isSubscribed().catch(() => false))
+    const { data } = await supabase
+      .from('profiles')
+      .select('notify_miss, notify_notes, notify_question')
+      .eq('id', user.id)
+      .maybeSingle()
+    setPrefs(data)
+  }
+
+  async function togglePush() {
+    setPushBusy(true)
+    setError('')
+    try {
+      if (pushOn) await unsubscribe()
+      else await subscribe()
+      setPushOn(!pushOn)
+    } catch (err) {
+      setError(err.message)
+    }
+    setPushBusy(false)
+  }
+
+  async function togglePref(key) {
+    const value = !prefs[key]
+    setPrefs({ ...prefs, [key]: value }) // 先在画面上切换,不用等网络
+    const { error } = await supabase.from('profiles').update({ [key]: value }).eq('id', user.id)
+    if (error) {
+      setPrefs({ ...prefs, [key]: !value })
+      setError(error.message)
+    }
   }
 
   // 弹出时:按 Esc 可以关,背后的页面不让滚动
@@ -136,6 +176,48 @@ function UserMenu() {
                 </div>
                 {saved && <p className="sheet-ok">已保存 ✓</p>}
               </form>
+
+              {/* 通知:先打开"这部手机",再选要收哪几种 */}
+              <div className="notify">
+                <span className="sheet-label">通知</span>
+                {!pushSupported() ? (
+                  <p className="sheet-hint">把 app 加到主屏幕,再从主屏幕打开,就可以开通知了(iPhone 要 iOS 16.4 以上)</p>
+                ) : (
+                  <>
+                    <div className="notify-row">
+                      <span>这部手机收通知</span>
+                      <button
+                        className={`switch${pushOn ? ' is-on' : ''}`}
+                        role="switch"
+                        aria-checked={Boolean(pushOn)}
+                        aria-label="这部手机收通知"
+                        disabled={pushOn === null || pushBusy}
+                        onClick={togglePush}
+                      />
+                    </div>
+                    {pushOn && prefs && (
+                      <>
+                        {[
+                          { key: 'notify_miss', label: '🫶 想你' },
+                          { key: 'notify_notes', label: '💌 小纸条' },
+                          { key: 'notify_question', label: '💬 每日一问' },
+                        ].map((p) => (
+                          <div key={p.key} className="notify-row">
+                            <span>{p.label}</span>
+                            <button
+                              className={`switch${prefs[p.key] ? ' is-on' : ''}`}
+                              role="switch"
+                              aria-checked={prefs[p.key]}
+                              aria-label={p.label}
+                              onClick={() => togglePref(p.key)}
+                            />
+                          </div>
+                        ))}
+                      </>
+                    )}
+                  </>
+                )}
+              </div>
 
               {error && <p className="sheet-error" role="alert">{error}</p>}
 

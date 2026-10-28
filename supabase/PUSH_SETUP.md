@@ -1,0 +1,56 @@
+# 通知设置步骤
+
+照顺序做一次就好。全部在 Supabase 网页上操作,大约 15 分钟。
+
+## 1. 跑 SQL
+
+SQL Editor 里依次运行(跑过的就跳过):
+
+1. `supabase/miss_you.sql`
+2. `supabase/push.sql`
+
+## 2. 放钥匙(Secrets)
+
+打开电脑上的 `push-secrets.local`(在 CoupleApp 文件夹里,**不要发给别人**)。
+
+Supabase → **Edge Functions** → **Secrets**,把里面三行各加一个:
+
+| Name | Value |
+|---|---|
+| `VAPID_PUBLIC_KEY` | 文件里 `VAPID_PUBLIC_KEY=` 后面那串 |
+| `VAPID_PRIVATE_KEY` | 文件里 `VAPID_PRIVATE_KEY=` 后面那串 |
+| `WEBHOOK_SECRET` | 文件里 `WEBHOOK_SECRET=` 后面那串 |
+
+## 3. 建 Edge Function
+
+1. Supabase → **Edge Functions** → **Deploy a new function** → **Via Editor**
+2. 名字填 `notify`
+3. 把 `supabase/functions/notify/index.ts` 的内容整个贴进去 → **Deploy**
+4. 部署好后进到 `notify` 的设置(Details),把 **Enforce JWT Verification**(或 Verify JWT)**关掉** → 保存
+   (我们用自己的暗号 `x-webhook-secret` 保护它,不用 JWT)
+
+## 4. 建 3 个 Webhook
+
+Supabase → **Database** → **Webhooks**(有的版本在 **Integrations → Database Webhooks**,第一次要按 Enable)→ **Create a new hook**
+
+每个都这样填,只有名字和表不一样:
+
+| 栏位 | 填什么 |
+|---|---|
+| Name | `notify_miss` / `notify_notes` / `notify_answers` |
+| Table | `miss_you` / `notes` / `daily_answers` |
+| Events | 只勾 **Insert** |
+| Type | **Supabase Edge Functions** → 选 `notify` |
+| Method | POST |
+| HTTP Headers | 加一个:Name `x-webhook-secret`,Value 填 `WEBHOOK_SECRET` 那串 |
+
+## 5. 两部手机各开一次
+
+1. **从主屏幕**打开 app(不要用 Safari 开)
+2. 右上角头像 → **通知** → 打开"这部手机收通知" → 跳出来的问题按**允许**
+
+## 6. 测试
+
+让对方点一下首页的"🫶 想你",你的手机应该会收到"xx 想你了 🫶"。
+
+收不到的话:Supabase → Edge Functions → `notify` → **Logs**,把里面的红字截图给 Claude。
