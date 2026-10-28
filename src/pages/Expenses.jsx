@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { dayHeading, timeLabel, parseDate, today, daysBetween } from '../lib/dates'
-import { CATEGORIES, getCategory } from '../lib/categories'
+import { CATEGORIES, countCategoryUse, getCategory, topCategories } from '../lib/categories'
 import { PAYMENTS, getPayment, loadLastPayment, saveLastPayment } from '../lib/payments'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
@@ -55,6 +55,7 @@ function Expenses() {
   const [amount, setAmount] = useState('') // 输入框里是"元",存进数据库时再换成"分"
   const [split, setSplit] = useState('half')
   const [category, setCategory] = useState('food')
+  const [allCategories, setAllCategories] = useState(false) // 分类有没有点开"更多"
   const [payment, setPayment] = useState(loadLastPayment)
   const [month, setMonth] = useState(todayStr().slice(0, 7)) // 现在看的是哪个月,比如 '2026-10'
   const [date, setDate] = useState(todayStr())
@@ -191,6 +192,7 @@ function Expenses() {
     setAmount('')
     setSplit('half')
     setCategory('food')
+    setAllCategories(false)
     setPayment(loadLastPayment())
     setDate(todayStr())
   }
@@ -209,6 +211,7 @@ function Expenses() {
     setAmount(yuan(item.amount_cents))
     setSplit(item.split)
     setCategory(item.category)
+    setAllCategories(false)
     // 以前的账没记过付款方式(null),改的时候就先用上次的,存了就补上了
     setPayment(item.payment_method ?? loadLastPayment())
     setDate(item.spent_on)
@@ -239,6 +242,7 @@ function Expenses() {
       setError(error.message)
     } else {
       saveLastPayment(payment)
+      if (!editing) countCategoryUse(category)
       setOpen(false)
       resetForm()
       setEditing(null)
@@ -533,8 +537,9 @@ function Expenses() {
               </label>
             </div>
 
+            {/* 平时只摆最常用的 5 个 + "更多",格子不会越来越多;点"更多"才展开全部 */}
             <div className="expenses-categories" role="radiogroup" aria-label="分类">
-              {CATEGORIES.map((c) => (
+              {(allCategories ? CATEGORIES : topCategories(5, category)).map((c) => (
                 <button
                   key={c.value}
                   type="button"
@@ -546,6 +551,14 @@ function Expenses() {
                   {c.icon} {c.label}
                 </button>
               ))}
+              <button
+                type="button"
+                className="expenses-split expenses-category expenses-category-more"
+                aria-expanded={allCategories}
+                onClick={() => setAllCategories(!allCategories)}
+              >
+                {allCategories ? '收起' : '更多'}
+              </button>
             </div>
 
             {/* 私人账不用选怎么分 */}

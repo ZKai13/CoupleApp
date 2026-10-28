@@ -79,6 +79,11 @@ function More() {
           <span className="more-card-title">回忆</span>
         </Link>
 
+        <Link to="/question" className="more-card">
+          <span className="more-card-icon">💬</span>
+          <span className="more-card-title">每日一问</span>
+        </Link>
+
         {COMING_SOON.map((feature) => (
           <div key={feature.title} className="more-card is-soon" aria-disabled="true">
             <span className="more-card-icon">{feature.icon}</span>

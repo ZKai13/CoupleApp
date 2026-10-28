@@ -219,3 +219,16 @@
   flex-direction: column;
   overflow-wrap: anywhere;
 }
+
+/* 今日一问卡片:整张可以点 */
+.home-question {
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-question-hint {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--primary);
+}

@@ -39,7 +39,7 @@ function Analysis() {
   const [rows, setRows] = useState([])
   const [tab, setTab] = useState('shared') // 'shared' = 我们的,'mine' = 我的(私人)
   const [month, setMonth] = useState(thisMonth())
-  const [picked, setPicked] = useState(null) // 点中了环形图里的哪个分类(null = 没点)
+  const [picked, setPicked] = useState(null) // 点中了环形图里的哪一块:分类的 value,或灰色那块 'rest'(null = 没点)
   const isMine = tab === 'mine'
 
   useEffect(() => {
@@ -69,20 +69,30 @@ function Analysis() {
   const prevTotal = sum(monthOf(shiftMonth(month, -1)))
   const isCurrentMonth = month === thisMonth()
 
-  // 每个分类花了多少。环形图按固定顺序排(吃饭、交通…),列表按金额从多到少排
-  const slices = CATEGORIES.map((c) => ({
+  // 每个分类花了多少。列表一个分类一行,按金额从多到少排。
+  // slice:这个分类在环形图里属于哪一块(没有自己颜色的都归到 'rest' 那块灰色的)
+  const spent = CATEGORIES.map((c) => ({
     ...c,
     cents: sum(currentRows.filter((row) => row.category === c.value)),
-  })).filter((s) => s.cents > 0)
-  const byAmount = [...slices].sort((a, b) => b.cents - a.cents)
+    slice: c.slot ? c.value : 'rest',
+    color: c.slot ? `var(--chart-${c.value})` : 'var(--chart-rest)',
+  })).filter((c) => c.cents > 0)
+  const byAmount = [...spent].sort((a, b) => b.cents - a.cents)
+
+  // 环形图:有颜色的按调色板的顺序排(相邻的颜色才保证色盲也分得开),剩下的合成最后一块灰色"其他"
+  const restCents = sum(spent.filter((c) => !c.slot))
+  const slices = [
+    ...spent.filter((c) => c.slot).sort((a, b) => a.slot - b.slot),
+    ...(restCents > 0 ? [{ value: 'rest', icon: '📦', label: '其他', cents: restCents, color: 'var(--chart-rest)' }] : []),
+  ]
   let offset = 0
   slices.forEach((s) => {
     s.length = (s.cents / total) * CIRCLE
     s.start = offset
     offset += s.length
   })
-  // 环中间显示:点中的那个分类;没点就显示花得最多的
-  const focus = byAmount.find((s) => s.value === picked) ?? byAmount[0]
+  // 环中间显示:点中的那一块;没点就显示最大的一块
+  const focus = slices.find((s) => s.value === picked) ?? [...slices].sort((a, b) => b.cents - a.cents)[0]
 
   // 每种付款方式花了多少。以前没记过的账归到"没记",这样几行加起来才等于总数
   const payments = [...PAYMENTS, { value: null, label: '没记' }]
@@ -172,7 +182,7 @@ function Analysis() {
                     cy="100"
                     r={RADIUS}
                     fill="none"
-                    stroke={`var(--chart-${s.value})`}
+                    stroke={s.color}
                     strokeWidth={STROKE}
                     // 画出这一块弧:先画 length 这么长,再空一大段;起点往回挪 start,从 12 点钟方向开始
                     strokeDasharray={`${Math.max(s.length - (slices.length > 1 ? GAP : 0), 0.01)} ${CIRCLE}`}
@@ -195,14 +205,15 @@ function Analysis() {
 
             {/* 列表就是图的"表格版":每个分类的名字、占比、金额都写出来,不用靠颜色去猜 */}
             <ul className="analysis-legend">
+              {/* 点一行 = 点它在环形图里的那一块(灰色那块的几个分类会一起亮) */}
               {byAmount.map((s) => (
                 <li key={s.value}>
                   <button
-                    className={`analysis-legend-row${picked === s.value ? ' is-on' : ''}`}
-                    aria-pressed={picked === s.value}
-                    onClick={() => setPicked(picked === s.value ? null : s.value)}
+                    className={`analysis-legend-row${picked === s.slice ? ' is-on' : ''}`}
+                    aria-pressed={picked === s.slice}
+                    onClick={() => setPicked(picked === s.slice ? null : s.slice)}
                   >
-                    <span className="analysis-dot" style={{ background: `var(--chart-${s.value})` }} />
+                    <span className="analysis-dot" style={{ background: s.color }} />
                     <span className="analysis-legend-name">{s.label}</span>
                     <span className="analysis-legend-percent">{Math.round((s.cents / total) * 100)}%</span>
                     <span className="analysis-legend-amount">RM{yuan(s.cents)}</span>

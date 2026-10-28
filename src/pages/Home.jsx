@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { daysTogether, daysUntilNext, formatDate, milestoneSoon } from '../lib/dates'
+import { daysTogether, daysUntilNext, formatDate, milestoneSoon, todayStr } from '../lib/dates'
+import { builtinQuestion } from '../lib/questions'
 import { useProfile } from '../lib/ProfileContext'
 import { photoUrl } from '../lib/memories'
 import Avatar from '../components/Avatar'
@@ -15,11 +16,12 @@ function yuan(cents) {
 }
 
 function Home() {
-  const { profile, partner, displayName, partnerName } = useProfile()
+  const { user, profile, partner, displayName, partnerName } = useProfile()
   const [items, setItems] = useState(null) // null = 还在加载
   const [spentTab, setSpentTab] = useState('shared') // 卡片上现在看哪一边:shared = 我们的,mine = 我的
   const [spent, setSpent] = useState(null) // 这个月的账:{ shared: 我们的总额, mine: 我自己的总额 },单位是分
   const [onThisDay, setOnThisDay] = useState([]) // 往年的今天发生过的回忆
+  const [question, setQuestion] = useState(null) // 今日一问:{ text, answered: 今天答了的人 }
 
   // 拿下所有纪念日:其中 is_main 的是"在一起那天",其余的找出最近的一个
   useEffect(() => {
@@ -39,6 +41,17 @@ function Home() {
       .subscribe()
 
     return () => supabase.removeChannel(channel)
+  }, [])
+
+  // 今日一问:题目 + 今天谁答了(只拿"谁",答案内容要进去才看)
+  useEffect(() => {
+    const day = todayStr()
+    Promise.all([
+      supabase.rpc('pick_daily_question', { d: day, fallback: builtinQuestion(day) }),
+      supabase.rpc('answer_status', { since: day }),
+    ]).then(([q, s]) => {
+      if (q.data) setQuestion({ text: q.data.text, answered: (s.data ?? []).map((row) => row.user_id) })
+    })
   }, [])
 
   // 那年今天:列出往前 10 年"今天这个日期",一次问数据库这些天有没有回忆
@@ -162,6 +175,23 @@ function Home() {
             <p className="home-muted">{items === null ? ' ' : '还没有纪念日,去"更多"里添加吧'}</p>
           )}
         </section>
+      )}
+
+      {/* 今日一问:一眼看到题目,下面一句说现在轮到谁 */}
+      {question && (
+        <Link to="/question" className="home-card home-question">
+          <h2 className="home-card-title">💬 今日一问</h2>
+          <p className="home-next-title">{question.text}</p>
+          <p className="home-question-hint">
+            {question.answered.includes(user.id)
+              ? question.answered.length > 1
+                ? '都答好了,去看看 ♥'
+                : `等 ${partnerName ?? '对方'} 回答`
+              : question.answered.length > 0
+                ? `${partnerName ?? '对方'} 答好了,等你`
+                : '去回答'}
+          </p>
+        </Link>
       )}
 
       {/* 那年今天:往年今天有回忆才出现,点一下直接打开那条 */}

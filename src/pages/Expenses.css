@@ -239,6 +239,12 @@
 .expenses-item-icon.cat-shopping { background: var(--cat-shopping); }
 .expenses-item-icon.cat-fun { background: var(--cat-fun); }
 .expenses-item-icon.cat-home { background: var(--cat-home); }
+.expenses-item-icon.cat-drink { background: var(--cat-drink); }
+.expenses-item-icon.cat-gift { background: var(--cat-gift); }
+.expenses-item-icon.cat-travel { background: var(--cat-travel); }
+.expenses-item-icon.cat-study { background: var(--cat-study); }
+.expenses-item-icon.cat-health { background: var(--cat-health); }
+.expenses-item-icon.cat-bills { background: var(--cat-bills); }
 .expenses-item-icon.cat-settle { background: var(--primary-soft); }
 
 /* 名字和日期上下叠在一起,左边对齐 */
@@ -372,6 +378,17 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
+}
+
+/* "更多 / 收起":和分类长得一样,但字是灰的,看得出它不是一个分类 */
+.expenses-category-more {
+  color: var(--muted);
+  border-style: dashed;
+}
+
+/* 分类名字长一点(饮料零食、话费账单)也不换行 */
+.expenses-category {
+  white-space: nowrap;
 }
 
 /* 标题下面的月份:2026 年 10 月 ‹ › 。小箭头紧贴在月份后面,不要圆圈 */

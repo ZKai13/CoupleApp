@@ -13,6 +13,17 @@ export function today() {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate())
 }
 
+// 把日期变成数据库用的文字:2026-10-29(按手机的本地时间)
+export function toDateStr(d) {
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+// 今天,文字格式
+export function todayStr() {
+  return toDateStr(new Date())
+}
+
 // a 到 b 隔了几天(b 比 a 晚就是正数)
 export function daysBetween(a, b) {
   const utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())

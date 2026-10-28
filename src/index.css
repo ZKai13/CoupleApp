@@ -26,6 +26,12 @@
   --cat-shopping: #fde2ea;
   --cat-fun: #ece3fb;
   --cat-home: #dcf2e3;
+  --cat-drink: #f3e6d8;
+  --cat-gift: #fff1c7;
+  --cat-travel: #d6f2f5;
+  --cat-study: #e8f5d0;
+  --cat-health: #fde0dc;
+  --cat-bills: #efece4;
   --cat-other: #eeeeee;
 
   /* 分析页图表的分类颜色(来自 dataviz skill 的调色板,已用验证脚本检查过:
@@ -35,7 +41,11 @@
   --chart-shopping: #1baf7a;
   --chart-fun: #eda100;
   --chart-home: #e87ba4;
-  --chart-other: #008300;
+  --chart-drink: #008300;
+  --chart-gift: #6250d6;
+  --chart-travel: #e34948;
+  /* 第 9 个分类起不再给新颜色(会和前面的分不清),合成一块灰色的"其他" */
+  --chart-rest: #898781;
 
   /* 页面左右留白(手机上 16px) */
   --gutter: 16px;
@@ -162,19 +172,28 @@ input {
     --surface-soft: #1c1c1c;
     --surface-strong: #262626;
     --shadow: rgba(0, 0, 0, 0.4) 0 4px 12px;
-    /* 图表分类颜色(深色模式:同样的六个色相,按深色底重新选过的深浅) */
+    /* 图表分类颜色(深色模式:同样的八个色相,按深色底重新选过的深浅) */
     --chart-food: #3987e5;
     --chart-transport: #d95926;
     --chart-shopping: #199e70;
     --chart-fun: #c98500;
     --chart-home: #d55181;
-    --chart-other: #008300;
+    --chart-drink: #008300;
+    --chart-gift: #9085e9;
+    --chart-travel: #e66767;
+    --chart-rest: #898781;
     /* 分类图标底色(深色模式:暗一点的同色系) */
     --cat-food: #4a3020;
     --cat-transport: #1f3350;
     --cat-shopping: #4a2230;
     --cat-fun: #35294f;
     --cat-home: #1f4030;
+    --cat-drink: #3d2f22;
+    --cat-gift: #4a3d14;
+    --cat-travel: #173f45;
+    --cat-study: #33421a;
+    --cat-health: #4a2420;
+    --cat-bills: #38352c;
     --cat-other: #2e2e2e;
   }
 }

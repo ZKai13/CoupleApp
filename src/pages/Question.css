@@ -1,0 +1,263 @@
+.q-page {
+  min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 104px; /* 底部多留一截,不被右下角的 + 挡住 */
+}
+
+/* 题目卡:淡粉底,题目字大一点,是这一页的主角 */
+.q-card {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  background: var(--primary-soft);
+  border-radius: var(--radius-lg);
+}
+
+.q-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.q-date {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--primary);
+}
+
+.q-today {
+  min-height: 32px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--canvas);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.q-text {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.q-asker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.q-error {
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--error);
+}
+
+/* 每个人的回答 */
+.q-answer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--hairline-soft);
+}
+
+.q-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.q-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.q-answer-text {
+  font-size: 16px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.q-locked,
+.q-waiting {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.q-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.q-input {
+  width: 100%;
+  padding: 14px 20px;
+  /* iPhone 上输入框小于 16px 会自动放大页面 */
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  outline: none;
+  resize: vertical;
+}
+
+.q-input::placeholder {
+  color: var(--muted);
+}
+
+.q-input:focus {
+  background: var(--canvas);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+/* "取消"在左,"回答"按钮靠右 */
+.q-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.q-submit {
+  height: 48px;
+}
+
+/* 没有框的文字按钮:修改、取消 */
+.q-link {
+  min-height: 40px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+/* 以前的问题 */
+.q-section-title {
+  margin-top: 32px;
+  padding-bottom: 4px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.18px;
+  line-height: 1.2;
+}
+
+.q-history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.q-history-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 0;
+  text-align: left;
+  color: var(--ink);
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--hairline-soft);
+  cursor: pointer;
+}
+
+.q-history-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.q-history-date {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.q-history-question {
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* 正在看的那一天:题目变成红色 */
+.q-history-item.is-on .q-history-question {
+  color: var(--primary);
+}
+
+.q-history-who {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+
+/* 还没答的人:头像变淡 */
+.q-history-who .is-dim {
+  opacity: 0.3;
+}
+
+/* 出题面板里排队的题 */
+.q-queue-title {
+  margin: 24px 0 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.q-queue {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.q-queue-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--hairline-soft);
+}
+
+.q-queue-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.q-queue-remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
