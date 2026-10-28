@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
@@ -142,13 +141,7 @@ function StatusCard() {
 
   return (
     <section className="home-card">
-      {/* 标题右边:去看以前每天的心情 */}
-      <div className="status-header">
-        <h2 className="home-card-title">💭 今天的状态</h2>
-        <Link to="/moods" className="status-calendar-link">
-          心情日历 ›
-        </Link>
-      </div>
+      <h2 className="home-card-title">💭 今天的状态</h2>
       <div className="status-row">
         {people.map((person) => (
           <Fragment key={person.key}>{renderPerson(person)}</Fragment>

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { daysTogether, daysUntilNext, formatDate, milestoneSoon, todayStr } from '../lib/dates'
+import { daysTogether, daysUntilNext, milestoneSoon, toDateStr, todayStr } from '../lib/dates'
 import { builtinQuestion } from '../lib/questions'
 import { useProfile } from '../lib/ProfileContext'
 import { useSignedUrls } from '../lib/storage'
+import { LEFT_USER_ID } from '../lib/config'
+import { getMood } from '../lib/moods'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import StatusCard from '../components/StatusCard'
@@ -24,6 +26,7 @@ function Home() {
   // 那年今天的封面照片(私人存储桶,要领临时网址)
   const coverUrls = useSignedUrls('memories', onThisDay.flatMap((m) => m.photos.slice(0, 1)))
   const [question, setQuestion] = useState(null) // 今日一问:{ text, answered: 今天答了的人 }
+  const [recentMoods, setRecentMoods] = useState([]) // 最近 5 天两个人的心情(心情日历小方块用)
 
   // 拿下所有纪念日:其中 is_main 的是"在一起那天",其余的找出最近的一个
   useEffect(() => {
@@ -71,6 +74,29 @@ function Home() {
       .then(({ data }) => setOnThisDay(data ?? []))
   }, [])
 
+  // 最近 5 天的心情:小方块里排成两行小表情
+  useEffect(() => {
+    const from = new Date()
+    from.setDate(from.getDate() - 4)
+
+    function loadMoods() {
+      supabase
+        .from('daily_status')
+        .select('user_id, day, mood')
+        .gte('day', toDateStr(from))
+        .then(({ data }) => setRecentMoods(data ?? []))
+    }
+    loadMoods()
+
+    // 实时同步:今天的状态一选,小方块马上跟着变
+    const channel = supabase
+      .channel('home_moods')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'daily_status' }, loadMoods)
+      .subscribe()
+
+    return () => supabase.removeChannel(channel)
+  }, [])
+
   // 拿这个月所有的账(私人账数据库只会给自己,所以"我的"不会混进对方的)
   useEffect(() => {
     const now = new Date()
@@ -104,42 +130,34 @@ function Home() {
 
   const main = items?.find((item) => item.is_main)
 
-  // 把其他纪念日按"还有几天"排好,第一个就是最近的
-  const next = items
-    ?.filter((item) => !item.is_main)
-    .map((item) => ({ ...item, left: daysUntilNext(item.date) }))
-    .sort((a, b) => a.left - b.left)[0]
-
-  // 7 天内(含今天)要到的日子:其他纪念日 + "在一起第 100 天"这种里程碑,放在首页最上面提醒
+  // 接下来的日子:其他纪念日 + "在一起第 100 天"这种里程碑,按"还有几天"排好
   const SOON = 7
   const soonMilestone = main && milestoneSoon(daysTogether(main.date), SOON)
-  const reminders = [
+  const upcoming = [
     ...(items ?? [])
       .filter((item) => !item.is_main)
       .map((item) => ({ key: item.id, title: item.title, left: daysUntilNext(item.date) })),
     ...(soonMilestone ? [{ key: 'milestone', title: `在一起第 ${soonMilestone.target} 天`, left: soonMilestone.left }] : []),
-  ]
-    .filter((r) => r.left <= SOON)
-    .sort((a, b) => a.left - b.left)
+  ].sort((a, b) => a.left - b.left)
+  // 7 天内的全部列出来(变红提醒);都还远的话只放最近的一个
+  const soon = upcoming.filter((u) => u.left <= SOON)
+  const events = soon.length > 0 ? soon : upcoming.slice(0, 1)
+
+  // 心情小方块:最近 5 天,每人一行,顺序和"今天的状态"一样(LEFT_USER_ID 在上面)
+  const moodDays = Array.from({ length: 5 }, (_, i) => {
+    const d = new Date()
+    d.setDate(d.getDate() - 4 + i)
+    return toDateStr(d)
+  })
+  const moodPeople = [user.id, partner?.id].filter(Boolean)
+  if (partner && LEFT_USER_ID === partner.id) moodPeople.reverse()
 
   return (
     <div className="home-page">
       <TopNav title="首页" showProfile />
 
-      {/* 快到的纪念日:点一下去纪念日页 */}
-      {reminders.length > 0 && (
-        <Link to="/anniversary" className="home-remind">
-          {reminders.map((r) => (
-            <span key={r.key} className="home-remind-row">
-              <span className="home-remind-title">🎉 {r.title}</span>
-              <span className="home-remind-left">{r.left === 0 ? '就是今天!' : `还有 ${r.left} 天`}</span>
-            </span>
-          ))}
-        </Link>
-      )}
-
-      {/* 情侣卡:头像、名字、在一起多少天 */}
-      <section className="home-card">
+      {/* 情侣卡:头像、名字、在一起多少天;最下面是接下来的日子(7 天内的会变红) */}
+      <section className="home-card home-hero">
         <div className="home-couple">
           <span className="home-couple-avatars">
             <Avatar url={profile.avatar_url} name={displayName} size={48} />
@@ -154,30 +172,29 @@ function Home() {
         <p className="home-days">
           <span className="home-days-number">{main ? daysTogether(main.date) : '–'}</span> 天
         </p>
+
+        {items !== null && (
+          <Link to="/anniversary" className="home-events">
+            {events.length > 0 ? (
+              events.map((e) => (
+                <span key={e.key} className={`home-event${e.left <= SOON ? ' is-soon' : ''}`}>
+                  <span className="home-event-title">
+                    {e.left <= SOON ? '🎉' : '📅'} {e.title}
+                  </span>
+                  <span className="home-event-left">{e.left === 0 ? '就是今天!' : `还有 ${e.left} 天`}</span>
+                </span>
+              ))
+            ) : (
+              <span className="home-event">
+                <span className="home-event-title home-muted">📅 加一个纪念日</span>
+              </span>
+            )}
+          </Link>
+        )}
       </section>
 
       {/* 今天的状态:我和对方各选了什么 */}
       <StatusCard />
-
-      {/* 下一个纪念日(如果它已经在最上面的提醒里了,这张就不重复显示) */}
-      {!(next && next.left <= SOON) && (
-        <section className="home-card">
-          <h2 className="home-card-title">📅 下一个纪念日</h2>
-          {next ? (
-            <div className="home-next">
-              <div>
-                <p className="home-next-title">{next.title}</p>
-                <p className="home-muted">{formatDate(next.date)}</p>
-              </div>
-              <p className="home-next-left">
-                {next.left === 0 ? '就是今天!' : `还有 ${next.left} 天`}
-              </p>
-            </div>
-          ) : (
-            <p className="home-muted">{items === null ? ' ' : '还没有纪念日,去"更多"里添加吧'}</p>
-          )}
-        </section>
-      )}
 
       {/* 今日一问:一眼看到题目,下面一句说现在轮到谁 */}
       {question && (
@@ -214,10 +231,14 @@ function Home() {
         </section>
       )}
 
-      {/* 本月花了多少:右上角切换"我们的 / 我的",点数字去记账页 */}
-      <section className="home-card">
-        <div className="home-spent-header">
-          <h2 className="home-card-title">💰 本月花了</h2>
+      {/* 看看就好的:两个小方块并排 */}
+      <div className="home-tiles">
+        {/* 本月花了:点数字去记账页,下面切换"我们的 / 我的" */}
+        <section className="home-tile">
+          <h2 className="home-tile-title">💰 本月花了</h2>
+          <Link to="/expenses" className="home-spent-link">
+            <p className="home-spent">RM{spent ? yuan(spent[spentTab]) : '–'}</p>
+          </Link>
           <div className="home-toggle" role="tablist">
             {[
               { value: 'shared', label: '我们的' },
@@ -234,11 +255,27 @@ function Home() {
               </button>
             ))}
           </div>
-        </div>
-        <Link to="/expenses" className="home-spent-link">
-          <p className="home-spent">RM{spent ? yuan(spent[spentTab]) : '–'}</p>
+        </section>
+
+        {/* 心情日历:最近 5 天的小表情,点进去看整个月 */}
+        <Link to="/moods" className="home-tile">
+          <h2 className="home-tile-title">😊 心情日历</h2>
+          <span className="home-mood-rows">
+            {moodPeople.map((id) => (
+              <span key={id} className="home-mood-row">
+                {moodDays.map((day) => {
+                  const mood = getMood(recentMoods.find((row) => row.day === day && row.user_id === id)?.mood)
+                  return (
+                    <span key={day} className={`home-mood${mood ? '' : ' is-empty'}`}>
+                      {mood?.icon ?? '·'}
+                    </span>
+                  )
+                })}
+              </span>
+            ))}
+          </span>
         </Link>
-      </section>
+      </div>
     </div>
   )
 }

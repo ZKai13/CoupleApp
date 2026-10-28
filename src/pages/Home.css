@@ -27,49 +27,6 @@
   color: var(--muted);
 }
 
-/* 首页最上面的纪念日提醒:淡粉底,整块可以点 */
-.home-remind {
-  margin-top: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px 20px;
-  color: var(--ink);
-  text-decoration: none;
-  background: var(--primary-soft);
-  border-radius: var(--radius-lg);
-  transition: transform 120ms var(--ease-out);
-}
-
-.home-remind:active {
-  transform: scale(0.97);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-remind { transition: none; }
-}
-
-.home-remind-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.home-remind-title {
-  min-width: 0;
-  font-size: 16px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.home-remind-left {
-  flex: none;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--primary);
-}
-
 /* 头像在左,名字和日期在右 */
 .home-couple {
   display: flex;
@@ -79,8 +36,6 @@
 }
 
 /* 两个头像并排,第二个压住第一个一点点 */
-
-
 .home-couple-avatars {
   display: flex;
 }
@@ -94,16 +49,10 @@
 }
 
 .home-couple-names {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-
-.home-couple-names {
   font-size: 18px;
   font-weight: 600;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .home-days {
@@ -115,14 +64,53 @@
   font-size: 48px;
   font-weight: 700;
   line-height: 1.1;
+  letter-spacing: -0.02em; /* 大数字字距收紧一点(apple-design) */
   color: var(--primary);
 }
 
-.home-next {
+/* 情侣卡最下面:接下来的日子。一行一个,白底小条;7 天内的变成淡粉底、红字 */
+.home-events {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-event {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--canvas);
+  border-radius: var(--radius-md);
+}
+
+.home-event.is-soon {
+  background: var(--primary-soft);
+}
+
+.home-event-title {
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.home-event-left {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.home-event.is-soon .home-event-left {
+  color: var(--primary);
 }
 
 .home-next-title {
@@ -130,30 +118,8 @@
   font-weight: 600;
 }
 
-.home-next-left {
-  flex-shrink: 0;
-  padding: 6px 14px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--primary);
-  background: var(--canvas);
-  border-radius: var(--radius-full);
-}
-
-/* 顶部栏左边的"首页"两个字,比别的页面标题大一点 */
-/* 卡片标题那一行:左边标题,右边"我们的 / 我的"切换 */
-.home-spent-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.home-spent-header .home-card-title {
-  margin-bottom: 0;
-}
-
 .home-toggle {
+  align-self: flex-start;
   display: flex;
   gap: 4px;
   padding: 3px;
@@ -162,9 +128,9 @@
 }
 
 .home-toggle-item {
-  height: 32px;
-  padding: 0 14px;
-  font-size: 14px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--muted);
   background: none;
@@ -180,15 +146,16 @@
 
 /* 数字这一块可以点,去记账页 */
 .home-spent-link {
-  margin-top: 8px;
   color: inherit;
   text-decoration: none;
 }
 
 .home-spent {
-  font-size: 32px;
+  font-size: 22px;
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
 }
 
 /* 那年今天:左边缩略图,右边标题和"N 年前",整行可以点 */
@@ -231,4 +198,60 @@
   font-size: 14px;
   font-weight: 500;
   color: var(--primary);
+}
+
+/* 最下面"看看就好的":两个小方块并排 */
+.home-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.home-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 136px;
+  padding: 16px;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--surface-soft);
+  border-radius: var(--radius-lg);
+}
+
+.home-tile-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* 切换"我们的 / 我的"、心情小表情:都贴在小方块底部,两个方块底部对齐 */
+.home-tile .home-toggle,
+.home-mood-rows {
+  margin-top: auto;
+}
+
+.home-mood-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.home-mood-row {
+  display: flex;
+  justify-content: space-between;
+}
+
+.home-mood {
+  width: 20px;
+  font-size: 18px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* 那天没选:淡淡的一个点 */
+.home-mood.is-empty {
+  color: var(--muted-soft);
 }

@@ -117,24 +117,3 @@
   margin-top: 16px;
 }
 
-/* 标题那一行:左边标题,右边"心情日历 ›" */
-.status-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.status-header .home-card-title {
-  margin-bottom: 0;
-}
-
-.status-calendar-link {
-  display: flex;
-  align-items: center;
-  min-height: 32px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
-  text-decoration: none;
-}
