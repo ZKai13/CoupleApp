@@ -1,27 +1,34 @@
 # 我们的小窝
 
-只给两个人用的情侣 app:购物清单、纪念日、小纸条、记账……可以加到 iPhone 主屏幕,像原生 app 一样用。
+只给两个人用的情侣 app:每日一问、小纸条、回忆、心愿清单、记账……可以加到 iPhone 主屏幕,像原生 app 一样用,还能收通知。
 
 ## 功能
 
 | 功能 | 说明 |
 | --- | --- |
-| 首页 | 在一起第几天、下一个纪念日、本月花了多少(可切换"我们的 / 我的") |
-| 记账 | "我们的"和"我的"两本账;对半分 / 替对方付 / 自己花;结清(可只还一部分);分类;切换月份和统计;改账、删账 |
-| 小纸条 | 聊天样式,实时同步,未读红点 |
-| 购物清单 | 两个人一起加、一起打勾 |
-| 纪念日 | 倒数日、在一起的天数 |
-| 意见单 | 想要的新功能写在这里 |
-| 个人资料 | 改名字、换头像、退出登录 |
+| 首页 | 在一起第几天 + 接下来的纪念日(7 天内变红)、🫶 想你按钮、今天的状态、今日一问、那年今天、本月花了、心情日历小方块 |
+| 💬 每日一问 | 每天一道题(内置 150 道,也能自己出题),自己答完才看得到对方的答案;以前的题可以翻回去看 |
+| 😊 今天的状态 / 心情日历 | 每人每天一个表情 + 一句话;排成月历,两个人心情一样的那天有淡粉底 |
+| 🫶 想你 | 点一下飘出一颗心,首页显示今天互相想了几次 |
+| 💌 小纸条 | 聊天样式,实时同步,未读红点 |
+| 🎞️ 回忆 | 时间线,每条最多 9 张照片,标签筛选,全屏左右滑看图 |
+| 🌟 心愿清单 | 想去 / 想吃 / 想看;价位、地区筛选;🎲 今天吃什么;照片和地图位置 |
+| 💰 记账 | "我们的"和"我的"两本账;对半分 / 替对方付 / 自己花;结清;12 个分类;付款方式;分析页(分类环形图、付款方式、最近 6 个月) |
+| 💝 纪念日 | 倒数日、里程碑(第 100 天…)、显示是谁加的 |
+| 🛒 购物清单 | 两个人一起加、一起打勾 |
+| 📮 意见单 | 想要的新功能写在这里 |
+| 🔔 通知 | 对方点想你、写小纸条、回答每日一问时通知你;每种都能单独开关 |
+| 个人资料 | 改名字、换头像、通知设置、退出登录 |
 
 两个人的数据实时同步,对方改了,这边马上看到。"我的"私人账只有自己看得到。
 
 ## 技术
 
 - 前端:React 19 + Vite,路由用 react-router
-- 后端:Supabase(登录、数据库、实时同步)
+- 后端:Supabase(登录、数据库、实时同步、照片存储、Edge Function 寄通知)
 - 部署:Vercel(推送到 `main` 就会自动部署)
-- 样式:纯 CSS,颜色等写在 `src/index.css` 的变量里,支持深色模式
+- 样式:纯 CSS,颜色等写在 `src/index.css` 的变量里,跟随手机的浅色 / 深色模式
+- 通知:Web Push(`public/sw.js` 收通知,`supabase/functions/notify` 寄通知)
 
 ## 在自己电脑上跑起来
 
@@ -40,26 +47,43 @@
 
 ## 数据库(Supabase)
 
-建表和权限规则都写在 [supabase/](supabase/) 文件夹的 SQL 文件里。新建一个 Supabase 项目后,到 SQL Editor 里,按功能把这些文件逐个运行一次:
+建表和权限规则都写在 [supabase/](supabase/) 文件夹的 SQL 文件里。新建一个 Supabase 项目后,到 SQL Editor 里,按功能把这些文件逐个运行一次(同一行里按顺序跑):
 
-- 账号和头像:`profiles.sql`、`profiles_realtime.sql`
-- 购物清单:`shopping_items.sql`
-- 纪念日:`anniversaries.sql`
-- 小纸条和未读红点:`notes.sql`、`unread.sql`
-- 意见单:`feedback.sql`
-- 记账:`expenses.sql`,然后依次是 `expenses_private.sql`(私人账)、`settlements.sql`(还款)、`expenses_category.sql`(分类)、`expenses_update.sql`(改账)
+| 功能 | SQL 文件 |
+| --- | --- |
+| 账号和头像 | `profiles.sql` → `profiles_realtime.sql` |
+| 购物清单 | `shopping_items.sql` |
+| 纪念日 | `anniversaries.sql` |
+| 小纸条和未读红点 | `notes.sql` → `unread.sql` |
+| 意见单 | `feedback.sql` |
+| 记账 | `expenses.sql` → `expenses_private.sql` → `settlements.sql` → `expenses_category.sql` → `expenses_update.sql` → `expenses_payment.sql` → `expenses_category_more.sql` |
+| 心愿清单 | `wishlist.sql` → `wishlist_price_area.sql` → `wishlist_release_date.sql` → `wishlist_photo_location.sql` |
+| 回忆 | `memories.sql` → `memories_tag.sql` |
+| 照片改成私人 | `private_photos.sql`(要在心愿清单和回忆之后) |
+| 今天的状态 | `daily_status.sql` |
+| 每日一问 | `daily_questions.sql` |
+| 想你 | `miss_you.sql` |
+| 通知 | `push.sql`,然后照 [supabase/PUSH_SETUP.md](supabase/PUSH_SETUP.md) 设置 Edge Function 和 Webhook |
 
-每张表都开了 RLS(行级安全),数据库自己会检查"你是谁",所以别人拿到网址也看不到数据。注册已关闭,账号要在 Supabase 后台手动添加。
+### 安全
+
+- 每张表都开了 RLS(行级安全),数据库自己会检查"你是谁";没登录的人什么都读不到
+- 公开注册已关闭,账号要在 Supabase 后台手动添加
+- 回忆和心愿清单的照片放在私人存储桶,显示时用 1 小时有效的临时网址
+- 每日一问"答完才能看对方的"这条规则写在数据库里,改前端也偷看不到
+- 通知的私钥和 Webhook 暗号只放在 Supabase 的 Secrets 里;本地的 `push-secrets.local` 不会上传到 GitHub
 
 ## 项目结构
 
 ```
 src/
-  pages/        每个页面一对 .jsx 和 .css(Home、Expenses、Notes……)
-  components/   公用的小零件(底部 Tab 栏、顶部栏、头像)
-  lib/          工具和设置(supabase 连接、日期、分类、资料)
-supabase/       数据库的 SQL 文件
-public/         图标和 PWA 设置(manifest)
+  pages/        每个页面一对 .jsx 和 .css(Home、Expenses、Question……)
+  components/   公用的小零件(底部 Tab 栏、顶部栏、头像、今天的状态)
+  lib/          工具和设置(supabase 连接、日期、分类、题库、通知、照片网址)
+supabase/
+  *.sql         数据库的 SQL 文件
+  functions/    Edge Function(寄通知)
+public/         图标、PWA 设置(manifest)、Service Worker(sw.js)
 ```
 
 ## 设计规则
@@ -68,4 +92,4 @@ public/         图标和 PWA 设置(manifest)
 
 ## 加到 iPhone 主屏幕
 
-用 Safari 打开部署后的网址 → 点底部的分享按钮 → 添加到主屏幕。
+用 Safari 打开部署后的网址 → 点底部的分享按钮 → 添加到主屏幕。之后**从主屏幕打开**,才能开通知(iOS 16.4 以上)。
