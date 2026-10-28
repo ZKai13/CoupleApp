@@ -34,7 +34,8 @@ function App() {
     return () => listener.subscription.unsubscribe()
   }, [])
 
-  if (loading) return <p style={{ padding: 16 }}>加载中...</p>
+  // 启动时还没确认登录状态:屏幕中间一颗小心
+  if (loading) return <div className="app-loading" aria-label="加载中">♥</div>
 
   // 没登入:只能看到登入页
   if (!session) return <Login />

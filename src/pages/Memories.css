@@ -132,7 +132,64 @@
   border-radius: var(--radius-full);
 }
 
-/* ---- 面板 ---- */
+/* ---- 查看一条回忆 ---- */
+.mem-view-header {
+  margin-bottom: 12px;
+}
+
+/* 头部的日期和标签不用撑满,标签紧跟在日期后面 */
+.mem-view-header .mem-top {
+  justify-content: flex-start;
+}
+
+.mem-view-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mem-view-edit {
+  min-height: 32px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.mem-view-title {
+  margin-bottom: 16px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.mem-view-photos {
+  margin-bottom: 16px;
+}
+
+/* 只有一张照片:占满一整行,4:3 */
+.mem-view-photos.is-single {
+  grid-template-columns: 1fr;
+}
+
+.mem-view-photos.is-single .mem-thumb {
+  aspect-ratio: 4 / 3;
+}
+
+.mem-view-desc {
+  font-size: 16px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---- 编辑面板 ---- */
 .mem-textarea {
   resize: vertical;
   font-family: inherit;

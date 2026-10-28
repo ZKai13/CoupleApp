@@ -13,6 +13,7 @@ function Anniversary() {
   const [editTitle, setEditTitle] = useState('')
   const [editDate, setEditDate] = useState('')
   const [saving, setSaving] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false) // 点过一次"删除",等第二次确认
 
   async function loadItems() {
     const { data, error } = await supabase
@@ -41,12 +42,14 @@ function Anniversary() {
     setEditing({ isNew: true })
     setEditTitle('')
     setEditDate('')
+    setConfirmDelete(false)
   }
 
   function openEdit(item) {
     setEditing(item)
     setEditTitle(item.title)
     setEditDate(item.date)
+    setConfirmDelete(false)
   }
 
   // 点"保存"才真的改:日期选择器滚动时日期会不停变,不能一滚就存
@@ -68,9 +71,15 @@ function Anniversary() {
     loadItems()
   }
 
-  async function deleteItem(item) {
-    const { error } = await supabase.from('anniversaries').delete().eq('id', item.id)
+  // 删除要点两次:第一次按钮变成"再点一次",防止手滑
+  async function deleteEditing() {
+    if (!confirmDelete) {
+      setConfirmDelete(true)
+      return
+    }
+    const { error } = await supabase.from('anniversaries').delete().eq('id', editing.id)
     if (error) setError(error.message)
+    setEditing(null)
     loadItems()
   }
 
@@ -122,15 +131,6 @@ function Anniversary() {
                 {item.daysLeft === 0 ? '就是今天 ♥' : `还有 ${item.daysLeft} 天`}
               </span>
             </button>
-            <button
-              className="anniv-delete"
-              onClick={() => deleteItem(item)}
-              aria-label={`删除 ${item.title}`}
-            >
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <path d="M2 2l10 10M12 2L2 12" />
-              </svg>
-            </button>
           </li>
         ))}
       </ul>
@@ -173,6 +173,11 @@ function Anniversary() {
                 <button className="sheet-primary" type="submit" disabled={!editTitle.trim() || !editDate || saving}>
                   {saving ? '保存中...' : editing.isNew ? '添加' : '保存'}
                 </button>
+                {!editing.isNew && (
+                  <button type="button" className="anniv-delete-link" onClick={deleteEditing}>
+                    {confirmDelete ? '再点一次,确定删除' : '删除这个纪念日'}
+                  </button>
+                )}
               </form>
             </div>
           </div>,

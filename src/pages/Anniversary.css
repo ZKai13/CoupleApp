@@ -83,7 +83,7 @@
   border-bottom: 1px solid var(--hairline-soft);
 }
 
-/* 名字、日期、还有几天,合成一个大按钮,整块都能点;× 在它右边,是另一个按钮 */
+/* 名字、日期、还有几天,合成一个大按钮,整块都能点(删除在修改面板里) */
 .anniv-item-main {
   flex: 1;
   min-width: 0;
@@ -129,23 +129,6 @@
   color: var(--primary);
 }
 
-.anniv-delete {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  color: var(--muted);
-  background: var(--canvas);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-full);
-  cursor: pointer;
-}
-
-.anniv-delete:active {
-  background: var(--surface-strong);
-}
-
 /* 修改纪念日面板:名字、日期、保存按钮上下排,撑满整行 */
 .anniv-edit-form {
   display: flex;
@@ -156,4 +139,14 @@
 .anniv-edit-form .sheet-input,
 .anniv-edit-form .sheet-primary {
   width: 100%;
+}
+
+/* 面板最下面的"删除":红字、不抢眼 */
+.anniv-delete-link {
+  min-height: 48px;
+  font-size: 14px;
+  color: var(--error);
+  background: none;
+  border: none;
+  cursor: pointer;
 }

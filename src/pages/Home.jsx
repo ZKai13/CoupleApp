@@ -21,10 +21,22 @@ function Home() {
 
   // 拿下所有纪念日:其中 is_main 的是"在一起那天",其余的找出最近的一个
   useEffect(() => {
-    supabase
-      .from('anniversaries')
-      .select('title, date, is_main')
-      .then(({ data }) => setItems(data ?? []))
+    function loadItems() {
+      supabase
+        .from('anniversaries')
+        .select('title, date, is_main')
+        .then(({ data }) => setItems(data ?? []))
+    }
+
+    loadItems()
+
+    // 实时同步:对方加了或改了纪念日,首页的"下一个纪念日"马上跟着变
+    const channel = supabase
+      .channel('home_anniversaries')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'anniversaries' }, loadItems)
+      .subscribe()
+
+    return () => supabase.removeChannel(channel)
   }, [])
 
   // 拿这个月所有的账(私人账数据库只会给自己,所以"我的"不会混进对方的)

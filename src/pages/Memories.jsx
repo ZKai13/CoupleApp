@@ -29,6 +29,8 @@ const dayLabel = (dateStr) => dateStr.replaceAll('-', '.')
 function Memories() {
   const [items, setItems] = useState([])
   const [error, setError] = useState('')
+  // 正在看哪一条(存编号而不是整条:对方改了这条,实时同步后这里看到的也是新的)
+  const [viewingId, setViewingId] = useState(null)
 
   // 添加/编辑面板。editing:正在改的那条;新建时是 { isNew: true }。null = 没开
   const [editing, setEditing] = useState(null)
@@ -135,6 +137,9 @@ function Memories() {
         const { data, error } = await supabase.from('memories').insert(fields).select('id').single()
         if (error) throw error
         id = data.id
+        // 文字已经存进去了:面板从"新建"变成"编辑这条"。
+        // 这样如果下面照片上传失败,再点保存只会更新这条,不会又多建一条一样的
+        setEditing({ id, photos: [] })
       }
 
       // 新照片上传,拼出最终的路径列表(顺序就是面板里的顺序)
@@ -178,9 +183,13 @@ function Memories() {
       return
     }
     if (editing.photos?.length) supabase.storage.from('memories').remove(editing.photos)
+    setViewingId(null)
     closeSheet()
     loadItems()
   }
+
+  // 找不到(比如被对方删了)就是 undefined,查看面板自然就不显示
+  const viewing = items.find((item) => item.id === viewingId)
 
   return (
     <div className="shopping-page mem-page">
@@ -198,7 +207,7 @@ function Memories() {
       <ul className="mem-list">
         {items.map((item) => (
           <li key={item.id} className="mem-item">
-            <button className="mem-card" onClick={() => openSheet(item)}>
+            <button className="mem-card" onClick={() => setViewingId(item.id)}>
               <span className="mem-text">
                 <span className="mem-top">
                   <span className="mem-date">{dayLabel(item.happened_on)}</span>
@@ -223,6 +232,53 @@ function Memories() {
           <path d="M8 2v12M2 8h12" />
         </svg>
       </button>
+
+      {/* 查看一条回忆:点卡片先打开这里,想改再点"编辑"。编辑面板开着时先不显示它 */}
+      {viewing &&
+        !editing &&
+        createPortal(
+          <div className="sheet-scrim" onClick={() => setViewingId(null)}>
+            <div className="sheet" role="dialog" aria-modal="true" aria-label={viewing.title} onClick={(e) => e.stopPropagation()}>
+              <div className="sheet-header mem-view-header">
+                <span className="mem-top">
+                  <span className="mem-date">{dayLabel(viewing.happened_on)}</span>
+                  {viewing.tag && <span className="mem-tag">{viewing.tag}</span>}
+                </span>
+                <span className="mem-view-actions">
+                  <button className="mem-view-edit" onClick={() => openSheet(viewing)}>
+                    编辑
+                  </button>
+                  <button className="sheet-close" onClick={() => setViewingId(null)} aria-label="关闭">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                      <path d="M2 2l10 10M12 2L2 12" />
+                    </svg>
+                  </button>
+                </span>
+              </div>
+
+              <h2 className="mem-view-title">{viewing.title}</h2>
+
+              {viewing.photos.length > 0 && (
+                // 只有一张就放大一整行,多张就三个一排
+                <div className={`mem-thumbs mem-view-photos${viewing.photos.length === 1 ? ' is-single' : ''}`}>
+                  {viewing.photos.map((path, i) => (
+                    <button
+                      key={path}
+                      className="mem-thumb mem-thumb-img"
+                      onClick={() => setViewer({ urls: viewing.photos.map(photoUrl), index: i })}
+                      aria-label="查看大图"
+                    >
+                      <img src={photoUrl(path)} alt="" loading="lazy" />
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {viewing.description && <p className="mem-view-desc">{viewing.description}</p>}
+            </div>
+          </div>,
+          document.body,
+        )}
 
       {editing &&
         createPortal(
