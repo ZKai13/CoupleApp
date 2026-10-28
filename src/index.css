@@ -16,6 +16,10 @@
   --canvas: #ffffff;
   --surface-soft: #f7f7f7;
   --surface-strong: #f2f2f2;
+  /* 浮在卡片上面的小块(今天的状态两个格子、选中的分段按钮…)。浅色是白的,深色要比卡片亮一层 */
+  --surface-raised: #ffffff;
+  /* 从底部升起的面板 */
+  --surface-sheet: #ffffff;
   --on-primary: #ffffff;
   /* 放在 --ink 底色上的文字(浅色模式 ink 是深色,所以用白;深色模式 ink 是浅色,所以用黑) */
   --on-ink: #ffffff;
@@ -159,18 +163,23 @@ input {
 /* 深色模式:颜色都是变量,所以只要在这里换一套值,全 app 就跟着变 */
 @media (prefers-color-scheme: dark) {
   :root {
-    --primary-soft: #3a1a22;
-    --ink: #f5f5f5;
-    --on-ink: #121212;
-    --body: #d0d0d0;
-    --muted: #a0a0a0;
-    --muted-soft: #808080;
-    --hairline: #3a3a3a;
-    --hairline-soft: #2c2c2c;
-    --border-strong: #555555;
-    --canvas: #121212;
-    --surface-soft: #1c1c1c;
-    --surface-strong: #262626;
+    /* 深色模式的层次(和 iPhone 一样):越上层越亮。
+       页面最暗 → 卡片亮一层 → 面板再亮一点 → 卡片里浮起来的小块最亮。
+       灰色都带一点点暖色,和粉色主题比较搭 */
+    --primary-soft: #4a1c2b;
+    --ink: #f5f3f5;
+    --on-ink: #0f0e0f;
+    --body: #d2cfd2;
+    --muted: #a39fa3;
+    --muted-soft: #807c80;
+    --hairline: #3a363a;
+    --hairline-soft: #292629;
+    --border-strong: #5a555a;
+    --canvas: #0f0e0f;
+    --surface-soft: #1c1a1c;
+    --surface-sheet: #222022;
+    --surface-raised: #2b282b;
+    --surface-strong: #333033;
     --shadow: rgba(0, 0, 0, 0.4) 0 4px 12px;
     /* 图表分类颜色(深色模式:同样的八个色相,按深色底重新选过的深浅) */
     --chart-food: #3987e5;

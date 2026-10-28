@@ -23,14 +23,14 @@
   background: rgba(0, 0, 0, 0.5);
 }
 
-/* 从底部升起的白色面板 */
+/* 从底部升起的面板(深色模式比页面亮一层,和后面分开) */
 .sheet {
   width: 100%;
   max-width: 600px;
   max-height: 90svh;
   overflow-y: auto;
   padding: 24px var(--gutter) max(24px, env(safe-area-inset-bottom));
-  background: var(--canvas);
+  background: var(--surface-sheet);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   animation: sheet-up 0.3s var(--ease-drawer);
 }
@@ -147,7 +147,7 @@
   font-size: 16px;
   font-weight: 500;
   color: var(--ink);
-  background: var(--canvas);
+  background: var(--surface-raised);
   border: 1px solid var(--ink);
   border-radius: var(--radius-sm);
   cursor: pointer;

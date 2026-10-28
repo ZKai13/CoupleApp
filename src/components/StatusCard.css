@@ -15,7 +15,7 @@
   font: inherit;
   color: var(--ink);
   text-align: left;
-  background: var(--canvas);
+  background: var(--surface-raised);
   border: none;
   border-radius: var(--radius-md);
 }

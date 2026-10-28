@@ -85,7 +85,7 @@
   gap: 12px;
   min-height: 44px;
   padding: 0 14px;
-  background: var(--canvas);
+  background: var(--surface-raised);
   border-radius: var(--radius-md);
 }
 
@@ -123,7 +123,7 @@
   display: flex;
   gap: 4px;
   padding: 3px;
-  background: var(--canvas);
+  background: var(--surface-raised);
   border-radius: var(--radius-full);
 }
 

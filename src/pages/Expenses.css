@@ -108,8 +108,16 @@
 
 .expenses-segment.is-on {
   color: var(--primary);
-  background: var(--canvas);
+  background: var(--surface-raised);
   box-shadow: var(--shadow);
+}
+
+/* 深色模式:底槽本身已经是比较亮的灰,选中那格要再亮一点才看得出是浮起来的(和心愿清单一样) */
+@media (prefers-color-scheme: dark) {
+  .expenses-segment.is-on {
+    background: var(--border-strong);
+    box-shadow: none;
+  }
 }
 
 /* 三个选项排成一排,选中的变成主色 */
@@ -303,7 +311,7 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--primary);
-  background: var(--canvas);
+  background: var(--surface-raised);
   border-radius: var(--radius-full);
 }
 
@@ -455,7 +463,7 @@
   font-size: 16px;
   font-weight: 500;
   color: var(--ink);
-  background: var(--canvas);
+  background: var(--surface-raised);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-full);
   cursor: pointer;

@@ -85,7 +85,7 @@
   padding: 2px 10px;
   font-size: 12px;
   color: var(--muted);
-  background: var(--canvas);
+  background: var(--surface-raised);
   border-radius: var(--radius-full);
 }
 
@@ -112,7 +112,7 @@
   align-self: flex-end;
   width: 96px;
   height: 96px;
-  background: var(--canvas);
+  background: var(--surface-raised);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
