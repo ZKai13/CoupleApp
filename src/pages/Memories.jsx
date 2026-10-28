@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { resizeToFit } from '../lib/image'
+import { photoUrl } from '../lib/memories'
 import TopNav from '../components/TopNav'
 // 空状态、页面留白沿用购物清单;面板里的按钮、全屏看图沿用心愿清单
 import './Shopping.css'
@@ -9,9 +11,6 @@ import './Wishlist.css'
 import './Memories.css'
 
 const MAX_PHOTOS = 9
-
-// 数据库里存的是照片在存储桶里的路径,显示时换成能打开的网址
-const photoUrl = (path) => supabase.storage.from('memories').getPublicUrl(path).data.publicUrl
 
 // 今天的日期,格式 2026-10-27(新回忆的日期默认是今天)
 function todayStr() {
@@ -29,8 +28,11 @@ const dayLabel = (dateStr) => dateStr.replaceAll('-', '.')
 function Memories() {
   const [items, setItems] = useState([])
   const [error, setError] = useState('')
-  // 正在看哪一条(存编号而不是整条:对方改了这条,实时同步后这里看到的也是新的)
-  const [viewingId, setViewingId] = useState(null)
+  // 正在看哪一条(存编号而不是整条:对方改了这条,实时同步后这里看到的也是新的)。
+  // 从首页"那年今天"点进来时,网址是 /memories?open=编号,一进来就打开那条
+  const [searchParams] = useSearchParams()
+  const [viewingId, setViewingId] = useState(() => searchParams.get('open'))
+  const [tagFilter, setTagFilter] = useState(null) // 筛选:只看这个标签(null = 全部)
 
   // 添加/编辑面板。editing:正在改的那条;新建时是 { isNew: true }。null = 没开
   const [editing, setEditing] = useState(null)
@@ -191,6 +193,12 @@ function Memories() {
   // 找不到(比如被对方删了)就是 undefined,查看面板自然就不显示
   const viewing = items.find((item) => item.id === viewingId)
 
+  // 筛选只列出真的用过的标签(按 TAGS 的顺序),没用过的不占位置
+  const usedTags = TAGS.filter((t) => items.some((item) => item.tag === t))
+  // 选中的标签最后一条被删了(或改了标签),就当作没筛,自动回到"全部"
+  const activeTag = usedTags.includes(tagFilter) ? tagFilter : null
+  const visible = activeTag ? items.filter((item) => item.tag === activeTag) : items
+
   return (
     <div className="shopping-page mem-page">
       <TopNav title="回忆" backTo="/more" />
@@ -204,8 +212,26 @@ function Memories() {
         </div>
       )}
 
+      {usedTags.length > 0 && (
+        <div className="wish-chips mem-filters" role="group" aria-label="标签">
+          <button className={`wish-chip${!activeTag ? ' is-on' : ''}`} onClick={() => setTagFilter(null)}>
+            全部
+          </button>
+          {usedTags.map((t) => (
+            <button
+              key={t}
+              className={`wish-chip${activeTag === t ? ' is-on' : ''}`}
+              aria-pressed={activeTag === t}
+              onClick={() => setTagFilter(activeTag === t ? null : t)}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
+
       <ul className="mem-list">
-        {items.map((item) => (
+        {visible.map((item) => (
           <li key={item.id} className="mem-item">
             <button className="mem-card" onClick={() => setViewingId(item.id)}>
               <span className="mem-text">

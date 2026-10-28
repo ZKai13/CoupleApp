@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { daysTogether, daysUntilNext, formatDate, nextMilestone } from '../lib/dates'
+import { useProfile } from '../lib/ProfileContext'
+import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import './Anniversary.css'
 
 function Anniversary() {
+  const { getProfile } = useProfile()
   const [items, setItems] = useState([])
   const [error, setError] = useState('')
   // 修改面板:正在改哪一个纪念日(null = 面板没开),以及面板里的输入
@@ -119,20 +122,29 @@ function Anniversary() {
       {others.length === 0 && <p className="anniv-empty">点右下角的 + 加一个生日或者重要的日子吧</p>}
 
       <ul className="anniv-list">
-        {others.map((item) => (
-          <li key={item.id} className="anniv-item">
-            {/* 点这一块(名字、日期、还有几天)打开修改面板 */}
-            <button className="anniv-item-main" onClick={() => openEdit(item)} aria-label={`修改 ${item.title}`}>
-              <span className="anniv-item-text">
-                <span className="anniv-item-title">{item.title}</span>
-                <span className="anniv-item-date">{formatDate(item.date)}</span>
-              </span>
-              <span className={`anniv-item-left${item.daysLeft === 0 ? ' is-today' : ''}`}>
-                {item.daysLeft === 0 ? '就是今天 ♥' : `还有 ${item.daysLeft} 天`}
-              </span>
-            </button>
-          </li>
-        ))}
+        {others.map((item) => {
+          // 这个纪念日是谁加的(很早以前直接写进数据库的没有记录,就不显示头像)
+          const adder = item.added_by && getProfile(item.added_by)
+          return (
+            <li key={item.id} className="anniv-item">
+              {/* 点这一块(头像、名字、日期、还有几天)打开修改面板 */}
+              <button className="anniv-item-main" onClick={() => openEdit(item)} aria-label={`修改 ${item.title}`}>
+                {adder && (
+                  <span title={adder.name || ''}>
+                    <Avatar url={adder.avatar_url} name={adder.name} size={28} />
+                  </span>
+                )}
+                <span className="anniv-item-text">
+                  <span className="anniv-item-title">{item.title}</span>
+                  <span className="anniv-item-date">{formatDate(item.date)}</span>
+                </span>
+                <span className={`anniv-item-left${item.daysLeft === 0 ? ' is-today' : ''}`}>
+                  {item.daysLeft === 0 ? '就是今天 ♥' : `还有 ${item.daysLeft} 天`}
+                </span>
+              </button>
+            </li>
+          )
+        })}
       </ul>
 
       <button className="fab" onClick={openAdd} aria-label="添加纪念日">

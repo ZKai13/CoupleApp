@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { daysTogether, daysUntilNext, formatDate } from '../lib/dates'
+import { daysTogether, daysUntilNext, formatDate, milestoneSoon } from '../lib/dates'
 import { useProfile } from '../lib/ProfileContext'
+import { photoUrl } from '../lib/memories'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import StatusCard from '../components/StatusCard'
@@ -18,13 +19,14 @@ function Home() {
   const [items, setItems] = useState(null) // null = 还在加载
   const [spentTab, setSpentTab] = useState('shared') // 卡片上现在看哪一边:shared = 我们的,mine = 我的
   const [spent, setSpent] = useState(null) // 这个月的账:{ shared: 我们的总额, mine: 我自己的总额 },单位是分
+  const [onThisDay, setOnThisDay] = useState([]) // 往年的今天发生过的回忆
 
   // 拿下所有纪念日:其中 is_main 的是"在一起那天",其余的找出最近的一个
   useEffect(() => {
     function loadItems() {
       supabase
         .from('anniversaries')
-        .select('title, date, is_main')
+        .select('id, title, date, is_main')
         .then(({ data }) => setItems(data ?? []))
     }
 
@@ -37,6 +39,21 @@ function Home() {
       .subscribe()
 
     return () => supabase.removeChannel(channel)
+  }, [])
+
+  // 那年今天:列出往前 10 年"今天这个日期",一次问数据库这些天有没有回忆
+  useEffect(() => {
+    const now = new Date()
+    const md = `${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+    const dates = Array.from({ length: 10 }, (_, i) => `${now.getFullYear() - 1 - i}-${md}`)
+
+    supabase
+      .from('memories')
+      .select('id, title, happened_on, photos')
+      .in('happened_on', dates)
+      .order('happened_on', { ascending: false })
+      .limit(3)
+      .then(({ data }) => setOnThisDay(data ?? []))
   }, [])
 
   // 拿这个月所有的账(私人账数据库只会给自己,所以"我的"不会混进对方的)
@@ -78,9 +95,33 @@ function Home() {
     .map((item) => ({ ...item, left: daysUntilNext(item.date) }))
     .sort((a, b) => a.left - b.left)[0]
 
+  // 7 天内(含今天)要到的日子:其他纪念日 + "在一起第 100 天"这种里程碑,放在首页最上面提醒
+  const SOON = 7
+  const soonMilestone = main && milestoneSoon(daysTogether(main.date), SOON)
+  const reminders = [
+    ...(items ?? [])
+      .filter((item) => !item.is_main)
+      .map((item) => ({ key: item.id, title: item.title, left: daysUntilNext(item.date) })),
+    ...(soonMilestone ? [{ key: 'milestone', title: `在一起第 ${soonMilestone.target} 天`, left: soonMilestone.left }] : []),
+  ]
+    .filter((r) => r.left <= SOON)
+    .sort((a, b) => a.left - b.left)
+
   return (
     <div className="home-page">
       <TopNav title="首页" showProfile />
+
+      {/* 快到的纪念日:点一下去纪念日页 */}
+      {reminders.length > 0 && (
+        <Link to="/anniversary" className="home-remind">
+          {reminders.map((r) => (
+            <span key={r.key} className="home-remind-row">
+              <span className="home-remind-title">🎉 {r.title}</span>
+              <span className="home-remind-left">{r.left === 0 ? '就是今天!' : `还有 ${r.left} 天`}</span>
+            </span>
+          ))}
+        </Link>
+      )}
 
       {/* 情侣卡:头像、名字、在一起多少天 */}
       <section className="home-card">
@@ -103,23 +144,43 @@ function Home() {
       {/* 今天的状态:我和对方各选了什么 */}
       <StatusCard />
 
-      {/* 下一个纪念日 */}
-      <section className="home-card">
-        <h2 className="home-card-title">📅 下一个纪念日</h2>
-        {next ? (
-          <div className="home-next">
-            <div>
-              <p className="home-next-title">{next.title}</p>
-              <p className="home-muted">{formatDate(next.date)}</p>
+      {/* 下一个纪念日(如果它已经在最上面的提醒里了,这张就不重复显示) */}
+      {!(next && next.left <= SOON) && (
+        <section className="home-card">
+          <h2 className="home-card-title">📅 下一个纪念日</h2>
+          {next ? (
+            <div className="home-next">
+              <div>
+                <p className="home-next-title">{next.title}</p>
+                <p className="home-muted">{formatDate(next.date)}</p>
+              </div>
+              <p className="home-next-left">
+                {next.left === 0 ? '就是今天!' : `还有 ${next.left} 天`}
+              </p>
             </div>
-            <p className="home-next-left">
-              {next.left === 0 ? '就是今天!' : `还有 ${next.left} 天`}
-            </p>
-          </div>
-        ) : (
-          <p className="home-muted">{items === null ? ' ' : '还没有纪念日,去"更多"里添加吧'}</p>
-        )}
-      </section>
+          ) : (
+            <p className="home-muted">{items === null ? ' ' : '还没有纪念日,去"更多"里添加吧'}</p>
+          )}
+        </section>
+      )}
+
+      {/* 那年今天:往年今天有回忆才出现,点一下直接打开那条 */}
+      {onThisDay.length > 0 && (
+        <section className="home-card">
+          <h2 className="home-card-title">🕰️ 那年今天</h2>
+          {onThisDay.map((m) => (
+            <Link key={m.id} to={`/memories?open=${m.id}`} className="home-memory">
+              {m.photos.length > 0 && <img className="home-memory-cover" src={photoUrl(m.photos[0])} alt="" loading="lazy" />}
+              <span className="home-memory-text">
+                <span className="home-next-title">{m.title}</span>
+                <span className="home-muted">
+                  {new Date().getFullYear() - Number(m.happened_on.slice(0, 4))} 年前
+                </span>
+              </span>
+            </Link>
+          ))}
+        </section>
+      )}
 
       {/* 本月花了多少:右上角切换"我们的 / 我的",点数字去记账页 */}
       <section className="home-card">

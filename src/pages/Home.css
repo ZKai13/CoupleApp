@@ -27,6 +27,49 @@
   color: var(--muted);
 }
 
+/* 首页最上面的纪念日提醒:淡粉底,整块可以点 */
+.home-remind {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 20px;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--primary-soft);
+  border-radius: var(--radius-lg);
+  transition: transform 120ms var(--ease-out);
+}
+
+.home-remind:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-remind { transition: none; }
+}
+
+.home-remind-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home-remind-title {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.home-remind-left {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
 /* 头像在左,名字和日期在右 */
 .home-couple {
   display: flex;
@@ -146,4 +189,33 @@
   font-size: 32px;
   font-weight: 700;
   line-height: 1.1;
+}
+
+/* 那年今天:左边缩略图,右边标题和"N 年前",整行可以点 */
+.home-memory {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-memory + .home-memory {
+  margin-top: 8px;
+}
+
+.home-memory-cover {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+.home-memory-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
 }

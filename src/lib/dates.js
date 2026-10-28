@@ -42,6 +42,12 @@ export function nextMilestone(days) {
   return target ? { target, left: target - days } : null
 }
 
+// 快到的里程碑(包括今天刚好是):within 天以内才算,用来在首页提醒
+export function milestoneSoon(days, within = 7) {
+  const target = MILESTONES.find((m) => m >= days)
+  return target && target - days <= within ? { target, left: target - days } : null
+}
+
 // 下面三个处理的是"带时间的时刻",比如数据库里的 created_at
 
 // 同一天的纸条要归到一起,所以需要一个"这是哪一天"的标记

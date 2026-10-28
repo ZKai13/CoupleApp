@@ -2,6 +2,11 @@
   padding-bottom: 104px; /* 不被右下角的 + 挡住 */
 }
 
+/* 标签筛选:标题下面一排小药丸,和心愿清单一样 */
+.mem-filters {
+  margin-top: 16px;
+}
+
 /* 时间线:左边一条竖线,每条回忆前面一个小圆点 */
 .mem-list {
   position: relative;
