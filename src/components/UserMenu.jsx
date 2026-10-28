@@ -177,20 +177,19 @@ function UserMenu() {
                 {saved && <p className="sheet-ok">已保存 ✓</p>}
               </form>
 
-              {/* 通知:先打开"这部手机",再选要收哪几种 */}
+              {/* 通知:先打开总开关,再选要收哪几种 */}
               <div className="notify">
-                <span className="sheet-label">通知</span>
                 {!pushSupported() ? (
                   <p className="sheet-hint">把 app 加到主屏幕,再从主屏幕打开,就可以开通知了(iPhone 要 iOS 16.4 以上)</p>
                 ) : (
                   <>
                     <div className="notify-row">
-                      <span>这部手机收通知</span>
+                      <span>通知</span>
                       <button
                         className={`switch${pushOn ? ' is-on' : ''}`}
                         role="switch"
                         aria-checked={Boolean(pushOn)}
-                        aria-label="这部手机收通知"
+                        aria-label="通知"
                         disabled={pushOn === null || pushBusy}
                         onClick={togglePush}
                       />

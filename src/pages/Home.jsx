@@ -8,6 +8,7 @@ import { useSignedUrls } from '../lib/storage'
 import { LEFT_USER_ID } from '../lib/config'
 import { getMood } from '../lib/moods'
 import { useMissYou } from '../lib/missYou'
+import { dismissPushPrompt, shouldPromptPush, subscribe } from '../lib/push'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import StatusCard from '../components/StatusCard'
@@ -30,6 +31,24 @@ function Home() {
   const [recentMoods, setRecentMoods] = useState([]) // 最近 5 天两个人的心情(心情日历小方块用)
   const missYou = useMissYou(user.id) // 想你按钮:今天各点了几次
   const [hearts, setHearts] = useState([]) // 正在往上飘的小心心(每点一下多一颗,飘完就拿掉)
+  const [pushPrompt, setPushPrompt] = useState(shouldPromptPush) // 首页要不要出现"开启通知"
+  const [pushError, setPushError] = useState('')
+
+  // 点"开启":一定要在手指点按钮的这一刻问权限(iPhone 的规定)
+  async function enablePush() {
+    setPushError('')
+    try {
+      await subscribe()
+      setPushPrompt(false)
+    } catch (err) {
+      setPushError(err.message)
+    }
+  }
+
+  function closePushPrompt() {
+    dismissPushPrompt()
+    setPushPrompt(false)
+  }
 
   // 点"想你":记一次,同时从按钮上飘出一颗心
   function sendMiss() {
@@ -206,8 +225,7 @@ function Home() {
         {(missYou.theirs > 0 || missYou.mine > 0) && (
           <p className="home-miss-count">
             {missYou.theirs > 0 && <span className="home-miss-theirs">{partnerName} 今天想了你 {missYou.theirs} 次</span>}
-            {missYou.theirs > 0 && missYou.mine > 0 && ' · '}
-            {missYou.mine > 0 && <span>你想了 {missYou.mine} 次</span>}
+            {missYou.mine > 0 && <span>今天你想了 {partnerName} {missYou.mine} 次</span>}
           </p>
         )}
 
@@ -230,6 +248,22 @@ function Home() {
           </Link>
         )}
       </section>
+
+      {/* 还没开通知:提示一下,按"开启"就开;按 ✕ 以后就不再出现(头像菜单里随时可以再开) */}
+      {pushPrompt && (
+        <section className="home-push">
+          <span className="home-push-text">🔔 开启通知,{partnerName ?? '对方'} 想你的时候马上知道</span>
+          <button className="home-push-on" onClick={enablePush}>
+            开启
+          </button>
+          <button className="home-push-close" onClick={closePushPrompt} aria-label="不用了">
+            <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M2 2l10 10M12 2L2 12" />
+            </svg>
+          </button>
+          {pushError && <p className="home-push-error" role="alert">{pushError}</p>}
+        </section>
+      )}
 
       {/* 今天的状态:我和对方各选了什么 */}
       <StatusCard />

@@ -11,6 +11,26 @@ export function registerServiceWorker() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
 }
 
+// 自己在菜单里关掉通知时记一下,这样打开 app 时不会又被自动开回来
+const OFF_KEY = 'pushTurnedOff'
+
+function setTurnedOff(off) {
+  try {
+    if (off) localStorage.setItem(OFF_KEY, '1')
+    else localStorage.removeItem(OFF_KEY)
+  } catch {
+    // 存不了也没关系
+  }
+}
+
+function turnedOff() {
+  try {
+    return Boolean(localStorage.getItem(OFF_KEY))
+  } catch {
+    return false
+  }
+}
+
 // 公钥是 base64url 文字,浏览器要的是一串数字(Uint8Array)
 function keyToBytes(base64url) {
   const base64 = base64url.replace(/-/g, '+').replace(/_/g, '/')
@@ -41,10 +61,38 @@ export async function subscribe() {
     .from('push_subscriptions')
     .upsert({ endpoint, p256dh: keys.p256dh, auth: keys.auth }, { onConflict: 'endpoint' })
   if (error) throw error
+  setTurnedOff(false)
+}
+
+// 以前已经按过"允许",但数据库里的地址不见了(重新登录、换了地址):打开 app 时悄悄补回去,不会再问。
+// 自己关掉的就不补
+export function ensureSubscribed() {
+  if (pushSupported() && Notification.permission === 'granted' && !turnedOff()) subscribe().catch(() => {})
+}
+
+// 首页要不要出现"开启通知"的提示:这部手机能开、还没问过、也没按过"不用了"
+const DISMISS_KEY = 'pushPromptDismissed'
+
+export function shouldPromptPush() {
+  if (!pushSupported() || Notification.permission !== 'default') return false
+  try {
+    return !localStorage.getItem(DISMISS_KEY)
+  } catch {
+    return true
+  }
+}
+
+export function dismissPushPrompt() {
+  try {
+    localStorage.setItem(DISMISS_KEY, '1')
+  } catch {
+    // 存不了就下次再出现,没关系
+  }
 }
 
 // 关掉这部手机的通知:手机那边退订,数据库里的地址也删掉
 export async function unsubscribe() {
+  setTurnedOff(true)
   const reg = await navigator.serviceWorker.ready
   const sub = await reg.pushManager.getSubscription()
   if (!sub) return

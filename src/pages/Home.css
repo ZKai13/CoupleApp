@@ -123,6 +123,8 @@
 }
 
 .home-miss-count {
+  display: flex;
+  flex-direction: column; /* 对方想你的、你想对方的,各占一行 */
   margin-top: 4px;
   font-size: 14px;
   color: var(--muted);
@@ -352,4 +354,55 @@
   background: var(--border-strong);
   border-radius: var(--radius-full);
   opacity: 0.6;
+}
+
+/* "开启通知"提示条:一行文字 + 开启按钮 + 关掉 */
+.home-push {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 12px 12px 16px;
+  background: var(--surface-soft);
+  border-radius: var(--radius-lg);
+}
+
+.home-push-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.home-push-on {
+  flex: none;
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--on-primary);
+  background: var(--primary);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.home-push-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+  background: var(--surface-raised);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.home-push-error {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--error);
 }

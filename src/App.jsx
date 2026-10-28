@@ -16,6 +16,7 @@ import Memories from './pages/Memories'
 import Question from './pages/Question'
 import Moods from './pages/Moods'
 import TabBar from './components/TabBar'
+import { ensureSubscribed } from './lib/push'
 
 function App() {
   const [session, setSession] = useState(null)
@@ -37,6 +38,11 @@ function App() {
   }, [])
 
   // 启动时还没确认登录状态:屏幕中间一颗小心
+  // 登录了就检查一下通知的收件地址还在不在(要登录了才能存进数据库)
+  useEffect(() => {
+    if (session) ensureSubscribed()
+  }, [session])
+
   if (loading) return <div className="app-loading" aria-label="加载中">♥</div>
 
   // 没登入:只能看到登入页
