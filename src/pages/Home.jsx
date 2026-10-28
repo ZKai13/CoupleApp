@@ -7,6 +7,7 @@ import { useProfile } from '../lib/ProfileContext'
 import { useSignedUrls } from '../lib/storage'
 import { LEFT_USER_ID } from '../lib/config'
 import { getMood } from '../lib/moods'
+import { useMissYou } from '../lib/missYou'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import StatusCard from '../components/StatusCard'
@@ -27,6 +28,15 @@ function Home() {
   const coverUrls = useSignedUrls('memories', onThisDay.flatMap((m) => m.photos.slice(0, 1)))
   const [question, setQuestion] = useState(null) // 今日一问:{ text, answered: 今天答了的人 }
   const [recentMoods, setRecentMoods] = useState([]) // 最近 5 天两个人的心情(心情日历小方块用)
+  const missYou = useMissYou(user.id) // 想你按钮:今天各点了几次
+  const [hearts, setHearts] = useState([]) // 正在往上飘的小心心(每点一下多一颗,飘完就拿掉)
+
+  // 点"想你":记一次,同时从按钮上飘出一颗心
+  function sendMiss() {
+    missYou.send()
+    const id = Date.now() + Math.random()
+    setHearts((list) => [...list, id])
+  }
 
   // 拿下所有纪念日:其中 is_main 的是"在一起那天",其余的找出最近的一个
   useEffect(() => {
@@ -169,12 +179,37 @@ function Home() {
           <p className="home-couple-names">
             {partner ? `${displayName} & ${partnerName}` : displayName}
           </p>
+          {partner && (
+            <button className="home-miss" onClick={sendMiss}>
+              🫶 想你
+              {/* 每颗心各自飘一次,飘完(animationend)就从列表拿掉 */}
+              {hearts.map((id) => (
+                <span
+                  key={id}
+                  className="home-miss-heart"
+                  aria-hidden="true"
+                  onAnimationEnd={() => setHearts((list) => list.filter((h) => h !== id))}
+                >
+                  ♥
+                </span>
+              ))}
+            </button>
+          )}
         </div>
 
         <p className="home-muted">在一起</p>
         <p className="home-days">
           <span className="home-days-number">{main ? daysTogether(main.date) : '–'}</span> 天
         </p>
+
+        {/* 今天互相想了几次:对方想你的放前面(红色),自己的跟在后面 */}
+        {(missYou.theirs > 0 || missYou.mine > 0) && (
+          <p className="home-miss-count">
+            {missYou.theirs > 0 && <span className="home-miss-theirs">{partnerName} 今天想了你 {missYou.theirs} 次</span>}
+            {missYou.theirs > 0 && missYou.mine > 0 && ' · '}
+            {missYou.mine > 0 && <span>你想了 {missYou.mine} 次</span>}
+          </p>
+        )}
 
         {items !== null && (
           <Link to="/anniversary" className="home-events">

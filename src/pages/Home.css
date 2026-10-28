@@ -49,6 +49,7 @@
 }
 
 .home-couple-names {
+  min-width: 0; /* 名字太长就换行,不会把右边的"想你"按钮挤出去 */
   font-size: 18px;
   font-weight: 600;
   color: var(--ink);
@@ -65,6 +66,70 @@
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em; /* 大数字字距收紧一点(apple-design) */
+  color: var(--primary);
+}
+
+/* "想你"按钮:在名字那一行的最右边 */
+.home-miss {
+  position: relative; /* 让小心心从按钮的位置飘出去 */
+  flex: none;
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+/* 点一下飘出的小心心:从按钮中间往上飘、放大一点、淡掉。
+   只动 transform 和 opacity(不卡);每颗心是独立的,连点也不会互相打断 */
+.home-miss-heart {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  font-size: 16px;
+  color: var(--primary);
+  pointer-events: none;
+  animation: home-miss-float 500ms var(--ease-out) forwards;
+}
+
+@keyframes home-miss-float {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(0.9);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -36px) scale(1.2);
+  }
+}
+
+/* 手机设置了"减少动态效果":不往上飘,只淡掉 */
+@media (prefers-reduced-motion: reduce) {
+  .home-miss-heart {
+    animation-name: home-miss-fade;
+  }
+
+  @keyframes home-miss-fade {
+    from { opacity: 1; transform: translate(-50%, -12px); }
+    to { opacity: 0; transform: translate(-50%, -12px); }
+  }
+}
+
+.home-miss-count {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.home-miss-theirs {
+  font-weight: 600;
   color: var(--primary);
 }
 
