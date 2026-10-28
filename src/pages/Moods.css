@@ -1,0 +1,174 @@
+.mood-page {
+  min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 32px;
+}
+
+/* 标题下面的月份:2026 年 10 月 ‹ ›(和记账页一样) */
+.mood-month {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.mood-month-label {
+  margin-right: 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* 看起来只有一个小箭头,但点击范围是 40×40,手指好点 */
+.mood-month-arrow {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.mood-month-arrow:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* 月历:一周 7 格 */
+.mood-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.mood-weekday {
+  padding-bottom: 4px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* 一天一格:日期在上,下面上下两个表情 */
+.mood-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 0;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.mood-cell:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+/* 两个人心情一样的那天 */
+.mood-cell.is-same {
+  background: var(--primary-soft);
+}
+
+/* 正在看的那天:一圈深色细边 */
+.mood-cell.is-picked {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.mood-cell-date {
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+/* 今天:日期变成红色 */
+.mood-cell.is-today .mood-cell-date {
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.mood-cell-emoji {
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+/* 那天没选:一个淡淡的点占位,格子高度不会跳 */
+.mood-cell-emoji.is-empty {
+  color: var(--muted-soft);
+}
+
+/* 点中那天的详情 */
+.mood-detail {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--surface-soft);
+  border-radius: var(--radius-lg);
+}
+
+.mood-detail-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.mood-detail-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mood-detail-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mood-detail-mood {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.mood-detail-note {
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.mood-detail-empty {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* 这个月的小统计 */
+.mood-stats {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mood-stats-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mood-stats-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mood-stats-chip {
+  padding: 4px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+  background: var(--surface-soft);
+  border-radius: var(--radius-full);
+}
