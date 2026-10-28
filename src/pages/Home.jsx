@@ -149,7 +149,10 @@ function Home() {
     d.setDate(d.getDate() - 4 + i)
     return toDateStr(d)
   })
-  const moodPeople = [user.id, partner?.id].filter(Boolean)
+  const moodPeople = [
+    { id: user.id, name: displayName, avatarUrl: profile.avatar_url },
+    partner && { id: partner.id, name: partnerName, avatarUrl: partner.avatar_url },
+  ].filter(Boolean)
   if (partner && LEFT_USER_ID === partner.id) moodPeople.reverse()
 
   return (
@@ -261,16 +264,20 @@ function Home() {
         <Link to="/moods" className="home-tile">
           <h2 className="home-tile-title">😊 心情日历</h2>
           <span className="home-mood-rows">
-            {moodPeople.map((id) => (
-              <span key={id} className="home-mood-row">
-                {moodDays.map((day) => {
-                  const mood = getMood(recentMoods.find((row) => row.day === day && row.user_id === id)?.mood)
-                  return (
-                    <span key={day} className={`home-mood${mood ? '' : ' is-empty'}`}>
-                      {mood?.icon ?? '·'}
-                    </span>
-                  )
-                })}
+            {/* 每人一行:最前面是小头像,看得出是谁的;没选的那天是一个淡淡的小圆点 */}
+            {moodPeople.map((p) => (
+              <span key={p.id} className="home-mood-row">
+                <Avatar url={p.avatarUrl} name={p.name} size={18} />
+                <span className="home-mood-days">
+                  {moodDays.map((day) => {
+                    const mood = getMood(recentMoods.find((row) => row.day === day && row.user_id === p.id)?.mood)
+                    return (
+                      <span key={day} className="home-mood">
+                        {mood ? mood.icon : <span className="home-mood-dot" />}
+                      </span>
+                    )
+                  })}
+                </span>
               </span>
             ))}
           </span>

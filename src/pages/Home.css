@@ -236,22 +236,37 @@
 .home-mood-rows {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .home-mood-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 5 天平均分开,每格一样宽,上下两行的格子对得齐 */
+.home-mood-days {
+  flex: 1;
+  min-width: 0;
   display: flex;
   justify-content: space-between;
 }
 
 .home-mood {
+  display: grid;
+  place-items: center;
   width: 20px;
-  font-size: 18px;
-  line-height: 1.2;
-  text-align: center;
+  height: 22px;
+  font-size: 17px;
+  line-height: 1;
 }
 
-/* 那天没选:淡淡的一个点 */
-.home-mood.is-empty {
-  color: var(--muted-soft);
+/* 那天没选:淡淡的小圆点,和表情在同一个格子里居中 */
+.home-mood-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--border-strong);
+  border-radius: var(--radius-full);
+  opacity: 0.6;
 }
