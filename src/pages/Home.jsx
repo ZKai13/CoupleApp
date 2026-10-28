@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { daysTogether, daysUntilNext, formatDate, milestoneSoon, todayStr } from '../lib/dates'
 import { builtinQuestion } from '../lib/questions'
 import { useProfile } from '../lib/ProfileContext'
-import { photoUrl } from '../lib/memories'
+import { useSignedUrls } from '../lib/storage'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import StatusCard from '../components/StatusCard'
@@ -21,6 +21,8 @@ function Home() {
   const [spentTab, setSpentTab] = useState('shared') // 卡片上现在看哪一边:shared = 我们的,mine = 我的
   const [spent, setSpent] = useState(null) // 这个月的账:{ shared: 我们的总额, mine: 我自己的总额 },单位是分
   const [onThisDay, setOnThisDay] = useState([]) // 往年的今天发生过的回忆
+  // 那年今天的封面照片(私人存储桶,要领临时网址)
+  const coverUrls = useSignedUrls('memories', onThisDay.flatMap((m) => m.photos.slice(0, 1)))
   const [question, setQuestion] = useState(null) // 今日一问:{ text, answered: 今天答了的人 }
 
   // 拿下所有纪念日:其中 is_main 的是"在一起那天",其余的找出最近的一个
@@ -200,7 +202,7 @@ function Home() {
           <h2 className="home-card-title">🕰️ 那年今天</h2>
           {onThisDay.map((m) => (
             <Link key={m.id} to={`/memories?open=${m.id}`} className="home-memory">
-              {m.photos.length > 0 && <img className="home-memory-cover" src={photoUrl(m.photos[0])} alt="" loading="lazy" />}
+              {m.photos.length > 0 && <img className="home-memory-cover" src={coverUrls[m.photos[0]]} alt="" loading="lazy" />}
               <span className="home-memory-text">
                 <span className="home-next-title">{m.title}</span>
                 <span className="home-muted">

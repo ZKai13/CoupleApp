@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { resizeToFit } from '../lib/image'
-import { photoUrl } from '../lib/memories'
+import { useSignedUrls } from '../lib/storage'
 import TopNav from '../components/TopNav'
 // 空状态、页面留白沿用购物清单;面板里的按钮、全屏看图沿用心愿清单
 import './Shopping.css'
@@ -48,6 +48,8 @@ function Memories() {
   const [viewer, setViewer] = useState(null) // 全屏看图:{ urls, index }
   const fileInput = useRef(null)
   const viewerRef = useRef(null)
+  // 照片放在私人存储桶,每张都要领"临时门票"网址才能显示:{ 路径: 网址 }
+  const photoUrls = useSignedUrls('memories', items.flatMap((item) => item.photos))
 
   async function loadItems() {
     const { data, error } = await supabase
@@ -89,7 +91,7 @@ function Memories() {
     setDate(item?.happened_on ?? todayStr())
     setDescription(item?.description ?? '')
     setTag(item?.tag ?? null)
-    setPhotos((item?.photos ?? []).map((path) => ({ path, url: photoUrl(path) })))
+    setPhotos((item?.photos ?? []).map((path) => ({ path, url: photoUrls[path] })))
     setSheetError('')
     setConfirmDelete(false)
   }
@@ -244,7 +246,7 @@ function Memories() {
               </span>
               {item.photos.length > 0 && (
                 <span className="mem-cover">
-                  <img src={photoUrl(item.photos[0])} alt="" loading="lazy" />
+                  <img src={photoUrls[item.photos[0]]} alt="" loading="lazy" />
                   {item.photos.length > 1 && <span className="mem-count">{item.photos.length}</span>}
                 </span>
               )}
@@ -291,10 +293,10 @@ function Memories() {
                     <button
                       key={path}
                       className="mem-thumb mem-thumb-img"
-                      onClick={() => setViewer({ urls: viewing.photos.map(photoUrl), index: i })}
+                      onClick={() => setViewer({ urls: viewing.photos.map((p) => photoUrls[p]), index: i })}
                       aria-label="查看大图"
                     >
-                      <img src={photoUrl(path)} alt="" loading="lazy" />
+                      <img src={photoUrls[path]} alt="" loading="lazy" />
                     </button>
                   ))}
                 </div>
@@ -324,7 +326,7 @@ function Memories() {
                 <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={pickPhotos} />
                 <div className="mem-thumbs">
                   {photos.map((p, i) => (
-                    <div key={p.url} className="mem-thumb">
+                    <div key={p.path ?? p.url} className="mem-thumb">
                       <button
                         type="button"
                         className="mem-thumb-img"
@@ -407,8 +409,9 @@ function Memories() {
         createPortal(
           <div className="wish-viewer mem-viewer" role="dialog" aria-modal="true" aria-label="大图">
             <div className="mem-viewer-strip" ref={viewerRef}>
-              {viewer.urls.map((url) => (
-                <div key={url} className="mem-viewer-slide" onClick={() => setViewer(null)}>
+              {/* 用第几张当 key:还没领到网址的照片 url 是空的,不能拿来当 key */}
+              {viewer.urls.map((url, i) => (
+                <div key={i} className="mem-viewer-slide" onClick={() => setViewer(null)}>
                   <img src={url} alt="" />
                 </div>
               ))}

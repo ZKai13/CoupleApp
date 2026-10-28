@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { resizeToFit } from '../lib/image'
 import { parseDate } from '../lib/dates'
+import { useSignedUrls } from '../lib/storage'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 // 空状态、页面的留白沿用购物清单的样式
@@ -48,9 +49,15 @@ function mapsUrl(location) {
 // 每个心愿的照片存在 wishlist 存储桶里,固定叫 "心愿id/photo.jpg":换照片就是覆盖,不会留下旧文件
 const photoPath = (id) => `${id}/photo.jpg`
 
+// 存储桶是私人的,数据库里的 photo_url 只用来表示"有照片"和"第几版"(后面的 ?v=时间)。
+// 显示时拿 "路径?v=版本" 去领临时网址:换了照片版本就变,两边手机都会重新领,不会看到旧图
+const photoKey = (item) => `${photoPath(item.id)}?v=${item.photo_url.split('?v=')[1] ?? ''}`
+
 function Wishlist() {
   const { getProfile } = useProfile()
   const [items, setItems] = useState([])
+  // 每张照片能打开的临时网址:{ photoKey: 网址 }
+  const photoUrls = useSignedUrls('wishlist', items.filter((item) => item.photo_url).map(photoKey))
   const [category, setCategory] = useState('food')
   const [priceFilter, setPriceFilter] = useState(null) // 筛选:只看这个价位(null = 不筛)
   const [areaFilter, setAreaFilter] = useState(null) // 筛选:只看这个地区
@@ -137,7 +144,7 @@ function Wishlist() {
     setEditRelease(item?.release_date ?? '')
     setViewing(false)
     setPhotoBlob(null)
-    setPhotoPreview(item?.photo_url ?? null)
+    setPhotoPreview(item?.photo_url ? photoUrls[photoKey(item)] : null)
     setPhotoRemoved(false)
     setSheetError('')
     setConfirmDelete(false)
@@ -177,7 +184,8 @@ function Wishlist() {
     const path = photoPath(id)
     const { error } = await supabase.storage.from('wishlist').upload(path, photoBlob, { upsert: true, contentType: 'image/jpeg' })
     if (error) throw error
-    // 文件名每次都一样,浏览器会缓存旧图,所以网址后面加个时间,强迫它重新下载
+    // 存进数据库的是"有照片 + 第几版"的标记(桶是私人的,这个网址本身打不开)。
+    // 文件名每次都一样,所以后面加个时间当版本号,两边手机看到版本变了就会重新领网址
     const { data } = supabase.storage.from('wishlist').getPublicUrl(path)
     return `${data.publicUrl}?v=${Date.now()}`
   }
@@ -308,7 +316,7 @@ function Wishlist() {
     return (
       <li key={item.id} className={`wish-card${item.is_done ? ' is-done' : ''}`}>
         <button className="wish-card-main" onClick={() => openSheet(item)}>
-          {item.photo_url && <img className="wish-photo" src={item.photo_url} alt="" loading="lazy" />}
+          {item.photo_url && <img className="wish-photo" src={photoUrls[photoKey(item)]} alt="" loading="lazy" />}
           <span className="wish-name">{item.name}</span>
           {(priceLabel(item.price_range) || item.area || item.release_date) && (
             <span className="wish-meta">
