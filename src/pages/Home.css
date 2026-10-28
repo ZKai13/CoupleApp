@@ -262,6 +262,24 @@
   line-height: 1;
 }
 
+/* 日期那一排:前面空出和头像一样宽的位置 */
+.home-mood-spacer {
+  flex: none;
+  width: 18px;
+}
+
+.home-mood-date {
+  height: 16px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.home-mood-date.is-today {
+  font-weight: 700;
+  color: var(--primary);
+}
+
 /* 那天没选:淡淡的小圆点,和表情在同一个格子里居中 */
 .home-mood-dot {
   width: 6px;

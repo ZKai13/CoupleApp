@@ -264,6 +264,17 @@ function Home() {
         <Link to="/moods" className="home-tile">
           <h2 className="home-tile-title">😊 心情日历</h2>
           <span className="home-mood-rows">
+            {/* 最上面一排是日期(几号),前面空出头像的宽度,和下面的表情一列一列对齐;今天是红色 */}
+            <span className="home-mood-row">
+              <span className="home-mood-spacer" />
+              <span className="home-mood-days">
+                {moodDays.map((day, i) => (
+                  <span key={day} className={`home-mood home-mood-date${i === moodDays.length - 1 ? ' is-today' : ''}`}>
+                    {Number(day.slice(8))}
+                  </span>
+                ))}
+              </span>
+            </span>
             {/* 每人一行:最前面是小头像,看得出是谁的;没选的那天是一个淡淡的小圆点 */}
             {moodPeople.map((p) => (
               <span key={p.id} className="home-mood-row">
