@@ -3,12 +3,10 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import './PlaceMaps.css'
 
-// 地图用 Leaflet(一个免费的地图套件),底图用 CARTO 的免费图块(资料来自 OpenStreetMap)。
-// 深色模式换成暗色的底图
-const dark = () => window.matchMedia('(prefers-color-scheme: dark)').matches
-const tileUrl = () =>
-  `https://{s}.basemaps.cartocdn.com/rastertiles/${dark() ? 'dark_all' : 'voyager'}/{z}/{x}/{y}{r}.png`
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'
+// 地图用 Leaflet(一个免费的地图套件),底图用 OpenStreetMap 官方的图块(免费、不用申请 key,要写出资料来源)。
+// 深色模式没有现成的暗色底图,在 PlaceMaps.css 里用滤镜把颜色反过来
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 
 // 还没有任何地方时,先看整个马来西亚半岛
 const MALAYSIA = [4.2, 102.0]
@@ -26,7 +24,7 @@ function pinIcon(status, selected) {
 // 建一张地图,放进 div 里(两种地图共用)
 function createMap(el, options) {
   const map = L.map(el, { zoomControl: false, attributionControl: true, ...options })
-  L.tileLayer(tileUrl(), { attribution: ATTRIBUTION, subdomains: 'abcd', maxZoom: 19 }).addTo(map)
+  L.tileLayer(TILE_URL, { attribution: ATTRIBUTION, maxZoom: 19 }).addTo(map)
   map.attributionControl.setPrefix(false) // 拿掉右下角的 "Leaflet" 字样,只留地图资料来源
   return map
 }

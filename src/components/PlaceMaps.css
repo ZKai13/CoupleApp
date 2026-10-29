@@ -16,6 +16,14 @@
   border-radius: var(--radius-md);
 }
 
+/* 深色模式:把亮的地图反成暗的(反色后颜色会跑掉,再转半圈色相把蓝色的海转回来),
+   只套在底图上,标记不受影响 */
+@media (prefers-color-scheme: dark) {
+  .place-map .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9);
+  }
+}
+
 /* 右下角地图资料来源的小字 */
 .place-map .leaflet-control-attribution {
   font-size: 10px;
