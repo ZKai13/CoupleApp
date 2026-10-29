@@ -16,6 +16,8 @@
   --canvas: #ffffff;
   --surface-soft: #f7f7f7;
   --surface-strong: #f2f2f2;
+  /* 骨架屏的灰块(数据还没回来时占位用)。放在卡片上、卡片里的白色小块上都要看得见 */
+  --skeleton: #e6e6e6;
   /* 浮在卡片上面的小块(今天的状态两个格子、选中的分段按钮…)。浅色是白的,深色要比卡片亮一层 */
   --surface-raised: #ffffff;
   /* 从底部升起的面板 */
@@ -180,6 +182,7 @@ input {
     --surface-sheet: #222022;
     --surface-raised: #2b282b;
     --surface-strong: #333033;
+    --skeleton: #3a363a;
     --shadow: rgba(0, 0, 0, 0.4) 0 4px 12px;
     /* 图表分类颜色(深色模式:同样的八个色相,按深色底重新选过的深浅) */
     --chart-food: #3987e5;
@@ -268,4 +271,22 @@ a:active,
 
 @media (prefers-reduced-motion: reduce) {
   .app-loading { animation: none; }
+}
+
+/* 骨架屏:数据还没回来时,先在内容的位置放一块一样大小的灰块,轻轻地一明一暗。
+   数据到了就换成真的内容,版面不会跳。大小由各页面自己给(宽、高) */
+.skeleton {
+  display: block;
+  background: var(--skeleton);
+  border-radius: var(--radius-sm);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  50% { opacity: 0.5; }
+}
+
+/* "减少动态效果":不闪,静静的灰块就好 */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
 }

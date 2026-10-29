@@ -69,6 +69,40 @@
   color: var(--primary);
 }
 
+/* 骨架屏的灰块:大小照着真内容来,数据到了换上去,卡片高度不变 */
+.home-days-skeleton {
+  display: inline-block;
+  width: 88px;
+  border-radius: var(--radius-md);
+}
+
+.home-event-skeleton {
+  height: 44px; /* 和一行"接下来的日子"一样高 */
+  border-radius: var(--radius-md);
+}
+
+.home-question-skeleton {
+  width: 80%;
+  height: 20px;
+  margin: 2px 0; /* 加起来 24px,和题目一行字一样高 */
+}
+
+.home-hint-skeleton {
+  width: 72px;
+  height: 16px;
+  margin-top: 6px;
+}
+
+.home-spent-skeleton {
+  width: 96px;
+}
+
+.home-mood-skeleton {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-full);
+}
+
 /* "想你"按钮:在名字那一行的最右边 */
 .home-miss {
   position: relative; /* 让小心心从按钮的位置飘出去 */

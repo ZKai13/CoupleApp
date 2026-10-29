@@ -108,7 +108,9 @@ function StatusCard() {
           <span className="status-name">{name}</span>
         </span>
         {rows === null ? (
-          <span className="status-mood">&nbsp;</span>
+          <span className="status-mood" aria-hidden="true">
+            <span className="skeleton status-skeleton" />
+          </span>
         ) : m ? (
           <span className="status-mood">
             <span className="status-emoji">{m.icon}</span>

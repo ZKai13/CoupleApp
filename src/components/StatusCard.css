@@ -54,6 +54,12 @@
   line-height: 1;
 }
 
+/* 还在加载:灰块和"表情 + 心情名"一样高(32px),加载完卡片不会变高 */
+.status-skeleton {
+  width: 88px;
+  height: 32px;
+}
+
 .status-mood.is-empty {
   /* 没选的时候不要太抢眼,但高度和选了的一样,卡片不会跳 */
   min-height: 32px;

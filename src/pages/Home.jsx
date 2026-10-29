@@ -27,8 +27,8 @@ function Home() {
   const [onThisDay, setOnThisDay] = useState([]) // 往年的今天发生过的回忆
   // 那年今天的封面照片(私人存储桶,要领临时网址)
   const coverUrls = useSignedUrls('memories', onThisDay.flatMap((m) => m.photos.slice(0, 1)))
-  const [question, setQuestion] = useState(null) // 今日一问:{ text, answered: 今天答了的人 }
-  const [recentMoods, setRecentMoods] = useState([]) // 最近 5 天两个人的心情(心情日历小方块用)
+  const [question, setQuestion] = useState(null) // 今日一问:{ text, answered: 今天答了的人 };null = 还在加载,false = 没拿到
+  const [recentMoods, setRecentMoods] = useState(null) // 最近 5 天两个人的心情(心情日历小方块用);null = 还在加载
   const missYou = useMissYou(user.id) // 想你按钮:今天各点了几次
   const [hearts, setHearts] = useState([]) // 正在往上飘的小心心(每点一下多一颗,飘完就拿掉)
   const [pushPrompt, setPushPrompt] = useState(shouldPromptPush) // 首页要不要出现"开启通知"
@@ -84,7 +84,8 @@ function Home() {
       supabase.rpc('pick_daily_question', { d: day, fallback: builtinQuestion(day) }),
       supabase.rpc('answer_status', { since: day }),
     ]).then(([q, s]) => {
-      if (q.data) setQuestion({ text: q.data.text, answered: (s.data ?? []).map((row) => row.user_id) })
+      // 没拿到题目要设成 false,不然骨架屏会一直转下去
+      setQuestion(q.data ? { text: q.data.text, answered: (s.data ?? []).map((row) => row.user_id) } : false)
     })
   }, [])
 
@@ -218,7 +219,14 @@ function Home() {
 
         <p className="home-muted">在一起</p>
         <p className="home-days">
-          <span className="home-days-number">{main ? daysTogether(main.date) : '–'}</span> 天
+          {/* 还在加载:数字的位置先放一块灰;加载完了还是没有"在一起那天"才显示 – */}
+          {items === null ? (
+            // 里面放一个空格,灰块就和真数字一样高、站在同一条线上,换成数字时不会跳
+            <span className="home-days-number skeleton home-days-skeleton" aria-hidden="true">&nbsp;</span>
+          ) : (
+            <span className="home-days-number">{main ? daysTogether(main.date) : '–'}</span>
+          )}{' '}
+          天
         </p>
 
         {/* 今天互相想了几次:对方想你的放前面(红色),自己的跟在后面 */}
@@ -229,7 +237,11 @@ function Home() {
           </p>
         )}
 
-        {items !== null && (
+        {items === null ? (
+          <span className="home-events" aria-hidden="true">
+            <span className="skeleton home-event-skeleton" />
+          </span>
+        ) : (
           <Link to="/anniversary" className="home-events">
             {events.length > 0 ? (
               events.map((e) => (
@@ -268,7 +280,14 @@ function Home() {
       {/* 今天的状态:我和对方各选了什么 */}
       <StatusCard />
 
-      {/* 今日一问:一眼看到题目,下面一句说现在轮到谁 */}
+      {/* 今日一问:一眼看到题目,下面一句说现在轮到谁。还在加载时标题照常显示,题目和提示先用灰块占位 */}
+      {question === null && (
+        <section className="home-card" aria-hidden="true">
+          <h2 className="home-card-title">💬 今日一问</h2>
+          <span className="skeleton home-question-skeleton" />
+          <span className="skeleton home-hint-skeleton" />
+        </section>
+      )}
       {question && (
         <Link to="/question" className="home-card home-question">
           <h2 className="home-card-title">💬 今日一问</h2>
@@ -309,7 +328,11 @@ function Home() {
         <section className="home-tile">
           <h2 className="home-tile-title">💰 本月花了</h2>
           <Link to="/expenses" className="home-spent-link">
-            <p className="home-spent">RM{spent ? yuan(spent[spentTab]) : '–'}</p>
+            {spent ? (
+              <p className="home-spent">RM{yuan(spent[spentTab])}</p>
+            ) : (
+              <p className="home-spent skeleton home-spent-skeleton" aria-hidden="true">&nbsp;</p>
+            )}
           </Link>
           <div className="home-toggle" role="tablist">
             {[
@@ -350,6 +373,14 @@ function Home() {
                 <Avatar url={p.avatarUrl} name={p.name} size={18} />
                 <span className="home-mood-days">
                   {moodDays.map((day) => {
+                    // 还在加载:每格先放一个灰色小圆
+                    if (recentMoods === null) {
+                      return (
+                        <span key={day} className="home-mood">
+                          <span className="skeleton home-mood-skeleton" aria-hidden="true" />
+                        </span>
+                      )
+                    }
                     const mood = getMood(recentMoods.find((row) => row.day === day && row.user_id === p.id)?.mood)
                     return (
                       <span key={day} className="home-mood">
