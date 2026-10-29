@@ -1,16 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
 import { PARTS, partsLabel } from '../lib/workouts'
 import { dayHeading, toDateStr, todayStr } from '../lib/dates'
+import { resizeToFit } from '../lib/image'
+import { useSignedUrls } from '../lib/storage'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import SkeletonRows from '../components/SkeletonRows'
-// 月份切换、月历格子沿用心情日历的样式
+// 月份切换、月历格子沿用心情日历的样式;照片格子、全屏看图沿用回忆和心愿清单
 import './Moods.css'
+import './Wishlist.css'
+import './Memories.css'
 import './Fitness.css'
+
+const MAX_PHOTOS = 4
 
 // "2026-10" 往前/往后挪几个月
 function shiftMonth(month, delta) {
@@ -45,6 +51,11 @@ function Fitness() {
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [formError, setFormError] = useState('')
+  // 面板里的照片。已有的:{ path, url };新选的(还没上传):{ blob, url }
+  const [photos, setPhotos] = useState([])
+  const [viewer, setViewer] = useState(null) // 全屏看图:{ urls, index }
+  const fileInput = useRef(null)
+  const viewerRef = useRef(null)
 
   // 给对方加油时写的那句话
   const [cheerText, setCheerText] = useState('')
@@ -83,6 +94,14 @@ function Fitness() {
     return () => supabase.removeChannel(channel)
   }, [month])
 
+  // 照片放在私人存储桶,每张都要领"临时门票"网址才能显示:{ 路径: 网址 }
+  const photoUrls = useSignedUrls('workouts', rows.flatMap((row) => row.photos ?? []))
+
+  // 打开全屏后,直接滑到点的那一张
+  useEffect(() => {
+    if (viewer && viewerRef.current) viewerRef.current.scrollLeft = viewer.index * viewerRef.current.clientWidth
+  }, [viewer])
+
   // 上下的顺序和首页一样:LEFT_USER_ID 那个人永远在上面
   const people = [
     { id: user.id, name: displayName, avatarUrl: profile.avatar_url },
@@ -107,13 +126,50 @@ function Fitness() {
     setCheerText('')
   }
 
+  // 新选的照片在手机上是临时网址,用完要释放
+  function releaseTemp(list) {
+    list.forEach((p) => p.blob && URL.revokeObjectURL(p.url))
+  }
+
   function openSheet(day) {
     const workout = workoutOf(day, user.id)
+    releaseTemp(photos)
     setEditing({ day, workout })
     setParts(workout?.parts ?? [])
     setNote(workout?.note ?? '')
+    setPhotos((workout?.photos ?? []).map((path) => ({ path, url: photoUrls[path] })))
     setConfirmDelete(false)
     setFormError('')
+  }
+
+  function closeSheet() {
+    releaseTemp(photos)
+    setPhotos([])
+    setViewer(null)
+    setEditing(null)
+  }
+
+  async function pickPhotos(e) {
+    const files = [...(e.target.files ?? [])].slice(0, MAX_PHOTOS - photos.length)
+    e.target.value = '' // 清掉,这样下次选同一张也会触发
+    if (files.length === 0) return
+    setFormError('')
+    try {
+      const added = []
+      for (const file of files) {
+        const blob = await resizeToFit(file, 1080)
+        added.push({ blob, url: URL.createObjectURL(blob) })
+      }
+      setPhotos((prev) => [...prev, ...added])
+    } catch (err) {
+      setFormError(err.message)
+    }
+  }
+
+  function removePhoto(index) {
+    const p = photos[index]
+    if (p.blob) URL.revokeObjectURL(p.url)
+    setPhotos(photos.filter((_, i) => i !== index))
   }
 
   function togglePart(value) {
@@ -125,16 +181,39 @@ function Fitness() {
     setSaving(true)
     setFormError('')
 
-    // upsert = 那天还没打卡就新增,已经有了就修改(一个人一天只有一条)
-    const { error } = await supabase
-      .from('workouts')
-      .upsert({ user_id: user.id, day: editing.day, parts, note: note.trim() || null }, { onConflict: 'user_id,day' })
+    try {
+      // 先把新照片传上去,放在自己的文件夹(数据库规则只让人传到自己的文件夹)
+      const paths = []
+      for (const p of photos) {
+        if (p.path) {
+          paths.push(p.path)
+          continue
+        }
+        const path = `${user.id}/${editing.day}-${Date.now()}-${paths.length}.jpg`
+        const { error } = await supabase.storage.from('workouts').upload(path, p.blob, { contentType: 'image/jpeg' })
+        if (error) throw error
+        paths.push(path)
+      }
 
-    setSaving(false)
-    if (error) setFormError(error.message)
-    else {
-      setEditing(null)
+      // upsert = 那天还没打卡就新增,已经有了就修改(一个人一天只有一条)
+      const { error } = await supabase
+        .from('workouts')
+        .upsert(
+          { user_id: user.id, day: editing.day, parts, note: note.trim() || null, photos: paths },
+          { onConflict: 'user_id,day' },
+        )
+      if (error) throw error
+
+      // 被移除的照片从存储桶删掉;删不掉也不影响显示
+      const removed = (editing.workout?.photos ?? []).filter((path) => !paths.includes(path))
+      if (removed.length) supabase.storage.from('workouts').remove(removed)
+
+      closeSheet()
       load()
+    } catch (err) {
+      setFormError(err.message)
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -146,7 +225,8 @@ function Fitness() {
     const { error } = await supabase.from('workouts').delete().eq('id', editing.workout.id)
     if (error) setFormError(error.message)
     else {
-      setEditing(null)
+      if (editing.workout.photos?.length) supabase.storage.from('workouts').remove(editing.workout.photos)
+      closeSheet()
       load()
     }
   }
@@ -185,6 +265,24 @@ function Fitness() {
             </button>
           )}
         </div>
+
+        {/* 照片:点一下全屏看,左右滑 */}
+        {workout?.photos?.length > 0 && (
+          <div className={`mem-thumbs fit-photos${workout.photos.length === 1 ? ' is-single' : ''}`}>
+            {workout.photos.map((path, i) => (
+              <div key={path} className="mem-thumb">
+                <button
+                  type="button"
+                  className="mem-thumb-img"
+                  onClick={() => setViewer({ urls: workout.photos.map((x) => photoUrls[x]), index: i })}
+                  aria-label="查看大图"
+                >
+                  <img src={photoUrls[path]} alt="" loading="lazy" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
 
         {cheers.length > 0 && (
           <ul className="fit-cheers">
@@ -330,11 +428,11 @@ function Fitness() {
       {/* 打卡面板:选练了哪些部位 + 一句话 */}
       {editing &&
         createPortal(
-          <div className="sheet-scrim" onClick={() => setEditing(null)}>
+          <div className="sheet-scrim" onClick={closeSheet}>
             <div className="sheet" role="dialog" aria-modal="true" aria-label="打卡" onClick={(e) => e.stopPropagation()}>
               <div className="sheet-header">
                 <h2 className="sheet-title">{editing.day === today ? '今天' : dayHeading(editing.day)} 练了什么</h2>
-                <button className="sheet-close" onClick={() => setEditing(null)} aria-label="关闭">
+                <button className="sheet-close" onClick={closeSheet} aria-label="关闭">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <path d="M2 2l10 10M12 2L2 12" />
                   </svg>
@@ -355,6 +453,33 @@ function Fitness() {
                       {p.label}
                     </button>
                   ))}
+                </div>
+
+                {/* 照片:一次可以选好几张,最多 4 张 */}
+                <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={pickPhotos} />
+                <div className="mem-thumbs fit-photo-picker">
+                  {photos.map((p, i) => (
+                    <div key={p.path ?? p.url} className="mem-thumb">
+                      <button
+                        type="button"
+                        className="mem-thumb-img"
+                        onClick={() => setViewer({ urls: photos.map((x) => x.url), index: i })}
+                        aria-label="查看大图"
+                      >
+                        <img src={p.url} alt="" />
+                      </button>
+                      <button type="button" className="mem-thumb-remove" onClick={() => removePhoto(i)} aria-label="移除这张照片">
+                        <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                          <path d="M2 2l10 10M12 2L2 12" />
+                        </svg>
+                      </button>
+                    </div>
+                  ))}
+                  {photos.length < MAX_PHOTOS && (
+                    <button type="button" className="mem-thumb mem-thumb-add" onClick={() => fileInput.current.click()} aria-label="添加照片">
+                      📷
+                    </button>
+                  )}
                 </div>
 
                 <input
@@ -378,6 +503,27 @@ function Fitness() {
                 )}
               </form>
             </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* 全屏看图:左右滑看下一张,点一下关掉 */}
+      {viewer &&
+        createPortal(
+          <div className="wish-viewer mem-viewer" role="dialog" aria-modal="true" aria-label="大图">
+            <div className="mem-viewer-strip" ref={viewerRef}>
+              {/* 用第几张当 key:还没领到网址的照片 url 是空的,不能拿来当 key */}
+              {viewer.urls.map((url, i) => (
+                <div key={i} className="mem-viewer-slide" onClick={() => setViewer(null)}>
+                  <img src={url} alt="" />
+                </div>
+              ))}
+            </div>
+            <button className="wish-viewer-close" aria-label="关闭" onClick={() => setViewer(null)}>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M2 2l10 10M12 2L2 12" />
+              </svg>
+            </button>
           </div>,
           document.body,
         )}

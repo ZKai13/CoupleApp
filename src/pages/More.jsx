@@ -7,11 +7,6 @@ import { inviteCountdown } from '../lib/dateInvites'
 import TopNav from '../components/TopNav'
 import './More.css'
 
-// 还没做的功能(对应 TODOLIST.md)。做好一个,就把它挪出这里,变成上面可以点的卡片
-const COMING_SOON = [
-  { icon: '📅', title: '日历' },
-]
-
 function More() {
   const { user } = useProfile()
   const [todoCount, setTodoCount] = useState(null)
@@ -75,66 +70,59 @@ function More() {
   const feedbackHint =
     feedbackCount === null ? null : feedbackCount === 0 ? '没有待处理的' : `${feedbackCount} 条待处理`
 
-  // 数字还没拿回来:小字的位置先放一条短短的灰条
-  const hintSkeleton = <span className="skeleton more-hint-skeleton" aria-hidden="true" />
+  // 分组列表:每组一个圆角块,一行一个功能。tint 是小图标的底色(半透明,深色模式也看得清)
+  // hint 是右边的小字:undefined = 这一行没有小字,null = 数字还没拿回来(先放灰条)
+  const groups = [
+    {
+      title: '我们俩',
+      items: [
+        { to: '/dates', icon: '💌', title: '约会', hint: dateHint, tint: 'rgba(255, 56, 92, 0.14)' },
+        { to: '/anniversary', icon: '💝', title: '纪念日', tint: 'rgba(236, 72, 153, 0.14)' },
+        { to: '/memories', icon: '🎞️', title: '回忆', tint: 'rgba(139, 92, 246, 0.14)' },
+        { to: '/question', icon: '💬', title: '每日一问', tint: 'rgba(59, 130, 246, 0.14)' },
+      ],
+    },
+    {
+      title: '生活',
+      items: [
+        { to: '/fitness', icon: '💪', title: '健身', hint: gymHint, tint: 'rgba(34, 197, 94, 0.16)' },
+        { to: '/wishlist', icon: '🌟', title: '心愿清单', hint: wishHint, tint: 'rgba(234, 179, 8, 0.18)' },
+        { to: '/shopping', icon: '🛒', title: '购物清单', hint: shoppingHint, tint: 'rgba(249, 115, 22, 0.14)' },
+      ],
+    },
+    {
+      items: [{ to: '/feedback', icon: '📮', title: '意见单', hint: feedbackHint, tint: 'rgba(120, 120, 128, 0.16)' }],
+    },
+  ]
 
   return (
     <div className="more-page">
       <TopNav title="更多" />
 
-      <div className="more-grid">
-        <Link to="/shopping" className="more-card">
-          <span className="more-card-icon">🛒</span>
-          <span className="more-card-title">购物清单</span>
-          <span className="more-card-hint">{shoppingHint ?? hintSkeleton}</span>
-        </Link>
-
-        <Link to="/wishlist" className="more-card">
-          <span className="more-card-icon">🌟</span>
-          <span className="more-card-title">心愿清单</span>
-          <span className="more-card-hint">{wishHint ?? hintSkeleton}</span>
-        </Link>
-
-        <Link to="/dates" className="more-card">
-          <span className="more-card-icon">💌</span>
-          <span className="more-card-title">约会</span>
-          <span className="more-card-hint">{dateHint ?? hintSkeleton}</span>
-        </Link>
-
-        <Link to="/fitness" className="more-card">
-          <span className="more-card-icon">💪</span>
-          <span className="more-card-title">健身</span>
-          <span className="more-card-hint">{gymHint ?? hintSkeleton}</span>
-        </Link>
-
-        <Link to="/anniversary" className="more-card">
-          <span className="more-card-icon">💝</span>
-          <span className="more-card-title">纪念日</span>
-        </Link>
-
-        <Link to="/feedback" className="more-card">
-          <span className="more-card-icon">📮</span>
-          <span className="more-card-title">意见单</span>
-          <span className="more-card-hint">{feedbackHint ?? hintSkeleton}</span>
-        </Link>
-
-        <Link to="/memories" className="more-card">
-          <span className="more-card-icon">🎞️</span>
-          <span className="more-card-title">回忆</span>
-        </Link>
-
-        <Link to="/question" className="more-card">
-          <span className="more-card-icon">💬</span>
-          <span className="more-card-title">每日一问</span>
-        </Link>
-
-        {COMING_SOON.map((feature) => (
-          <div key={feature.title} className="more-card is-soon" aria-disabled="true">
-            <span className="more-card-icon">{feature.icon}</span>
-            <span className="more-card-title">{feature.title}</span>
+      {groups.map((group, i) => (
+        <section key={i} className="more-group">
+          {group.title && <h2 className="more-group-title">{group.title}</h2>}
+          <div className="more-list">
+            {group.items.map((item) => (
+              <Link key={item.to} to={item.to} className="more-row">
+                <span className="more-row-icon" style={{ '--tint': item.tint }} aria-hidden="true">
+                  {item.icon}
+                </span>
+                <span className="more-row-title">{item.title}</span>
+                {item.hint !== undefined &&
+                  (item.hint === null ? (
+                    <span className="skeleton more-hint-skeleton" aria-hidden="true" />
+                  ) : (
+                    <span className="more-row-hint">{item.hint}</span>
+                  ))}
+                <svg className="more-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M1 1l6 6-6 6" />
+                </svg>
+              </Link>
+            ))}
           </div>
-        ))}
-      </div>
+        </section>
+      ))}
     </div>
   )
 }

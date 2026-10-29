@@ -95,3 +95,7 @@ Supabase → **Database** → **Webhooks**(有的版本在 **Integrations → Da
 ```sql
 select created, status_code, content from net._http_response order by created desc limit 10;
 ```
+
+### 健身打卡加照片
+
+只要在 SQL Editor 运行 `supabase/workouts_photos.sql`。想让通知标题带 📷,再把最新的 `notify` 贴进去 Deploy 一次(不做也能用,只是标题没有 📷)。

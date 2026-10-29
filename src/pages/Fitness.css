@@ -38,6 +38,24 @@
   cursor: pointer;
 }
 
+/* 打卡的照片:和上面的文字对齐;只有一张就占满一行(4:3) */
+.fit-photos {
+  padding-left: 44px;
+}
+
+.fit-photos.is-single {
+  grid-template-columns: 1fr;
+}
+
+.fit-photos.is-single .mem-thumb {
+  aspect-ratio: 4 / 3;
+}
+
+/* 面板里选照片:一排 4 格 */
+.fit-photo-picker {
+  grid-template-columns: repeat(4, 1fr);
+}
+
 /* 收到的加油:一行一个,小头像 + 那句话(或 👏) */
 .fit-cheers {
   display: flex;

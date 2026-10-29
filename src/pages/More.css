@@ -5,75 +5,97 @@
   padding: 0 var(--gutter) 32px;
 }
 
-.more-page .more-grid {
-  padding-top: 16px;
+/* 一组:上面一个小标题,下面一块圆角列表(和"我的资料"一样的样子) */
+.more-group + .more-group {
+  margin-top: 24px;
 }
 
-
-/* 手机上两列;卡片宽度平分 */
-.more-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
+.more-group:first-of-type {
+  margin-top: 8px;
 }
 
-.more-card {
-  position: relative; /* 让红点可以贴在卡片右上角 */
+.more-group-title {
+  margin: 0 0 8px 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.more-list {
+  overflow: hidden;
+  background: var(--surface-soft);
+  border-radius: var(--radius-lg);
+}
+
+/* 一行:彩色小图标、名字、右边小字、箭头 */
+.more-row {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-height: 150px;
-  padding: 16px;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 0 16px;
   color: var(--ink);
-  background: var(--canvas);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
   text-decoration: none;
 }
 
-a.more-card:active {
-  box-shadow: var(--shadow);
+.more-row:active {
+  background: var(--surface-strong);
 }
 
-.more-card-icon {
+/* 行和行之间的细线,从文字那里开始(不穿过图标),和 iPhone 设置一样 */
+.more-row + .more-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 60px; /* 16 留白 + 32 图标 + 12 间距 */
+  border-top: 1px solid var(--hairline-soft);
+}
+
+.more-row-icon {
+  flex: none;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-bottom: auto;
-  font-size: 22px;
-  background: var(--surface-strong);
-  border-radius: var(--radius-full);
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+  background: var(--tint);
+  border-radius: 9px;
 }
 
-.more-card-title {
-  margin-top: 16px;
+.more-row-title {
+  flex: none;
   font-size: 16px;
-  font-weight: 600;
-  line-height: 1.25;
+  font-weight: 500;
 }
 
-.more-card-hint {
-  min-height: 20px;
-  max-width: 100%;
+.more-row-hint {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
   font-size: 14px;
   color: var(--muted);
-  /* 太长就用 ... 截断,只占一行 */
-  overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-/* 还没做的功能卡片:变淡,点不了 */
-.more-card.is-soon {
-  background: var(--surface-soft);
-  color: var(--muted);
+.more-row-chevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted-soft);
 }
 
-/* 骨架屏:小字那一行(20px 高)里放一条灰条 */
+/* 有小字时箭头紧跟在小字后面 */
+.more-row-hint + .more-row-chevron,
+.more-hint-skeleton + .more-row-chevron {
+  margin-left: 0;
+}
+
+/* 骨架屏:右边小字的位置放一条灰条 */
 .more-hint-skeleton {
+  flex: none;
   width: 72px;
   height: 12px;
-  margin-top: 4px;
+  margin-left: auto;
 }

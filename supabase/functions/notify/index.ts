@@ -130,8 +130,9 @@ Deno.serve(async (req) => {
 
   if (table === 'workouts' && to.notify_fitness && record.day === todayMYT()) {
     const parts = (record.parts as string[]).map((p) => PARTS[p] ?? p).join(' · ')
+    const photo = (record.photos as string[] | undefined)?.length ? ' 📷' : '' // 有照片就提一下
     message = {
-      title: `💪 ${name} 练完了`,
+      title: `💪 ${name} 练完了${photo}`,
       body: record.note ? `${parts} · ${record.note}` : `今天练了 ${parts},去给 ta 加油`,
       url: '/fitness',
       tag: `workout-${record.id}`,
