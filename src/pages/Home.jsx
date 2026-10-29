@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { daysTogether, daysUntilNext, milestoneSoon, toDateStr, todayStr } from '../lib/dates'
+import { daysBetween, daysTogether, daysUntilNext, milestoneSoon, toDateStr, today, todayStr } from '../lib/dates'
 import { builtinQuestion } from '../lib/questions'
 import { useProfile } from '../lib/ProfileContext'
 import { useSignedUrls } from '../lib/storage'
@@ -13,7 +13,6 @@ import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import StatusCard from '../components/StatusCard'
 import DateInvitePopup from '../components/DateInvitePopup'
-import FitnessCard from '../components/FitnessCard'
 import './Home.css'
 
 // 分(整数)变成 "12.50" 这样给人看的元
@@ -29,6 +28,7 @@ function Home() {
   const [onThisDay, setOnThisDay] = useState([]) // 往年的今天发生过的回忆
   // 那年今天的封面照片(私人存储桶,要领临时网址)
   const coverUrls = useSignedUrls('memories', onThisDay.flatMap((m) => m.photos.slice(0, 1)))
+  const [dates, setDates] = useState([]) // 答应了、还没到的约会,放进情侣卡"接下来的日子"
   const [question, setQuestion] = useState(null) // 今日一问:{ text, answered: 今天答了的人 };null = 还在加载,false = 没拿到
   const [recentMoods, setRecentMoods] = useState(null) // 最近 5 天两个人的心情(心情日历小方块用);null = 还在加载
   const missYou = useMissYou(user.id) // 想你按钮:今天各点了几次
@@ -74,6 +74,26 @@ function Home() {
     const channel = supabase
       .channel('home_anniversaries')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'anniversaries' }, loadItems)
+      .subscribe()
+
+    return () => supabase.removeChannel(channel)
+  }, [])
+
+  // 答应了的约会(今天以后的):和纪念日排在一起
+  useEffect(() => {
+    function loadDates() {
+      supabase
+        .from('date_invites')
+        .select('id, title, starts_at')
+        .eq('status', 'accepted')
+        .gte('starts_at', today().toISOString())
+        .then(({ data }) => setDates(data ?? []))
+    }
+    loadDates()
+
+    const channel = supabase
+      .channel('home_dates')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'date_invites' }, loadDates)
       .subscribe()
 
     return () => supabase.removeChannel(channel)
@@ -168,8 +188,15 @@ function Home() {
   const upcoming = [
     ...(items ?? [])
       .filter((item) => !item.is_main)
-      .map((item) => ({ key: item.id, title: item.title, left: daysUntilNext(item.date) })),
-    ...(soonMilestone ? [{ key: 'milestone', title: `在一起第 ${soonMilestone.target} 天`, left: soonMilestone.left }] : []),
+      .map((item) => ({ key: item.id, title: item.title, left: daysUntilNext(item.date), to: '/anniversary' })),
+    ...(soonMilestone
+      ? [{ key: 'milestone', title: `在一起第 ${soonMilestone.target} 天`, left: soonMilestone.left, to: '/anniversary' }]
+      : []),
+    ...dates.map((d) => {
+      const start = new Date(d.starts_at)
+      const day = new Date(start.getFullYear(), start.getMonth(), start.getDate())
+      return { key: d.id, title: d.title || '约会', left: daysBetween(today(), day), to: '/dates', isDate: true }
+    }),
   ].sort((a, b) => a.left - b.left)
   // 7 天内的全部列出来(变红提醒);都还远的话只放最近的一个
   const soon = upcoming.filter((u) => u.left <= SOON)
@@ -247,22 +274,23 @@ function Home() {
             <span className="skeleton home-event-skeleton" />
           </span>
         ) : (
-          <Link to="/anniversary" className="home-events">
+          // 一行一个链接:纪念日去纪念日页,约会去约会页
+          <div className="home-events">
             {events.length > 0 ? (
               events.map((e) => (
-                <span key={e.key} className={`home-event${e.left <= SOON ? ' is-soon' : ''}`}>
+                <Link key={e.key} to={e.to} className={`home-event${e.left <= SOON ? ' is-soon' : ''}`}>
                   <span className="home-event-title">
-                    {e.left <= SOON ? '🎉' : '📅'} {e.title}
+                    {e.isDate ? '💌' : e.left <= SOON ? '🎉' : '📅'} {e.title}
                   </span>
                   <span className="home-event-left">{e.left === 0 ? '就是今天!' : `还有 ${e.left} 天`}</span>
-                </span>
+                </Link>
               ))
             ) : (
-              <span className="home-event">
+              <Link to="/anniversary" className="home-event">
                 <span className="home-event-title home-muted">📅 加一个纪念日</span>
-              </span>
+              </Link>
             )}
-          </Link>
+          </div>
         )}
       </section>
 
@@ -308,9 +336,6 @@ function Home() {
           </p>
         </Link>
       )}
-
-      {/* 今天的健身:两个人今天练了什么 */}
-      <FitnessCard />
 
       {/* 那年今天:往年今天有回忆才出现,点一下直接打开那条 */}
       {onThisDay.length > 0 && (

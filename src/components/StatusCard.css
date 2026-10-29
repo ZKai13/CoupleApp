@@ -23,7 +23,62 @@
 /* 自己那一块可以点:看起来是按钮,有一圈细边 */
 .status-person.is-me {
   border: 1px solid var(--hairline);
+}
+
+/* 上半部:心情。自己的是按钮,要把按钮的样式清掉 */
+.status-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+}
+
+button.status-main {
   cursor: pointer;
+}
+
+/* 下半部:今天练了什么,一条细线隔开 */
+.status-gym {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin-top: auto; /* 两边一高一矮时,健身这一行都贴在最下面,左右对齐 */
+  padding-top: 8px;
+  color: var(--ink);
+  text-decoration: none;
+  border-top: 1px solid var(--hairline-soft);
+}
+
+.status-gym-text {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.status-gym-text.is-empty {
+  font-weight: 400;
+  color: var(--muted-soft);
+}
+
+.status-gym-cheers {
+  flex: none;
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--primary);
+}
+
+.status-gym-skeleton {
+  width: 72px;
+  height: 14px;
 }
 
 .status-who {

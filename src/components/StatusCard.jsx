@@ -1,9 +1,11 @@
 import { Fragment, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
 import { MOODS, getMood } from '../lib/moods'
+import { partsLabel } from '../lib/workouts'
 import Avatar from './Avatar'
 import './StatusCard.css'
 
@@ -14,10 +16,12 @@ function todayStr() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-// 首页上的"今天状态"卡片:两个人并排,各自今天选的表情和一句话。点自己那一边来选。
+// 首页上的"今天"卡片:两个人并排,各自今天选的表情和一句话(点自己那一边来选),
+// 最下面一行是今天练了什么(点了去健身页)
 function StatusCard() {
   const { user, profile, partner, displayName, partnerName } = useProfile()
   const [rows, setRows] = useState(null) // 今天所有人的状态;null = 还在加载
+  const [workouts, setWorkouts] = useState(null) // 今天的健身打卡(带着几次加油);null = 还在加载
   const [open, setOpen] = useState(false) // 选择面板开了没
   const [mood, setMood] = useState(null)
   const [note, setNote] = useState('')
@@ -26,18 +30,26 @@ function StatusCard() {
 
   useEffect(() => {
     function load() {
+      const day = todayStr()
       supabase
         .from('daily_status')
         .select('user_id, mood, note')
-        .eq('day', todayStr())
+        .eq('day', day)
         .then(({ data }) => setRows(data ?? []))
+      supabase
+        .from('workouts')
+        .select('user_id, parts, workout_cheers(id)')
+        .eq('day', day)
+        .then(({ data }) => setWorkouts(data ?? []))
     }
     load()
 
-    // 实时同步:对方一选,这边马上变
+    // 实时同步:对方一选、一打卡、一加油,这边马上变
     const channel = supabase
       .channel('home_status')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'daily_status' }, load)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'workouts' }, load)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'workout_cheers' }, load)
       .subscribe()
 
     // 手机把 app 放在后台过了午夜,回来时要换成新的一天(昨天的状态不算今天)
@@ -98,9 +110,11 @@ function StatusCard() {
     setOpen(false)
   }
 
-  // 一个人的小块:头像 + 名字、表情、一句话
-  function renderPerson({ name, avatarUrl, status, isMe }) {
+  // 一个人的小块:头像 + 名字、表情、一句话;最下面一行是今天的健身
+  function renderPerson({ id, name, avatarUrl, status, isMe }) {
     const m = getMood(status?.mood)
+    const workout = workouts?.find((w) => w.user_id === id)
+    const cheers = workout?.workout_cheers.length ?? 0
     const content = (
       <>
         <span className="status-who">
@@ -123,27 +137,43 @@ function StatusCard() {
       </>
     )
 
-    // 自己的那一块可以点;对方的只看
-    return isMe ? (
-      <button className="status-person is-me" onClick={openSheet}>
-        {content}
-      </button>
-    ) : (
-      <div className="status-person">{content}</div>
+    // 上半部:自己的可以点来选心情,对方的只看。下半部:点了去健身页
+    return (
+      <div className={`status-person${isMe ? ' is-me' : ''}`}>
+        {isMe ? (
+          <button className="status-main" onClick={openSheet}>
+            {content}
+          </button>
+        ) : (
+          <div className="status-main">{content}</div>
+        )}
+        <Link to="/fitness" className="status-gym">
+          {workouts === null ? (
+            <span className="skeleton status-gym-skeleton" aria-hidden="true" />
+          ) : workout ? (
+            <>
+              <span className="status-gym-text">💪 {partsLabel(workout.parts)}</span>
+              {cheers > 0 && <span className="status-gym-cheers">👏 {cheers}</span>}
+            </>
+          ) : (
+            <span className="status-gym-text is-empty">💪 还没练</span>
+          )}
+        </Link>
+      </div>
     )
   }
 
   // 左右位置固定:LEFT_USER_ID 那个人永远在左边,两部手机上看到的顺序一样。
   // 没填(或对方还没出现)就保持"自己在左边"
   const people = [
-    { key: 'me', name: displayName, avatarUrl: profile.avatar_url, status: mine, isMe: true },
-    partner && { key: 'partner', name: partnerName, avatarUrl: partner.avatar_url, status: theirs, isMe: false },
+    { key: 'me', id: user.id, name: displayName, avatarUrl: profile.avatar_url, status: mine, isMe: true },
+    partner && { key: 'partner', id: partner.id, name: partnerName, avatarUrl: partner.avatar_url, status: theirs, isMe: false },
   ].filter(Boolean)
   if (partner && LEFT_USER_ID === partner.id) people.reverse()
 
   return (
     <section className="home-card">
-      <h2 className="home-card-title">💭 今天的状态</h2>
+      <h2 className="home-card-title">💭 今天</h2>
       <div className="status-row">
         {people.map((person) => (
           <Fragment key={person.key}>{renderPerson(person)}</Fragment>

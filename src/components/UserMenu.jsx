@@ -6,7 +6,7 @@ import { isSubscribed, pushSupported, subscribe, unsubscribe } from '../lib/push
 import Avatar from './Avatar'
 import './UserMenu.css'
 
-// 右上角的头像按钮。点一下,从底部弹出"我的资料":改头像、改名字、退出登录
+// 右上角的头像按钮。点一下,从底部弹出"我的资料":改头像、改名字、通知开关、退出登录(排成 iPhone 设置的样子)
 function UserMenu() {
   const { user, profile, displayName, saveName, saveAvatar } = useProfile()
   const [open, setOpen] = useState(false)
@@ -136,18 +136,23 @@ function UserMenu() {
                 </button>
               </div>
 
-              <div className="sheet-avatar-row">
-                <Avatar url={profile?.avatar_url} name={displayName} size={72} />
-                <div>
-                  <button
-                    className="sheet-secondary"
-                    onClick={() => fileInput.current.click()}
-                    disabled={busy}
-                  >
-                    {busy ? '处理中...' : '更换头像'}
-                  </button>
-                  <p className="sheet-hint">{user.email}</p>
-                </div>
+              {/* 大头像:点一下就能换 */}
+              <div className="profile-hero">
+                <button
+                  className="profile-avatar"
+                  onClick={() => fileInput.current.click()}
+                  disabled={busy}
+                  aria-label="更换头像"
+                >
+                  <Avatar url={profile?.avatar_url} name={displayName} size={88} />
+                  <span className="profile-avatar-badge" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+                      <path d="M2 5.5h2.5L6 3.5h4l1.5 2H14v7.5H2z" />
+                      <circle cx="8" cy="9" r="2.5" />
+                    </svg>
+                  </span>
+                </button>
+                <p className="profile-email">{busy ? '处理中...' : user.email}</p>
                 <input
                   ref={fileInput}
                   type="file"
@@ -158,7 +163,7 @@ function UserMenu() {
               </div>
 
               <form onSubmit={handleSaveName}>
-                <label className="sheet-label" htmlFor="profile-name">名字</label>
+                <label className="settings-label" htmlFor="profile-name">名字</label>
                 <div className="sheet-name-row">
                   <input
                     id="profile-name"
@@ -177,52 +182,51 @@ function UserMenu() {
                 {saved && <p className="sheet-ok">已保存 ✓</p>}
               </form>
 
-              {/* 通知:先打开总开关,再选要收哪几种 */}
-              <div className="notify">
-                {!pushSupported() ? (
-                  <p className="sheet-hint">把 app 加到主屏幕,再从主屏幕打开,就可以开通知了(iPhone 要 iOS 16.4 以上)</p>
-                ) : (
-                  <>
-                    <div className="notify-row">
-                      <span>通知</span>
-                      <button
-                        className={`switch${pushOn ? ' is-on' : ''}`}
-                        role="switch"
-                        aria-checked={Boolean(pushOn)}
-                        aria-label="通知"
-                        disabled={pushOn === null || pushBusy}
-                        onClick={togglePush}
-                      />
-                    </div>
-                    {pushOn && prefs && (
-                      <>
-                        {[
-                          { key: 'notify_miss', label: '🫶 想你' },
-                          { key: 'notify_notes', label: '💌 小纸条' },
-                          { key: 'notify_question', label: '💬 每日一问' },
-                          { key: 'notify_dates', label: '💌 约会' },
-                          { key: 'notify_fitness', label: '💪 健身' },
-                        ].map((p) => (
-                          <div key={p.key} className="notify-row">
-                            <span>{p.label}</span>
-                            <button
-                              className={`switch${prefs[p.key] ? ' is-on' : ''}`}
-                              role="switch"
-                              aria-checked={prefs[p.key]}
-                              aria-label={p.label}
-                              onClick={() => togglePref(p.key)}
-                            />
-                          </div>
-                        ))}
-                      </>
-                    )}
-                  </>
-                )}
-              </div>
+              {/* 通知:一组圆角列表,先打开总开关,再选要收哪几种 */}
+              <h3 className="settings-label">通知</h3>
+              {!pushSupported() ? (
+                <p className="settings-group settings-note">
+                  把 app 加到主屏幕,再从主屏幕打开,就可以开通知了(iPhone 要 iOS 16.4 以上)
+                </p>
+              ) : (
+                <div className="settings-group">
+                  <div className="settings-row">
+                    <span>🔔 通知</span>
+                    <button
+                      className={`switch${pushOn ? ' is-on' : ''}`}
+                      role="switch"
+                      aria-checked={Boolean(pushOn)}
+                      aria-label="通知"
+                      disabled={pushOn === null || pushBusy}
+                      onClick={togglePush}
+                    />
+                  </div>
+                  {pushOn &&
+                    prefs &&
+                    [
+                      { key: 'notify_miss', label: '🫶 想你' },
+                      { key: 'notify_notes', label: '💌 小纸条' },
+                      { key: 'notify_question', label: '💬 每日一问' },
+                      { key: 'notify_dates', label: '💌 约会' },
+                      { key: 'notify_fitness', label: '💪 健身' },
+                    ].map((p) => (
+                      <div key={p.key} className="settings-row">
+                        <span>{p.label}</span>
+                        <button
+                          className={`switch${prefs[p.key] ? ' is-on' : ''}`}
+                          role="switch"
+                          aria-checked={prefs[p.key]}
+                          aria-label={p.label}
+                          onClick={() => togglePref(p.key)}
+                        />
+                      </div>
+                    ))}
+                </div>
+              )}
 
               {error && <p className="sheet-error" role="alert">{error}</p>}
 
-              <button className="sheet-secondary is-block" onClick={() => supabase.auth.signOut()}>
+              <button className="settings-group settings-logout" onClick={() => supabase.auth.signOut()}>
                 退出登录
               </button>
             </div>
