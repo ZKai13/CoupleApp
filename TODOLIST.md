@@ -77,6 +77,7 @@
 - [x] ⚡ **打开 app 更快**:除了首页,其他页面用到才下载(首页显示好后趁空闲先下载);React、Supabase 拆成单独文件,发布新版本不用重新下载;Vercel 让 /assets/ 长期缓存;Service Worker 把程序文件存在手机上。注意:每一页要自己 import 用到的 CSS,不能再靠别页的样式
 - [x] ⏰ **每天早上 8 点的提醒**:纪念日前一天 / 当天、在一起的周年和里程碑、今天答应了的约会,两个人都收到;头像菜单可以关。用 pg_cron 每天叫 notify({ type: 'REMIND' })。设置见 supabase/reminders.sql 和 PUSH_SETUP.md 最后一节
 - [x] 🗺️ **恋爱地图**(意见单):真的地图(Leaflet + OpenStreetMap 免费底图,深色模式用滤镜反色),想去 = 粉边圆点、去过 = 红底 ♥;搜地点(OpenStreetMap)或在地图上点一下放位置;每个地方有照片、备注、一条一条的攻略(景点 / 美食 / 住宿 / 交通 + 参考价格),自动算"加起来大概 RM xxx";心愿清单的"想去"搬过来了。需要运行 supabase/places.sql
+- [x] 🗺️ **恋爱地图可以用 Google Maps**:地图和搜地点都换成 Google(马来西亚小店搜得到、深色模式跟着手机);没设置 key 时自动用 OpenStreetMap。设置步骤见 GOOGLE_MAPS_SETUP.md
 - [x] 🦴 **骨架屏**:所有页面加载时先放和内容一样大小的灰块,不再先闪"还没有东西";共用组件 components/SkeletonRows.jsx
 
 ## 明天先做(小而有用)

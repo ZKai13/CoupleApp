@@ -1,3 +1,5 @@
+import { hasGoogleMaps, searchGooglePlaces } from './googleMaps'
+
 // 恋爱地图的攻略分类。value 对应数据库 places.tips 里的 kind
 export const TIP_KINDS = [
   { value: 'sight', icon: '🏞️', label: '景点' },
@@ -23,11 +25,12 @@ export function placeMapsUrl(place) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address || place.name)}`
 }
 
-// 搜地点:用 OpenStreetMap 免费的搜索(Nominatim)。
+// 搜地点:有 Google Maps key 就用 Google 搜(马来西亚的小店也找得到),没有就用 OpenStreetMap 免费的搜索(Nominatim)。
 // 如果贴的是 "3.15, 101.71" 这样的坐标,或者网址里带着 @3.15,101.71,就直接用,不用搜
 export async function searchPlaces(query) {
   const coords = query.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/)
   if (coords) return [{ name: query.trim(), address: '', lat: Number(coords[1]), lng: Number(coords[2]) }]
+  if (hasGoogleMaps) return searchGooglePlaces(query)
 
   const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=zh-CN,en&q=${encodeURIComponent(query)}`
   const res = await fetch(url)
