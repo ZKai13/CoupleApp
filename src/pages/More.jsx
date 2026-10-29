@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { today } from '../lib/dates'
+import { useProfile } from '../lib/ProfileContext'
+import { today, todayStr } from '../lib/dates'
 import { inviteCountdown } from '../lib/dateInvites'
 import TopNav from '../components/TopNav'
 import './More.css'
@@ -12,10 +13,12 @@ const COMING_SOON = [
 ]
 
 function More() {
+  const { user } = useProfile()
   const [todoCount, setTodoCount] = useState(null)
   const [feedbackCount, setFeedbackCount] = useState(null)
   const [wishCount, setWishCount] = useState(null)
   const [nextDate, setNextDate] = useState(undefined) // 下一个约会的时间;undefined = 还在查,null = 没有
+  const [gymDays, setGymDays] = useState(null) // 我这个月练了几天
 
   // 只数一下"还没买"有几样,不用把整张清单拿下来
   useEffect(() => {
@@ -53,6 +56,17 @@ function More() {
       .then(({ data }) => setNextDate(data?.[0]?.starts_at ?? null))
   }, [])
 
+  // 我这个月打卡了几天
+  useEffect(() => {
+    supabase
+      .from('workouts')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .gte('day', `${todayStr().slice(0, 7)}-01`)
+      .then(({ count }) => setGymDays(count))
+  }, [user.id])
+
+  const gymHint = gymDays === null ? null : gymDays === 0 ? '这个月还没练' : `这个月练了 ${gymDays} 天`
   const dateHint = nextDate === undefined ? null : nextDate ? `下次:${inviteCountdown(nextDate)}` : '还没有约会'
   const wishHint =
     wishCount === null ? null : wishCount === 0 ? '没有待实现的' : `${wishCount} 个待实现`
@@ -85,6 +99,12 @@ function More() {
           <span className="more-card-icon">💌</span>
           <span className="more-card-title">约会</span>
           <span className="more-card-hint">{dateHint ?? hintSkeleton}</span>
+        </Link>
+
+        <Link to="/fitness" className="more-card">
+          <span className="more-card-icon">💪</span>
+          <span className="more-card-title">健身</span>
+          <span className="more-card-hint">{gymHint ?? hintSkeleton}</span>
         </Link>
 
         <Link to="/anniversary" className="more-card">

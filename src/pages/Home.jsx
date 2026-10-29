@@ -13,6 +13,7 @@ import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import StatusCard from '../components/StatusCard'
 import DateInvitePopup from '../components/DateInvitePopup'
+import FitnessCard from '../components/FitnessCard'
 import './Home.css'
 
 // 分(整数)变成 "12.50" 这样给人看的元
@@ -307,6 +308,9 @@ function Home() {
           </p>
         </Link>
       )}
+
+      {/* 今天的健身:两个人今天练了什么 */}
+      <FitnessCard />
 
       {/* 那年今天:往年今天有回忆才出现,点一下直接打开那条 */}
       {onThisDay.length > 0 && (

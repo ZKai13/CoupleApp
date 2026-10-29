@@ -1,0 +1,144 @@
+.fit-error {
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--error);
+}
+
+/* 点中那天的详情里,每个人一块:练了什么、收到的加油、加油输入框 */
+.fit-person {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fit-person + .fit-person {
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline-soft);
+}
+
+/* 没练 / 休息:淡一点 */
+.mood-detail-mood.fit-muted {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* 自己那一行最右边的"打卡 / 改一下" */
+.fit-edit {
+  flex: none;
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+/* 收到的加油:一行一个,小头像 + 那句话(或 👏) */
+.fit-cheers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 44px; /* 和上面的文字对齐(头像 32 + 间距 12) */
+  list-style: none;
+}
+
+.fit-cheer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* 给对方加油:👏 按钮、输入框、送出 */
+.fit-cheer-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 44px;
+}
+
+.fit-clap {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+  background: var(--surface-raised);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.fit-clap:disabled {
+  opacity: 0.5;
+}
+
+/* 输入框和送出按钮都压到 44px 高,和 👏 一样 */
+.fit-cheer-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  background: var(--surface-raised);
+}
+
+.fit-cheer-send {
+  height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+
+/* ---- 打卡面板 ---- */
+.fit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fit-form > .sheet-input,
+.fit-form > .sheet-primary {
+  width: 100%;
+}
+
+/* 部位:一排 4 个,可以选好几个 */
+.fit-parts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.fit-part {
+  height: 52px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.fit-part.is-on {
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+/* 面板最下面的删除:红字、不抢眼 */
+.fit-delete {
+  min-height: 48px;
+  font-size: 14px;
+  color: var(--error);
+  background: none;
+  border: none;
+  cursor: pointer;
+}

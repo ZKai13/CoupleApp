@@ -1,5 +1,5 @@
 // 寄通知的 Edge Function(放在 Supabase 云端的小程序)。
-// 数据库的 Webhook 在 miss_you / notes / daily_answers 多了一行、或 date_invites 新增/修改时叫它,
+// 数据库的 Webhook 在 miss_you / notes / daily_answers / workouts / workout_cheers 多了一行、或 date_invites 新增/修改时叫它,
 // 它负责把通知寄到"对方"的手机。
 // 部署方法见 supabase/PUSH_SETUP.md
 
@@ -20,6 +20,16 @@ function startOfTodayMYT() {
   const now = new Date(Date.now() + 8 * 3600 * 1000)
   now.setUTCHours(0, 0, 0, 0)
   return new Date(now.getTime() - 8 * 3600 * 1000).toISOString()
+}
+
+// 马来西亚今天的日期 "2026-10-29":补打卡以前的日子不寄通知
+function todayMYT() {
+  return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)
+}
+
+// 健身部位,要和 src/lib/workouts.js 一致
+const PARTS: Record<string, string> = {
+  chest: '胸', back: '背', legs: '腿', shoulders: '肩', arms: '手臂', core: '核心', cardio: '有氧', other: '其他',
 }
 
 // 约会时间写成"11月2日 周六 14:00"(马来西亚时间)
@@ -53,7 +63,7 @@ Deno.serve(async (req) => {
 
   const { data: people } = await supabase
     .from('profiles')
-    .select('id, name, notify_miss, notify_notes, notify_question, notify_dates')
+    .select('id, name, notify_miss, notify_notes, notify_question, notify_dates, notify_fitness')
 
   // 谁做的这件事:几张表的栏位名字不一样。约会的回应是对方做的(不是发起的人)
   const sender =
@@ -116,6 +126,20 @@ Deno.serve(async (req) => {
     } else {
       message = { title: `${name} 想改一下约会`, body: String(record.reply || when), url: '/dates', tag: `date-${record.id}` }
     }
+  }
+
+  if (table === 'workouts' && to.notify_fitness && record.day === todayMYT()) {
+    const parts = (record.parts as string[]).map((p) => PARTS[p] ?? p).join(' · ')
+    message = {
+      title: `💪 ${name} 练完了`,
+      body: record.note ? `${parts} · ${record.note}` : `今天练了 ${parts},去给 ta 加油`,
+      url: '/fitness',
+      tag: `workout-${record.id}`,
+    }
+  }
+
+  if (table === 'workout_cheers' && to.notify_fitness) {
+    message = { title: `👏 ${name} 给你加油`, body: String(record.message || '为你今天的训练鼓掌'), url: '/fitness' }
   }
 
   if (!message) return ok()

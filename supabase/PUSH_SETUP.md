@@ -73,3 +73,25 @@ Supabase → **Database** → **Webhooks**(有的版本在 **Integrations → Da
 
 测试:你在"更多 → 约会"按 + 发一个邀请,对方手机应该收到"💌 xx 约你出去",点进 app 首页会跳出邀请。
 对方按"答应 ♥",你会收到"xx 答应了 ♥"。
+
+---
+
+## 加健身打卡(💪 健身)时要再做的
+
+1. **跑 SQL**:SQL Editor 里运行 `supabase/workouts.sql`
+2. **更新 Edge Function**:Edge Functions → `notify` → Code,把 `supabase/functions/notify/index.ts` 的**最新内容**整个贴进去盖掉旧的 → **Deploy**
+3. **再建两个 Webhook**,照第 4 步的表格填(暗号还是同一串),只有这几格不一样:
+
+| Name | Table | Events |
+|---|---|---|
+| `notify_workouts` | `workouts` | 只勾 **Insert** |
+| `notify_workout_cheers` | `workout_cheers` | 只勾 **Insert** |
+
+测试:你在"更多 → 健身"按 + 打卡,对方收到"💪 xx 练完了";对方点 👏,你收到"👏 xx 给你加油"。
+补打卡以前的日子、改今天的打卡,都不会寄通知。
+
+收不到的话,在 SQL Editor 跑这句看最近几次 webhook 的结果(200 = 成功,401 = 暗号对不上):
+
+```sql
+select created, status_code, content from net._http_response order by created desc limit 10;
+```
