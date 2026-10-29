@@ -7,6 +7,20 @@ import { registerServiceWorker } from './lib/push'
 // 装好在后台收通知的小程序(Service Worker)
 registerServiceWorker()
 
+// app 开着的时候刚好发布了新版本:旧版本要的页面文件已经不在了,下载会失败。
+// 这时重新载入一次,换成新版本(10 秒内只重来一次,免得一直重新载入)
+window.addEventListener('vite:preloadError', (event) => {
+  try {
+    const last = Number(sessionStorage.getItem('reloadedAt') || 0)
+    if (Date.now() - last < 10000) return
+    sessionStorage.setItem('reloadedAt', String(Date.now()))
+  } catch {
+    // 存不了就直接重新载入
+  }
+  event.preventDefault()
+  window.location.reload()
+})
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />
