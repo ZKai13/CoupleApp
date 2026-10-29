@@ -221,6 +221,22 @@ function Home() {
       {/* 对方发来、还没回应的约会邀请:一进首页就跳出来 */}
       <DateInvitePopup />
 
+      {/* 还没开通知:提示一下,按"开启"就开;按 ✕ 以后就不再出现(头像菜单里随时可以再开) */}
+      {pushPrompt && (
+        <section className="home-push">
+          <span className="home-push-text">🔔 开启通知,{partnerName ?? '对方'} 想你的时候马上知道</span>
+          <button className="home-push-on" onClick={enablePush}>
+            开启
+          </button>
+          <button className="home-push-close" onClick={closePushPrompt} aria-label="不用了">
+            <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M2 2l10 10M12 2L2 12" />
+            </svg>
+          </button>
+          {pushError && <p className="home-push-error" role="alert">{pushError}</p>}
+        </section>
+      )}
+
       {/* 情侣卡:头像、名字、在一起多少天;最下面是接下来的日子(7 天内的会变红) */}
       <section className="home-card home-hero">
         <div className="home-couple">
@@ -293,22 +309,6 @@ function Home() {
           </div>
         )}
       </section>
-
-      {/* 还没开通知:提示一下,按"开启"就开;按 ✕ 以后就不再出现(头像菜单里随时可以再开) */}
-      {pushPrompt && (
-        <section className="home-push">
-          <span className="home-push-text">🔔 开启通知,{partnerName ?? '对方'} 想你的时候马上知道</span>
-          <button className="home-push-on" onClick={enablePush}>
-            开启
-          </button>
-          <button className="home-push-close" onClick={closePushPrompt} aria-label="不用了">
-            <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M2 2l10 10M12 2L2 12" />
-            </svg>
-          </button>
-          {pushError && <p className="home-push-error" role="alert">{pushError}</p>}
-        </section>
-      )}
 
       {/* 今天的状态:我和对方各选了什么 */}
       <StatusCard />
