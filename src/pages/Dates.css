@@ -1,0 +1,150 @@
+/* 约会列表:一张一张圆角卡片 */
+.dates-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 以前的约会淡一点,沉在下面 */
+.dates-list.is-past {
+  margin-top: 8px;
+  opacity: 0.6;
+}
+
+/* 整张卡片是一个按钮:点开修改(自己发的)或回应(对方发的) */
+.dates-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 16px;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  background: var(--surface-soft);
+  border: none;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+
+/* 卡片里的行程换成浮起来的那层,和卡片的淡灰底分开 */
+.dates-card .invite-plan {
+  background: var(--surface-raised);
+}
+
+/* 卡片最上面:左边是谁发的(头像),右边是状态 */
+.dates-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dates-status {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* 要你注意的状态(等你回应、对方想改一下、答应了)用红字 */
+.dates-status.is-on {
+  color: var(--primary);
+}
+
+/* 对方"想改一下"写的那句话 */
+.dates-reply {
+  padding: 10px 14px;
+  font-size: 15px;
+  background: var(--primary-soft);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+/* 骨架屏:两张卡片的样子 */
+.dates-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.dates-skeleton .skeleton-row {
+  padding: 16px;
+  background: var(--surface-soft);
+  border: none;
+  border-radius: var(--radius-lg);
+}
+
+/* ---- 发起 / 修改面板 ---- */
+.dates-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dates-form > .sheet-input,
+.dates-form > .sheet-primary {
+  width: 100%;
+}
+
+.dates-label {
+  margin: 8px 0 -4px;
+}
+
+/* 日期和时间并排:日期占大部分,时间固定宽 */
+.dates-when,
+.dates-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dates-time {
+  flex: none;
+  width: 112px;
+  padding: 14px 12px;
+}
+
+.dates-step-remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--muted);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.dates-add-step {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--primary);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.dates-note {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* 面板最下面的"取消这个约会":红字、不抢眼 */
+.dates-delete {
+  min-height: 48px;
+  font-size: 14px;
+  color: var(--error);
+  background: none;
+  border: none;
+  cursor: pointer;
+}

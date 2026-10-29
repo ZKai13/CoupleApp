@@ -5,6 +5,7 @@ import { useProfile } from '../lib/ProfileContext'
 import { resizeToFit } from '../lib/image'
 import { parseDate } from '../lib/dates'
 import { useSignedUrls } from '../lib/storage'
+import { mapsUrl } from '../lib/maps'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 // 空状态、页面的留白沿用购物清单的样式
@@ -36,14 +37,6 @@ function releaseLabel(dateStr) {
   const d = parseDate(dateStr)
   const year = d.getFullYear() === new Date().getFullYear() ? '' : `${d.getFullYear()} 年 `
   return `${year}${d.getMonth() + 1} 月 ${d.getDate()} 日 上映`
-}
-
-// 去地图搜"位置"那一栏填的店名或地址。
-// 如果填的是网址(比如 Google 地图分享出来的链接),就直接打开它
-function mapsUrl(location) {
-  const loc = location.trim()
-  if (/^https?:\/\//i.test(loc)) return loc
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc)}`
 }
 
 // 每个心愿的照片存在 wishlist 存储桶里,固定叫 "心愿id/photo.jpg":换照片就是覆盖,不会留下旧文件

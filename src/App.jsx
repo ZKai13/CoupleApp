@@ -15,6 +15,7 @@ import Wishlist from './pages/Wishlist'
 import Memories from './pages/Memories'
 import Question from './pages/Question'
 import Moods from './pages/Moods'
+import Dates from './pages/Dates'
 import TabBar from './components/TabBar'
 import { ensureSubscribed } from './lib/push'
 
@@ -64,6 +65,7 @@ function App() {
           <Route path="/memories" element={<Memories />} />
           <Route path="/question" element={<Question />} />
           <Route path="/moods" element={<Moods />} />
+          <Route path="/dates" element={<Dates />} />
           <Route path="/more" element={<More />} />
           {/* 乱输的网址,一律回到首页 */}
           <Route path="*" element={<Navigate to="/" replace />} />

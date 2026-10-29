@@ -1,5 +1,6 @@
 // 寄通知的 Edge Function(放在 Supabase 云端的小程序)。
-// 数据库的 Webhook 在 miss_you / notes / daily_answers 多了一行时叫它,它负责把通知寄到"对方"的手机。
+// 数据库的 Webhook 在 miss_you / notes / daily_answers 多了一行、或 date_invites 新增/修改时叫它,
+// 它负责把通知寄到"对方"的手机。
 // 部署方法见 supabase/PUSH_SETUP.md
 
 import webpush from 'npm:web-push@3.6.7'
@@ -21,6 +22,22 @@ function startOfTodayMYT() {
   return new Date(now.getTime() - 8 * 3600 * 1000).toISOString()
 }
 
+// 约会时间写成"11月2日 周六 14:00"(马来西亚时间)
+function dateLabel(iso: string) {
+  const d = new Date(new Date(iso).getTime() + 8 * 3600 * 1000)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getUTCMonth() + 1}月${d.getUTCDate()}日 周${'日一二三四五六'[d.getUTCDay()]} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`
+}
+
+// 约会邀请这一行,是谁动的、要寄什么:
+// 新增 = 发起的人邀请;状态变成 accepted / change = 对方回应;其他改动(还是 pending)= 发起的人改了内容
+function dateInviteEvent(type: string, record: Record<string, unknown>, old: Record<string, unknown> | null) {
+  if (type === 'INSERT') return 'invite'
+  if (record.status !== old?.status && (record.status === 'accepted' || record.status === 'change')) return 'reply'
+  const changed = ['starts_at', 'place', 'title', 'plan'].some((k) => JSON.stringify(record[k]) !== JSON.stringify(old?.[k]))
+  return record.status === 'pending' && changed ? 'edit' : null
+}
+
 const ok = () => new Response('ok')
 
 Deno.serve(async (req) => {
@@ -29,12 +46,20 @@ Deno.serve(async (req) => {
     return new Response('forbidden', { status: 401 })
   }
 
-  const { type, table, record } = await req.json()
-  if (type !== 'INSERT') return ok() // 只管"新增";改答案之类的不寄
+  const { type, table, record, old_record } = await req.json()
+  // 只管"新增";改答案之类的不寄。约会邀请例外:对方回应、发起的人改内容,都是"修改"
+  const dateEvent = table === 'date_invites' ? dateInviteEvent(type, record, old_record) : null
+  if (type !== 'INSERT' && !dateEvent) return ok()
 
-  // 谁做的这件事:三张表的栏位名字不一样
-  const sender = record.from_user ?? record.added_by ?? record.user_id
-  const { data: people } = await supabase.from('profiles').select('id, name, notify_miss, notify_notes, notify_question')
+  const { data: people } = await supabase
+    .from('profiles')
+    .select('id, name, notify_miss, notify_notes, notify_question, notify_dates')
+
+  // 谁做的这件事:几张表的栏位名字不一样。约会的回应是对方做的(不是发起的人)
+  const sender =
+    dateEvent === 'reply'
+      ? people?.find((p) => p.id !== record.created_by)?.id
+      : record.from_user ?? record.added_by ?? record.user_id ?? record.created_by
   const from = people?.find((p) => p.id === sender)
   const to = people?.find((p) => p.id !== sender) // 这个 app 只有两个人:不是寄件人的那个就是对方
   if (!to) return ok()
@@ -76,6 +101,21 @@ Deno.serve(async (req) => {
     message = answered
       ? { title: `${name} 也答好了 💬`, body: '去看看你们的答案', url: '/question', tag: 'question' }
       : { title: `${name} 答好了今天的问题 💬`, body: '你答完就能看到 ta 的答案', url: '/question', tag: 'question' }
+  }
+
+  if (dateEvent && to.notify_dates) {
+    const when = dateLabel(String(record.starts_at))
+    const where = record.place ? ` · ${record.place}` : ''
+    // 收到邀请的人点通知回首页(首页会跳出邀请);发起的人点通知去约会页看回应
+    if (dateEvent === 'invite') {
+      message = { title: `💌 ${name} 约你出去`, body: `${when}${where}`, url: '/', tag: `date-${record.id}` }
+    } else if (dateEvent === 'edit') {
+      message = { title: `💌 ${name} 改了约会`, body: `${when}${where}`, url: '/', tag: `date-${record.id}` }
+    } else if (record.status === 'accepted') {
+      message = { title: `${name} 答应了 ♥`, body: `${when}${where}`, url: '/dates', tag: `date-${record.id}` }
+    } else {
+      message = { title: `${name} 想改一下约会`, body: String(record.reply || when), url: '/dates', tag: `date-${record.id}` }
+    }
   }
 
   if (!message) return ok()

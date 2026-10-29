@@ -12,6 +12,7 @@ import { dismissPushPrompt, shouldPromptPush, subscribe } from '../lib/push'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import StatusCard from '../components/StatusCard'
+import DateInvitePopup from '../components/DateInvitePopup'
 import './Home.css'
 
 // 分(整数)变成 "12.50" 这样给人看的元
@@ -188,6 +189,9 @@ function Home() {
   return (
     <div className="home-page">
       <TopNav title="首页" showProfile />
+
+      {/* 对方发来、还没回应的约会邀请:一进首页就跳出来 */}
+      <DateInvitePopup />
 
       {/* 情侣卡:头像、名字、在一起多少天;最下面是接下来的日子(7 天内的会变红) */}
       <section className="home-card home-hero">

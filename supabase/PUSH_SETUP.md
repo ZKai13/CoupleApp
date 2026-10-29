@@ -54,3 +54,22 @@ Supabase → **Database** → **Webhooks**(有的版本在 **Integrations → Da
 让对方点一下首页的"🫶 想你",你的手机应该会收到"xx 想你了 🫶"。
 
 收不到的话:Supabase → Edge Functions → `notify` → **Logs**,把里面的红字截图给 Claude。
+
+---
+
+## 加约会邀请(💌 约会)时要再做的
+
+上面 1~6 做过了的话,只要做这三步:
+
+1. **跑 SQL**:SQL Editor 里运行 `supabase/date_invites.sql`
+2. **更新 Edge Function**:Edge Functions → `notify` → Code,把 `supabase/functions/notify/index.ts` 的**最新内容**整个贴进去盖掉旧的 → **Deploy**
+3. **再建一个 Webhook**,照第 4 步的表格填,只有这几格不一样:
+
+| 栏位 | 填什么 |
+|---|---|
+| Name | `notify_dates` |
+| Table | `date_invites` |
+| Events | 勾 **Insert** 和 **Update**(对方回应、你改内容都是 Update) |
+
+测试:你在"更多 → 约会"按 + 发一个邀请,对方手机应该收到"💌 xx 约你出去",点进 app 首页会跳出邀请。
+对方按"答应 ♥",你会收到"xx 答应了 ♥"。

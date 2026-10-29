@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { today } from '../lib/dates'
+import { inviteCountdown } from '../lib/dateInvites'
 import TopNav from '../components/TopNav'
 import './More.css'
 
@@ -13,6 +15,7 @@ function More() {
   const [todoCount, setTodoCount] = useState(null)
   const [feedbackCount, setFeedbackCount] = useState(null)
   const [wishCount, setWishCount] = useState(null)
+  const [nextDate, setNextDate] = useState(undefined) // 下一个约会的时间;undefined = 还在查,null = 没有
 
   // 只数一下"还没买"有几样,不用把整张清单拿下来
   useEffect(() => {
@@ -39,6 +42,18 @@ function More() {
       .then(({ count }) => setWishCount(count))
   }, [])
 
+  // 只拿最近的一个还没过的约会(今天的也算)
+  useEffect(() => {
+    supabase
+      .from('date_invites')
+      .select('starts_at')
+      .gte('starts_at', today().toISOString())
+      .order('starts_at')
+      .limit(1)
+      .then(({ data }) => setNextDate(data?.[0]?.starts_at ?? null))
+  }, [])
+
+  const dateHint = nextDate === undefined ? null : nextDate ? `下次:${inviteCountdown(nextDate)}` : '还没有约会'
   const wishHint =
     wishCount === null ? null : wishCount === 0 ? '没有待实现的' : `${wishCount} 个待实现`
   const shoppingHint =
@@ -64,6 +79,12 @@ function More() {
           <span className="more-card-icon">🌟</span>
           <span className="more-card-title">心愿清单</span>
           <span className="more-card-hint">{wishHint ?? hintSkeleton}</span>
+        </Link>
+
+        <Link to="/dates" className="more-card">
+          <span className="more-card-icon">💌</span>
+          <span className="more-card-title">约会</span>
+          <span className="more-card-hint">{dateHint ?? hintSkeleton}</span>
         </Link>
 
         <Link to="/anniversary" className="more-card">
