@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { CATEGORIES } from '../lib/categories'
 import { PAYMENTS } from '../lib/payments'
 import TopNav from '../components/TopNav'
+import SkeletonRows from '../components/SkeletonRows'
 import './Analysis.css'
 
 // 这一页用到的小工具(和记账页的写法一样,只是这里用不到别的功能,就不和它共用了)
@@ -37,6 +38,7 @@ const GAP = 2 // 相邻两块之间留 2 的空隙(用页面底色隔开,不画�
 
 function Analysis() {
   const [rows, setRows] = useState([])
+  const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
   const [tab, setTab] = useState('shared') // 'shared' = 我们的,'mine' = 我的(私人)
   const [month, setMonth] = useState(thisMonth())
   const [picked, setPicked] = useState(null) // 点中了环形图里的哪一块:分类的 value,或灰色那块 'rest'(null = 没点)
@@ -48,7 +50,10 @@ function Analysis() {
       supabase
         .from('expenses')
         .select('amount_cents, category, payment_method, spent_on, is_private')
-        .then(({ data }) => data && setRows(data))
+        .then(({ data }) => {
+          if (data) setRows(data)
+          setLoaded(true)
+        })
     }
     load()
 
@@ -157,7 +162,11 @@ function Analysis() {
 
       {/* 这一页的主角:这个月一共花了多少,和上个月比 */}
       <section className="analysis-hero">
-        <p className="analysis-total">RM{yuan(total)}</p>
+        {loaded ? (
+          <p className="analysis-total">RM{yuan(total)}</p>
+        ) : (
+          <p className="analysis-total skeleton analysis-total-skeleton" aria-hidden="true">&nbsp;</p>
+        )}
         {prevTotal > 0 && total > 0 && diff !== 0 && (
           <p className="analysis-compare">
             比上个月{diff > 0 ? '多' : '少'} RM{yuan(Math.abs(diff))}
@@ -165,7 +174,18 @@ function Analysis() {
         )}
       </section>
 
-      {total === 0 ? (
+      {/* 还在加载:一个灰色的环 + 几行灰条,不然会先闪一下"这个月还没有账单" */}
+      {!loaded ? (
+        <section className="analysis-section" aria-hidden="true">
+          <h2 className="analysis-heading">花在哪了</h2>
+          <div className="analysis-donut">
+            <svg viewBox="0 0 200 200">
+              <circle className="analysis-ring-skeleton" cx="100" cy="100" r={RADIUS} fill="none" strokeWidth={STROKE} />
+            </svg>
+          </div>
+          <SkeletonRows count={3} height={48} lead={10} className="analysis-legend analysis-legend-skeleton" />
+        </section>
+      ) : total === 0 ? (
         <p className="analysis-empty">这个月还没有账单</p>
       ) : (
         <>

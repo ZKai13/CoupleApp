@@ -8,6 +8,7 @@ import { CATEGORIES, countCategoryUse, getCategory, topCategories } from '../lib
 import { PAYMENTS, getPayment, loadLastPayment, saveLastPayment } from '../lib/payments'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
+import SkeletonRows from '../components/SkeletonRows'
 import './Expenses.css'
 
 // 三种分法,站在"我付钱"的角度。value 对应数据库 split 字段
@@ -49,6 +50,7 @@ function Expenses() {
   const { user, partner, getProfile, partnerName } = useProfile()
   const [allItems, setAllItems] = useState([])
   const [settlements, setSettlements] = useState([]) // 还款记录
+  const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
   const [settleOpen, setSettleOpen] = useState(false) // 结清弹窗开了没
   const [settleAmount, setSettleAmount] = useState('') // 这次还多少(元)
   const [title, setTitle] = useState('')
@@ -81,6 +83,7 @@ function Expenses() {
       .select('*')
       .order('created_at', { ascending: false })
     if (paid) setSettlements(paid)
+    setLoaded(true)
   }
 
   useEffect(() => {
@@ -309,10 +312,16 @@ function Expenses() {
       <section className="expenses-summary">
         <div>
           <p className="expenses-summary-label">{isCurrentMonth ? '本月' : '这个月'}一共花了</p>
-          <p className="expenses-summary-total">RM{yuan(monthTotal)}</p>
+          {/* 还在加载:总额先用灰块占位(里面一个空格,高度和真数字一样),不然会先闪一下 RM0.00 */}
+          {loaded ? (
+            <p className="expenses-summary-total">RM{yuan(monthTotal)}</p>
+          ) : (
+            <p className="expenses-summary-total skeleton expenses-total-skeleton" aria-hidden="true">&nbsp;</p>
+          )}
         </div>
+        {!isMine && !loaded && <span className="skeleton expenses-balance-skeleton" aria-hidden="true" />}
         {/* 私人账不和对方算账,所以只有"我们的"才显示谁欠谁 */}
-        {!isMine && (
+        {!isMine && loaded && (
           <div className="expenses-summary-row">
             <p className="expenses-summary-balance">{balanceText}</p>
             {balance !== 0 && (
@@ -324,7 +333,19 @@ function Expenses() {
         )}
       </section>
 
-      {rows.length === 0 ? (
+      {/* 还在加载:两天的样子,每天一个小标题 + 一张卡片里几行账 */}
+      {!loaded ? (
+        <div className="expenses-days" aria-hidden="true">
+          {[3, 2].map((count) => (
+            <section key={count} className="expenses-day">
+              <div className="expenses-day-header">
+                <span className="skeleton expenses-day-skeleton" />
+              </div>
+              <SkeletonRows count={count} height={64} lead={40} lines={2} className="expenses-day-card" />
+            </section>
+          ))}
+        </div>
+      ) : rows.length === 0 ? (
         <p className="expenses-empty">
           <span className="expenses-empty-icon">💰</span>
           这个月还没有账单

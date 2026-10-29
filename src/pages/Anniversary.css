@@ -150,3 +150,10 @@
   border: none;
   cursor: pointer;
 }
+
+/* 还在加载:"在一起第 __ 天"的数字先用灰块占位 */
+.anniv-days-skeleton {
+  display: inline-block;
+  width: 2.2em;
+  border-radius: var(--radius-md);
+}

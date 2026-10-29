@@ -4,11 +4,13 @@ import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
+import SkeletonRows from '../components/SkeletonRows'
 import './Shopping.css'
 
 function Shopping() {
   const { getProfile } = useProfile()
   const [items, setItems] = useState([])
+  const [loaded, setLoaded] = useState(false) // 第一次拿清单回来了没(还没回来就显示骨架屏)
   const [newName, setNewName] = useState('')
   const [adding, setAdding] = useState(false) // 添加面板开了没
   const [lastAdded, setLastAdded] = useState('') // 刚加的那一样,用来告诉你"加上了"
@@ -23,6 +25,7 @@ function Shopping() {
 
     if (error) setError(error.message)
     else setItems(data)
+    setLoaded(true)
   }
 
   useEffect(() => {
@@ -113,7 +116,10 @@ function Shopping() {
 
       {error && <p className="shopping-error" role="alert">出错了:{error}</p>}
 
-      {items.length === 0 && (
+      {/* 还在加载:先放几行灰条。不然会先闪一下"加一样吧",再跳出真的清单 */}
+      {!loaded && <SkeletonRows count={5} height={56} className="shopping-list" />}
+
+      {loaded && items.length === 0 && (
         <div className="shopping-empty">
           <span className="shopping-empty-heart">♥</span>
           点右下角的 + 加一样吧

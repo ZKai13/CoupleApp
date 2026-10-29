@@ -5,11 +5,13 @@ import { useProfile } from '../lib/ProfileContext'
 import { dayLabel } from '../lib/dates'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
+import SkeletonRows from '../components/SkeletonRows'
 import './Feedback.css'
 
 function Feedback() {
   const { user, getProfile } = useProfile()
   const [items, setItems] = useState([])
+  const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
   const [text, setText] = useState('')
   const [adding, setAdding] = useState(false) // 写意见的面板开了没
   const [error, setError] = useState('')
@@ -22,6 +24,7 @@ function Feedback() {
 
     if (error) setError(error.message)
     else setItems(data)
+    setLoaded(true)
   }
 
   useEffect(() => {
@@ -115,7 +118,9 @@ function Feedback() {
 
       {error && <p className="fb-error" role="alert">出错了:{error}</p>}
 
-      {items.length === 0 && (
+      {!loaded && <SkeletonRows count={3} height={80} lines={2} className="fb-skeleton" />}
+
+      {loaded && items.length === 0 && (
         <p className="fb-empty">
           <span className="fb-empty-icon">📮</span>
           点右下角的 + 写下第一条吧

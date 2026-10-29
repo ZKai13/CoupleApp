@@ -287,3 +287,9 @@
   max-height: 100%;
   object-fit: contain;
 }
+
+/* 骨架屏的卡片:和有照片的回忆卡一样高(上下各 16 + 缩略图 96 + 边框 2) */
+.mem-skeleton {
+  height: 130px;
+  border-radius: var(--radius-lg);
+}

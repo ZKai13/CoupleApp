@@ -70,3 +70,10 @@ a.more-card:active {
   background: var(--surface-soft);
   color: var(--muted);
 }
+
+/* 骨架屏:小字那一行(20px 高)里放一条灰条 */
+.more-hint-skeleton {
+  width: 72px;
+  height: 12px;
+  margin-top: 4px;
+}

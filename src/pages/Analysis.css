@@ -292,3 +292,25 @@
     transition: none;
   }
 }
+
+/* 骨架屏:总额的灰块、灰色的环、图例的几行 */
+.analysis-total-skeleton {
+  width: 200px;
+  border-radius: var(--radius-md);
+}
+
+/* 环是 SVG 画的,灰色要用 stroke(线的颜色)来上,不能用 background */
+.analysis-ring-skeleton {
+  stroke: var(--skeleton);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .analysis-ring-skeleton { animation: none; }
+}
+
+/* 图例的每行左右各留 12px,和真的图例对齐;骨架这里不画分隔线 */
+.analysis-legend-skeleton .skeleton-row {
+  padding: 0 12px;
+  border-bottom: none;
+}

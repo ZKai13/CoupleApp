@@ -388,3 +388,16 @@
   align-items: center;
   gap: 16px;
 }
+
+/* 骨架屏卡片:照片那块和真照片一样 16:10,不要圆角(卡片自己会把上面两个角裁圆) */
+.wish-photo-skeleton {
+  aspect-ratio: 16 / 10;
+  border-radius: 0;
+}
+
+.wish-skeleton-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 18px;
+}

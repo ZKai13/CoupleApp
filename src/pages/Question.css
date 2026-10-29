@@ -261,3 +261,27 @@
   border-radius: var(--radius-full);
   cursor: pointer;
 }
+
+/* 骨架屏:题目的两行灰条(题目 22px 字、1.35 行高 ≈ 30px 一行) */
+.q-text-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 5px 0;
+}
+
+.q-line-skeleton {
+  height: 20px;
+}
+
+.q-answer-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+/* 回答那块是靠左排的,灰条要撑满整行,宽度百分比才有用 */
+.q-answer-skeleton {
+  align-self: stretch;
+}

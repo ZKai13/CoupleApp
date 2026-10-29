@@ -485,3 +485,26 @@
   cursor: pointer;
 }
 
+
+/* 骨架屏:总额、谁欠谁、每天的小标题先用灰块占位 */
+.expenses-total-skeleton {
+  width: 160px;
+  border-radius: var(--radius-md);
+}
+
+.expenses-balance-skeleton {
+  align-self: flex-start;
+  width: 120px;
+  height: 33px; /* 和"谁欠谁"那颗胶囊一样高(上下 6 + 字 21) */
+  border-radius: var(--radius-full);
+}
+
+.expenses-day-skeleton {
+  width: 72px;
+  height: 14px;
+  margin: 3px 0 4px; /* 加起来 21px,和小标题一行字一样高 */
+}
+
+.expenses-day-card .skeleton-row:last-child {
+  border-bottom: none;
+}

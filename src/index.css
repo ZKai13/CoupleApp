@@ -286,6 +286,45 @@ a:active,
   50% { opacity: 0.5; }
 }
 
+/* 列表骨架(components/SkeletonRows.jsx):一行一行,中间细线隔开 */
+.skeleton-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hairline-soft);
+}
+
+.skeleton-lead {
+  flex: none;
+  border-radius: var(--radius-full);
+}
+
+.skeleton-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 一行字的灰条:比字矮一点,看起来才不笨重 */
+.skeleton-line {
+  height: 14px;
+}
+
+/* 第二行(日期、作者这类小字):更短、更细 */
+.skeleton-line.is-sub {
+  width: 30%;
+  height: 12px;
+}
+
 /* "减少动态效果":不闪,静静的灰块就好 */
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }

@@ -148,3 +148,8 @@
 .fb-form .sheet-primary {
   width: 100%;
 }
+
+/* 骨架屏:往下让出"待处理 · N"那行标题的位置(上边距 32 + 字 21 + 下边距 4),真的列表出来时不会跳 */
+.fb-skeleton {
+  margin-top: 57px;
+}

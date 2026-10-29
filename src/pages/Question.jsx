@@ -14,6 +14,7 @@ function Question() {
   const today = todayStr()
   const [day, setDay] = useState(today) // 正在看哪一天的题(点"以前的问题"可以换)
   const [question, setQuestion] = useState(null)
+  const [loadedDay, setLoadedDay] = useState(null) // 已经拿回来的是哪一天;和正在看的那天不一样 = 还在加载,显示骨架屏
   const [answers, setAnswers] = useState([]) // 这天看得到的回答(对方的要自己答了才拿得到)
   const [status, setStatus] = useState([]) // 最近 60 天谁答了:[{ day, user_id }],只有"谁",没有内容
   const [history, setHistory] = useState([]) // 以前的题
@@ -43,6 +44,8 @@ function Question() {
       supabase.from('daily_questions').select('day, text').lt('day', today).order('day', { ascending: false }).limit(60),
     ])
 
+    // 不管成功失败都算"这天加载完了",出错时骨架屏才不会一直闪
+    setLoadedDay(day)
     const failed = results.find((r) => r.error)
     if (failed) {
       setError(failed.error.message)
@@ -77,6 +80,7 @@ function Question() {
     }
   }, [load])
 
+  const loading = loadedDay !== day
   const mine = answers.find((a) => a.user_id === user.id)
   const theirs = answers.find((a) => a.user_id !== user.id)
   const answeredOn = (d, mineOnly) => status.some((s) => s.day === d && (s.user_id === user.id) === mineOnly)
@@ -159,6 +163,14 @@ function Question() {
   }
 
   // 一个人的回答块:头像 + 名字,下面是回答
+  // 回答还没拿回来时的灰条(两个人共用)
+  const answerSkeleton = (
+    <span className="q-answer-skeleton" aria-hidden="true">
+      <span className="skeleton skeleton-line" style={{ width: '70%' }} />
+      <span className="skeleton skeleton-line" style={{ width: '40%' }} />
+    </span>
+  )
+
   function renderPerson(name, avatarUrl, children) {
     return (
       <section className="q-answer">
@@ -184,7 +196,14 @@ function Question() {
             </button>
           )}
         </div>
-        <h2 className="q-text">{question?.text ?? ' '}</h2>
+        {loading ? (
+          <span className="q-text-skeleton" aria-hidden="true">
+            <span className="skeleton q-line-skeleton" style={{ width: '90%' }} />
+            <span className="skeleton q-line-skeleton" style={{ width: '55%' }} />
+          </span>
+        ) : (
+          <h2 className="q-text">{question?.text ?? ' '}</h2>
+        )}
         {asker && (
           <span className="q-asker">
             <Avatar url={asker.avatar_url} name={asker.name} size={20} />
@@ -195,10 +214,13 @@ function Question() {
 
       {error && <p className="q-error" role="alert">出错了:{error}</p>}
 
+      {/* 还在加载:不知道答过没有,先别显示输入框(不然答过的人会先看到输入框,再跳成答案) */}
       {renderPerson(
         displayName,
         profile.avatar_url,
-        !mine || editingAnswer ? (
+        loading ? (
+          answerSkeleton
+        ) : !mine || editingAnswer ? (
           <form className="q-form" onSubmit={submit}>
             <textarea
               className="q-input"
@@ -237,7 +259,9 @@ function Question() {
         renderPerson(
           partnerName,
           partner.avatar_url,
-          theirs ? (
+          loading ? (
+            answerSkeleton
+          ) : theirs ? (
             <p className="q-answer-text">{theirs.answer}</p>
           ) : theyAnswered ? (
             <p className="q-locked">🔒 答好了,你答完就能看到</p>

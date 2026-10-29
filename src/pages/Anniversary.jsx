@@ -5,11 +5,13 @@ import { daysTogether, daysUntilNext, formatDate, nextMilestone } from '../lib/d
 import { useProfile } from '../lib/ProfileContext'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
+import SkeletonRows from '../components/SkeletonRows'
 import './Anniversary.css'
 
 function Anniversary() {
   const { getProfile } = useProfile()
   const [items, setItems] = useState([])
+  const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
   const [error, setError] = useState('')
   // 修改面板:正在改哪一个纪念日(null = 面板没开),以及面板里的输入
   const [editing, setEditing] = useState(null)
@@ -26,6 +28,7 @@ function Anniversary() {
 
     if (error) setError(error.message)
     else setItems(data)
+    setLoaded(true)
   }
 
   useEffect(() => {
@@ -104,7 +107,8 @@ function Anniversary() {
       <section className="anniv-hero">
         <p className="anniv-hero-label">我们在一起的第</p>
         <p className="anniv-hero-number">
-          {days ?? '–'}
+          {/* 还在加载:数字的位置放一块灰(里面一个空格,高度和真数字一样) */}
+          {loaded ? days ?? '–' : <span className="skeleton anniv-days-skeleton" aria-hidden="true">&nbsp;</span>}
           <span className="anniv-hero-unit">天</span>
         </p>
         {main && <p className="anniv-hero-date">从 {formatDate(main.date)} 开始</p>}
@@ -119,7 +123,9 @@ function Anniversary() {
 
       <h2 className="anniv-section-title">其他纪念日</h2>
 
-      {others.length === 0 && <p className="anniv-empty">点右下角的 + 加一个生日或者重要的日子吧</p>}
+      {!loaded && <SkeletonRows count={3} height={64} lines={2} />}
+
+      {loaded && others.length === 0 && <p className="anniv-empty">点右下角的 + 加一个生日或者重要的日子吧</p>}
 
       <ul className="anniv-list">
         {others.map((item) => {

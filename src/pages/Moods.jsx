@@ -6,6 +6,7 @@ import { MOODS, getMood } from '../lib/moods'
 import { dayHeading, todayStr } from '../lib/dates'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
+import SkeletonRows from '../components/SkeletonRows'
 import './Moods.css'
 
 // "2026-10" 往前/往后挪几个月
@@ -22,6 +23,7 @@ function Moods() {
   const thisMonth = today.slice(0, 7)
   const [month, setMonth] = useState(thisMonth)
   const [rows, setRows] = useState([]) // 这个月所有人的状态
+  const [loadedMonth, setLoadedMonth] = useState(null) // 已经拿回来的是哪个月;和正在看的月不一样 = 还在加载,显示骨架屏
   const [picked, setPicked] = useState(today) // 点中的那一天,下面显示两个人那天写的话
 
   useEffect(() => {
@@ -34,7 +36,10 @@ function Moods() {
         .select('user_id, day, mood, note')
         .gte('day', `${month}-01`)
         .lte('day', `${month}-${String(last).padStart(2, '0')}`)
-        .then(({ data }) => setRows(data ?? []))
+        .then(({ data }) => {
+          setRows(data ?? [])
+          setLoadedMonth(month)
+        })
     }
     load()
 
@@ -53,6 +58,8 @@ function Moods() {
     partner && { id: partner.id, name: partnerName, avatarUrl: partner.avatar_url },
   ].filter(Boolean)
   if (partner && LEFT_USER_ID === partner.id) people.reverse()
+
+  const loading = loadedMonth !== month
 
   // 查某人某天的状态
   const statusOf = (day, userId) => rows.find((row) => row.day === day && row.user_id === userId)
@@ -123,11 +130,18 @@ function Moods() {
               aria-label={`${dayHeading(day)} ${moods.map((v) => getMood(v)?.label ?? '没选').join('、')}`}
             >
               <span className="mood-cell-date">{Number(day.slice(8))}</span>
-              {moods.map((v, i) => (
-                <span key={i} className={`mood-cell-emoji${v ? '' : ' is-empty'}`}>
-                  {getMood(v)?.icon ?? '·'}
-                </span>
-              ))}
+              {/* 还在加载:每个人的位置先放一个灰色小圆 */}
+              {moods.map((v, i) =>
+                loading ? (
+                  <span key={i} className="mood-cell-emoji" aria-hidden="true">
+                    <span className="skeleton mood-emoji-skeleton" />
+                  </span>
+                ) : (
+                  <span key={i} className={`mood-cell-emoji${v ? '' : ' is-empty'}`}>
+                    {getMood(v)?.icon ?? '·'}
+                  </span>
+                ),
+              )}
             </button>
           )
         })}
@@ -137,7 +151,9 @@ function Moods() {
       {picked && (
         <section className="mood-detail">
           <h2 className="mood-detail-title">{picked === today ? '今天' : dayHeading(picked)}</h2>
-          {pickedHasData ? (
+          {loading ? (
+            <SkeletonRows count={people.length} height={40} lead={32} className="mood-detail-skeleton" />
+          ) : pickedHasData ? (
             people.map((p) => {
               const status = statusOf(picked, p.id)
               const mood = getMood(status?.mood)

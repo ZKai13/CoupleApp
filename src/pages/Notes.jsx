@@ -9,6 +9,7 @@ import './Notes.css'
 function Notes() {
   const { user, getProfile } = useProfile()
   const [notes, setNotes] = useState([])
+  const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
   const [text, setText] = useState('')
   const [error, setError] = useState('')
   const [selectedId, setSelectedId] = useState(null) // 点了哪张自己的纸条(显示"删除")
@@ -30,6 +31,7 @@ function Notes() {
         .rpc('mark_seen', { p_feature: 'notes' })
         .then(() => window.dispatchEvent(new Event('notes-seen')))
     }
+    setLoaded(true)
   }
 
   useEffect(() => {
@@ -77,7 +79,16 @@ function Notes() {
       <TopNav title="小纸条" />
 
       <div className="notes-list">
-        {notes.length === 0 && (
+        {/* 还在加载:放几个灰色气泡,左边对方的(带头像)、右边自己的,一来一回像聊天 */}
+        {!loaded &&
+          ['58%', '40%', '66%', '48%'].map((width, i) => (
+            <div key={i} className={`note-row${i % 2 ? ' is-mine' : ''}`} aria-hidden="true">
+              {i % 2 === 0 && <span className="skeleton note-avatar-skeleton" />}
+              <span className="skeleton note-skeleton" style={{ width }} />
+            </div>
+          ))}
+
+        {loaded && notes.length === 0 && (
           <p className="notes-empty">
             <span className="notes-empty-heart">💌</span>
             还没有小纸条,写下第一张吧

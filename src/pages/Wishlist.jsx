@@ -56,6 +56,7 @@ const photoKey = (item) => `${photoPath(item.id)}?v=${item.photo_url.split('?v='
 function Wishlist() {
   const { getProfile } = useProfile()
   const [items, setItems] = useState([])
+  const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
   // 每张照片能打开的临时网址:{ photoKey: 网址 }
   const photoUrls = useSignedUrls('wishlist', items.filter((item) => item.photo_url).map(photoKey))
   const [category, setCategory] = useState('food')
@@ -94,6 +95,7 @@ function Wishlist() {
 
     if (error) setError(error.message)
     else setItems(data)
+    setLoaded(true)
   }
 
   useEffect(() => {
@@ -421,7 +423,22 @@ function Wishlist() {
 
       {error && <p className="shopping-error" role="alert">出错了:{error}</p>}
 
-      {inCategory.length === 0 && (
+      {/* 还在加载:两张灰色卡片,上面是照片的位置,下面是名字和地点 */}
+      {!loaded && (
+        <ul className="wish-list" aria-hidden="true">
+          {[0, 1].map((i) => (
+            <li key={i} className="wish-card">
+              <span className="skeleton wish-photo-skeleton" />
+              <span className="wish-skeleton-text">
+                <span className="skeleton skeleton-line" style={{ width: i ? '45%' : '60%' }} />
+                <span className="skeleton skeleton-line is-sub" />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {loaded && inCategory.length === 0 && (
         <div className="shopping-empty">
           <span className="shopping-empty-heart">♥</span>
           点右下角的 + 加一个吧

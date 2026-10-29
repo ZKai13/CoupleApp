@@ -221,3 +221,17 @@
   background: var(--primary-disabled);
   cursor: not-allowed;
 }
+
+/* 骨架屏的气泡:和一行字的纸条一样高(上下 10 + 字 24) */
+.note-skeleton {
+  height: 44px;
+  border-radius: var(--radius-lg);
+}
+
+.note-avatar-skeleton {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 6px;
+  border-radius: var(--radius-full);
+}

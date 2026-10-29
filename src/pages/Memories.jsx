@@ -27,6 +27,7 @@ const dayLabel = (dateStr) => dateStr.replaceAll('-', '.')
 
 function Memories() {
   const [items, setItems] = useState([])
+  const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
   const [error, setError] = useState('')
   // 正在看哪一条(存编号而不是整条:对方改了这条,实时同步后这里看到的也是新的)。
   // 从首页"那年今天"点进来时,网址是 /memories?open=编号,一进来就打开那条
@@ -60,6 +61,7 @@ function Memories() {
 
     if (error) setError(error.message)
     else setItems(data)
+    setLoaded(true)
   }
 
   useEffect(() => {
@@ -207,7 +209,18 @@ function Memories() {
 
       {error && <p className="shopping-error" role="alert">出错了:{error}</p>}
 
-      {items.length === 0 && !error && (
+      {/* 还在加载:时间线照样画出来,每个小圆点后面先放一张灰色卡片 */}
+      {!loaded && (
+        <ul className="mem-list" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <li key={i} className="mem-item">
+              <span className="skeleton mem-skeleton" />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {loaded && items.length === 0 && !error && (
         <div className="shopping-empty">
           <span className="shopping-empty-heart">♥</span>
           点右下角的 + 记下第一件事吧

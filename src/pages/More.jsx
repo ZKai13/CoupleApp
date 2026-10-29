@@ -40,11 +40,14 @@ function More() {
   }, [])
 
   const wishHint =
-    wishCount === null ? ' ' : wishCount === 0 ? '没有待实现的' : `${wishCount} 个待实现`
+    wishCount === null ? null : wishCount === 0 ? '没有待实现的' : `${wishCount} 个待实现`
   const shoppingHint =
-    todoCount === null ? ' ' : todoCount === 0 ? '没有要买的啦' : `还有 ${todoCount} 样没买`
+    todoCount === null ? null : todoCount === 0 ? '没有要买的啦' : `还有 ${todoCount} 样没买`
   const feedbackHint =
-    feedbackCount === null ? ' ' : feedbackCount === 0 ? '没有待处理的' : `${feedbackCount} 条待处理`
+    feedbackCount === null ? null : feedbackCount === 0 ? '没有待处理的' : `${feedbackCount} 条待处理`
+
+  // 数字还没拿回来:小字的位置先放一条短短的灰条
+  const hintSkeleton = <span className="skeleton more-hint-skeleton" aria-hidden="true" />
 
   return (
     <div className="more-page">
@@ -54,13 +57,13 @@ function More() {
         <Link to="/shopping" className="more-card">
           <span className="more-card-icon">🛒</span>
           <span className="more-card-title">购物清单</span>
-          <span className="more-card-hint">{shoppingHint}</span>
+          <span className="more-card-hint">{shoppingHint ?? hintSkeleton}</span>
         </Link>
 
         <Link to="/wishlist" className="more-card">
           <span className="more-card-icon">🌟</span>
           <span className="more-card-title">心愿清单</span>
-          <span className="more-card-hint">{wishHint}</span>
+          <span className="more-card-hint">{wishHint ?? hintSkeleton}</span>
         </Link>
 
         <Link to="/anniversary" className="more-card">
@@ -71,7 +74,7 @@ function More() {
         <Link to="/feedback" className="more-card">
           <span className="more-card-icon">📮</span>
           <span className="more-card-title">意见单</span>
-          <span className="more-card-hint">{feedbackHint}</span>
+          <span className="more-card-hint">{feedbackHint ?? hintSkeleton}</span>
         </Link>
 
         <Link to="/memories" className="more-card">

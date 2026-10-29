@@ -172,3 +172,23 @@
   background: var(--surface-soft);
   border-radius: var(--radius-full);
 }
+
+/* 骨架屏:日历格子里的灰色小圆,和表情差不多大 */
+.mood-emoji-skeleton {
+  width: 14px;
+  height: 14px;
+  margin: 4px auto; /* 加起来 22px,和一个表情的高度一样 */
+  border-radius: var(--radius-full);
+}
+
+/* 下面"那天的心情"里不画分隔线 */
+.mood-detail-skeleton .skeleton-row {
+  padding: 0;
+  border-bottom: none;
+}
+
+.mood-detail-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
