@@ -1,6 +1,7 @@
 // 寄通知的 Edge Function(放在 Supabase 云端的小程序)。
 // 数据库的 Webhook 在 miss_you / notes / daily_answers / workouts / workout_cheers 多了一行、或 date_invites 新增/修改时叫它,
 // 它负责把通知寄到"对方"的手机。
+// 另外每天早上 8 点,定时任务(supabase/reminders.sql)会叫它一次 { type: 'REMIND' }:看看今天、明天有没有纪念日和约会,提醒两个人。
 // 部署方法见 supabase/PUSH_SETUP.md
 
 import webpush from 'npm:web-push@3.6.7'
@@ -48,7 +49,94 @@ function dateInviteEvent(type: string, record: Record<string, unknown>, old: Rec
   return record.status === 'pending' && changed ? 'edit' : null
 }
 
+// 在一起第几天的里程碑,要和 src/lib/dates.js 的 MILESTONES 一致
+const MILESTONES = [100, 200, 300, 365, 500, 600, 700, 730, 1000, 1095, 1500, 1825]
+
 const ok = () => new Response('ok')
+
+type Message = { title: string; body: string; url: string; tag?: string }
+
+// 寄到某个人的每一部手机
+async function send(userId: string, message: Message) {
+  const { data: subs } = await supabase.from('push_subscriptions').select('*').eq('user_id', userId)
+  await Promise.all(
+    (subs ?? []).map(async (s) => {
+      try {
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(message))
+      } catch (err) {
+        // 404 / 410 = 这个地址失效了(删了 app、关了通知),从数据库删掉
+        const status = (err as { statusCode?: number }).statusCode
+        if (status === 404 || status === 410) await supabase.from('push_subscriptions').delete().eq('endpoint', s.endpoint)
+        else console.error('寄通知失败', status, err)
+      }
+    }),
+  )
+}
+
+// "2026-10-30" 加几天(按日期算,不管时区)
+function addDays(day: string, n: number) {
+  const d = new Date(`${day}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+// 两个日期隔了几天
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000)
+
+// 每天早上的提醒:纪念日(前一天 + 当天)、在一起的周年和里程碑、今天的约会。两个人都会收到
+async function remind() {
+  const today = todayMYT()
+  const tomorrow = addDays(today, 1)
+  const md = (day: string) => day.slice(5) // "10-30"
+  const messages: Message[] = []
+
+  const { data: anniversaries } = await supabase.from('anniversaries').select('id, title, date, is_main')
+  for (const a of anniversaries ?? []) {
+    if (a.is_main) {
+      // 在一起那天:周年(每年同一天)和第 N 天的里程碑。在一起那天算第 1 天
+      const yearsOn = (day: string) => Number(day.slice(0, 4)) - Number(a.date.slice(0, 4))
+      if (md(a.date) === md(today) && yearsOn(today) > 0) {
+        messages.push({ title: `💝 今天是在一起 ${yearsOn(today)} 周年`, body: '纪念日快乐 ♥', url: '/anniversary', tag: 'remind-main' })
+      } else if (md(a.date) === md(tomorrow) && yearsOn(tomorrow) > 0) {
+        messages.push({ title: `💝 明天是在一起 ${yearsOn(tomorrow)} 周年`, body: '准备好了吗 ♥', url: '/anniversary', tag: 'remind-main' })
+      }
+      const days = daysBetween(a.date, today) + 1
+      if (MILESTONES.includes(days)) {
+        messages.push({ title: `💝 今天是在一起第 ${days} 天`, body: '一起庆祝一下吧 ♥', url: '/anniversary', tag: 'remind-milestone' })
+      } else if (MILESTONES.includes(days + 1)) {
+        messages.push({ title: `💝 明天是在一起第 ${days + 1} 天`, body: '准备好了吗 ♥', url: '/anniversary', tag: 'remind-milestone' })
+      }
+    } else if (md(a.date) === md(today)) {
+      messages.push({ title: `🎉 今天是「${a.title}」`, body: '别忘了 ♥', url: '/anniversary', tag: `remind-${a.id}` })
+    } else if (md(a.date) === md(tomorrow)) {
+      messages.push({ title: `📅 明天是「${a.title}」`, body: '准备一下吧 ♥', url: '/anniversary', tag: `remind-${a.id}` })
+    }
+  }
+
+  // 今天的约会(答应了的):马来西亚时间今天 0 点到明天 0 点
+  const { data: dates } = await supabase
+    .from('date_invites')
+    .select('id, title, starts_at, place')
+    .eq('status', 'accepted')
+    .gte('starts_at', `${today}T00:00:00+08:00`)
+    .lt('starts_at', `${tomorrow}T00:00:00+08:00`)
+  for (const d of dates ?? []) {
+    const time = dateLabel(d.starts_at).split(' ').pop()
+    messages.push({
+      title: `💌 今天 ${time} ${d.title || '约会'}`,
+      body: d.place ? `📍 ${d.place}` : '今天要约会哦 ♥',
+      url: '/dates',
+      tag: `remind-date-${d.id}`,
+    })
+  }
+
+  if (messages.length === 0) return
+  const { data: people } = await supabase.from('profiles').select('id, notify_reminders')
+  for (const person of people ?? []) {
+    if (person.notify_reminders === false) continue
+    for (const message of messages) await send(person.id, message)
+  }
+}
 
 Deno.serve(async (req) => {
   // 只有带着正确暗号的请求(我们自己设的 Webhook)才理,别人乱叫一律拒绝
@@ -57,6 +145,12 @@ Deno.serve(async (req) => {
   }
 
   const { type, table, record, old_record } = await req.json()
+
+  // 每天早上的定时任务
+  if (type === 'REMIND') {
+    await remind()
+    return ok()
+  }
   // 只管"新增";改答案之类的不寄。约会邀请例外:对方回应、发起的人改内容,都是"修改"
   const dateEvent = table === 'date_invites' ? dateInviteEvent(type, record, old_record) : null
   if (type !== 'INSERT' && !dateEvent) return ok()
@@ -75,7 +169,7 @@ Deno.serve(async (req) => {
   if (!to) return ok()
   const name = from?.name || '对方'
 
-  let message: { title: string; body: string; url: string; tag?: string } | null = null
+  let message: Message | null = null
 
   if (table === 'miss_you' && to.notify_miss) {
     // 防刷屏:5 分钟内已经点过就不再寄(这一次本身也算在里面,所以 > 1 才跳过)
@@ -146,19 +240,6 @@ Deno.serve(async (req) => {
   if (!message) return ok()
 
   // 寄到对方的每一部手机
-  const { data: subs } = await supabase.from('push_subscriptions').select('*').eq('user_id', to.id)
-  await Promise.all(
-    (subs ?? []).map(async (s) => {
-      try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(message))
-      } catch (err) {
-        // 404 / 410 = 这个地址失效了(删了 app、关了通知),从数据库删掉
-        const status = (err as { statusCode?: number }).statusCode
-        if (status === 404 || status === 410) await supabase.from('push_subscriptions').delete().eq('endpoint', s.endpoint)
-        else console.error('寄通知失败', status, err)
-      }
-    }),
-  )
-
+  await send(to.id, message)
   return ok()
 })

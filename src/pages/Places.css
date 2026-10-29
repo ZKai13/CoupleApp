@@ -1,0 +1,386 @@
+/* 筛选条和地图之间留一点距离 */
+.places-page .wish-segmented {
+  margin-top: 12px;
+}
+
+/* 地方的列表:一张一张的卡片 */
+.places-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.places-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px 10px 16px;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  background: var(--surface-soft);
+  border: none;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+
+/* 正在看的那一个:一圈深色细边 */
+.places-card.is-on {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+/* 左边的小圆点,和地图上的标记一样:想去 = 粉边空心,去过 = 红底 ♥ */
+.places-dot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+  line-height: 1;
+  color: #fff;
+  border: 3px solid var(--primary);
+  border-radius: var(--radius-full);
+}
+
+.places-dot.is-been {
+  background: var(--primary);
+  border-width: 0;
+}
+
+.places-card-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.places-card-name {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.places-card-sub {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.places-card-sub.is-warn {
+  color: var(--primary);
+}
+
+.places-card-photo {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  background: var(--surface-strong);
+  border-radius: var(--radius-sm);
+}
+
+/* 骨架屏:和卡片一样的圆角块 */
+.places-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.places-skeleton .skeleton-row {
+  padding: 10px 16px;
+  background: var(--surface-soft);
+  border: none;
+  border-radius: var(--radius-lg);
+}
+
+/* ---- 查看一个地方 ---- */
+.places-view-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.places-edit {
+  min-height: 32px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.places-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.places-view-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 想去 / 去过了:点一下切换 */
+.places-status {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.places-status.is-been {
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.places-maps {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-full);
+}
+
+.places-address,
+.places-note {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.places-address {
+  color: var(--muted);
+}
+
+.places-note {
+  white-space: pre-wrap;
+}
+
+.places-total {
+  padding: 12px 16px;
+  font-size: 15px;
+  background: var(--primary-soft);
+  border-radius: var(--radius-md);
+}
+
+.places-total strong {
+  color: var(--primary);
+}
+
+/* 攻略:一个分类一小块 */
+.places-tips {
+  padding: 4px 16px;
+  background: var(--surface-soft);
+  border-radius: var(--radius-md);
+}
+
+.places-tips-title {
+  padding: 10px 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.places-tips-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.places-tip {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.places-tip + .places-tip {
+  border-top: 1px solid var(--hairline-soft);
+}
+
+.places-tip-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.places-tip-name {
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.places-tip-note {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.places-tip-price {
+  flex: none;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.places-add-tips {
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--primary);
+  background: none;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+/* ---- 编辑面板 ---- */
+.places-search {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.places-search-button {
+  height: 56px;
+  padding: 0 20px;
+}
+
+.places-results {
+  margin: 0 0 8px;
+  padding: 0 16px;
+  list-style: none;
+  background: var(--surface-soft);
+  border-radius: var(--radius-md);
+}
+
+.places-results li + li {
+  border-top: 1px solid var(--hairline-soft);
+}
+
+.places-result {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 12px 0;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.places-result-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.places-result-address {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--muted);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.places-results-empty {
+  padding: 12px 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.places-form {
+  margin-top: 16px;
+}
+
+.places-photo-add {
+  height: 72px;
+}
+
+.places-textarea {
+  height: auto;
+  min-height: 72px;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.places-label {
+  margin: 8px 0 -4px;
+}
+
+/* 一条攻略:第一行 分类 + 名字 + ✕,第二行 价格 + 备注 */
+.places-tip-edit {
+  display: grid;
+  grid-template-columns: 112px 1fr 36px;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hairline-soft);
+}
+
+.places-tip-edit .sheet-input {
+  height: 48px;
+  padding: 0 12px;
+}
+
+.places-tip-kind {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.places-tip-note-input {
+  grid-column: 2 / 4;
+}
+
+.places-tip-remove {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--muted);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.places-add-tip {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--primary);
+  background: none;
+  border: none;
+  cursor: pointer;
+}

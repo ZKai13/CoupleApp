@@ -33,7 +33,7 @@ function UserMenu() {
     setPushOn(await isSubscribed().catch(() => false))
     const { data } = await supabase
       .from('profiles')
-      .select('notify_miss, notify_notes, notify_question, notify_dates, notify_fitness')
+      .select('notify_miss, notify_notes, notify_question, notify_dates, notify_fitness, notify_reminders')
       .eq('id', user.id)
       .maybeSingle()
     setPrefs(data)
@@ -209,6 +209,7 @@ function UserMenu() {
                       { key: 'notify_question', label: '💬 每日一问' },
                       { key: 'notify_dates', label: '💌 约会' },
                       { key: 'notify_fitness', label: '💪 健身' },
+                      { key: 'notify_reminders', label: '⏰ 纪念日、约会当天提醒' },
                     ].map((p) => (
                       <div key={p.key} className="settings-row">
                         <span>{p.label}</span>

@@ -12,9 +12,9 @@ import TopNav from '../components/TopNav'
 import './Shopping.css'
 import './Wishlist.css'
 
-// 三类心愿。value 对应数据库 category 字段(要和 supabase/wishlist.sql 里的一致)
+// 两类心愿。value 对应数据库 category 字段(要和 supabase/wishlist.sql 里的一致)。
+// 以前的"想去"(place)搬去恋爱地图了(supabase/places.sql)
 const CATEGORIES = [
-  { value: 'place', icon: '📍', label: '想去', doneLabel: '去过了' },
   { value: 'food', icon: '🍜', label: '想吃', doneLabel: '吃过了' },
   { value: 'movie', icon: '🎬', label: '想看', doneLabel: '看过了' },
 ]

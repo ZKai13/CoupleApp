@@ -99,3 +99,29 @@ select created, status_code, content from net._http_response order by created de
 ### 健身打卡加照片
 
 只要在 SQL Editor 运行 `supabase/workouts_photos.sql`。想让通知标题带 📷,再把最新的 `notify` 贴进去 Deploy 一次(不做也能用,只是标题没有 📷)。
+
+---
+
+## 加每天早上的提醒(⏰ 纪念日、约会当天)
+
+每天早上 8 点(马来西亚时间)自动提醒:纪念日前一天和当天、在一起的周年和第 100/200/365… 天、今天答应了的约会。两个人都会收到。
+
+1. **更新 Edge Function**:把最新的 `supabase/functions/notify/index.ts` 整个贴进 `notify` → **Deploy**
+2. **跑 SQL**:打开 `supabase/reminders.sql`,复制到 SQL Editor,**在 SQL Editor 里**把 `<项目网址>` 和 `<暗号>` 换成真的,再运行。
+   (换好的那份不要存回电脑的文件里,暗号不能传上 GitHub)
+
+马上试一次(不用等到早上 8 点):在 SQL Editor 运行下面这句(一样先换掉两个地方)。今天或明天刚好有纪念日 / 约会才会收到通知,没有就什么都不会发生。
+
+```sql
+select net.http_post(
+  url := '<项目网址>/functions/v1/notify',
+  headers := jsonb_build_object('Content-Type', 'application/json', 'x-webhook-secret', '<暗号>'),
+  body := '{"type": "REMIND"}'::jsonb
+);
+```
+
+看定时任务有没有在跑:
+
+```sql
+select * from cron.job_run_details order by start_time desc limit 5;
+```

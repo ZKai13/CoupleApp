@@ -1,0 +1,58 @@
+/* 地图的框:圆角,和卡片一样 */
+.place-map {
+  height: 42svh;
+  min-height: 260px;
+  overflow: hidden;
+  background: var(--surface-soft);
+  border-radius: var(--radius-lg);
+  /* Leaflet 自己的图层 z-index 很高,包一层让它不会盖到面板、Tab 栏上面 */
+  isolation: isolate;
+}
+
+/* 编辑面板里的小地图 */
+.place-map.is-pick {
+  height: 200px;
+  min-height: 0;
+  border-radius: var(--radius-md);
+}
+
+/* 右下角地图资料来源的小字 */
+.place-map .leaflet-control-attribution {
+  font-size: 10px;
+  background: color-mix(in srgb, var(--canvas) 70%, transparent);
+}
+
+.place-map .leaflet-control-attribution a {
+  color: var(--muted);
+}
+
+/* 地图上的标记:想去 = 白底粉边的小圆点;去过 = 红底白 ♥;选中的大一圈 */
+.place-pin {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+  line-height: 1;
+  color: #fff;
+  background: #fff;
+  border: 4px solid var(--primary);
+  border-radius: var(--radius-full);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  transition: transform 160ms var(--ease-out);
+}
+
+.place-pin.is-been {
+  background: var(--primary);
+  border: 2px solid #fff;
+}
+
+.place-pin.is-selected {
+  transform: scale(1.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .place-pin {
+    transition: none;
+  }
+}

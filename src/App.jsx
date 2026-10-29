@@ -22,6 +22,7 @@ const pages = {
   Moods: () => import('./pages/Moods'),
   Dates: () => import('./pages/Dates'),
   Fitness: () => import('./pages/Fitness'),
+  Places: () => import('./pages/Places'),
 }
 const Login = lazy(pages.Login)
 const Shopping = lazy(pages.Shopping)
@@ -37,6 +38,7 @@ const Question = lazy(pages.Question)
 const Moods = lazy(pages.Moods)
 const Dates = lazy(pages.Dates)
 const Fitness = lazy(pages.Fitness)
+const Places = lazy(pages.Places)
 
 // 首页显示好以后,趁手机闲着把其他页面先下载好,之后点进去就不用等
 function prefetchPages() {
@@ -104,6 +106,7 @@ function App() {
             <Route path="/moods" element={<Moods />} />
             <Route path="/dates" element={<Dates />} />
             <Route path="/fitness" element={<Fitness />} />
+            <Route path="/map" element={<Places />} />
             <Route path="/more" element={<More />} />
             {/* 乱输的网址,一律回到首页 */}
             <Route path="*" element={<Navigate to="/" replace />} />

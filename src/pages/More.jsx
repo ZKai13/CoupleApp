@@ -14,6 +14,7 @@ function More() {
   const [wishCount, setWishCount] = useState(null)
   const [nextDate, setNextDate] = useState(undefined) // 下一个约会的时间;undefined = 还在查,null = 没有
   const [gymDays, setGymDays] = useState(null) // 我这个月练了几天
+  const [wantPlaces, setWantPlaces] = useState(null) // 恋爱地图里还想去的有几个
 
   // 只数一下"还没买"有几样,不用把整张清单拿下来
   useEffect(() => {
@@ -51,6 +52,14 @@ function More() {
       .then(({ data }) => setNextDate(data?.[0]?.starts_at ?? null))
   }, [])
 
+  useEffect(() => {
+    supabase
+      .from('places')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'want')
+      .then(({ count }) => setWantPlaces(count))
+  }, [])
+
   // 我这个月打卡了几天
   useEffect(() => {
     supabase
@@ -61,6 +70,7 @@ function More() {
       .then(({ count }) => setGymDays(count))
   }, [user.id])
 
+  const mapHint = wantPlaces === null ? null : wantPlaces === 0 ? '放上想去的地方' : `${wantPlaces} 个想去`
   const gymHint = gymDays === null ? null : gymDays === 0 ? '这个月还没练' : `这个月练了 ${gymDays} 天`
   const dateHint = nextDate === undefined ? null : nextDate ? `下次:${inviteCountdown(nextDate)}` : '还没有约会'
   const wishHint =
@@ -77,6 +87,7 @@ function More() {
       title: '我们俩',
       items: [
         { to: '/dates', icon: '💌', title: '约会', hint: dateHint, tint: 'rgba(255, 56, 92, 0.14)' },
+        { to: '/map', icon: '🗺️', title: '恋爱地图', hint: mapHint, tint: 'rgba(20, 184, 166, 0.16)' },
         { to: '/anniversary', icon: '💝', title: '纪念日', tint: 'rgba(236, 72, 153, 0.14)' },
         { to: '/memories', icon: '🎞️', title: '回忆', tint: 'rgba(139, 92, 246, 0.14)' },
         { to: '/question', icon: '💬', title: '每日一问', tint: 'rgba(59, 130, 246, 0.14)' },
