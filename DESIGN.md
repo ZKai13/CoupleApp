@@ -1,561 +1,253 @@
----
-version: alpha
-name: Airbnb-design-analysis
-description: A warm, generous consumer marketplace anchored on a clean white canvas and Airbnb Rausch (#ff385c), the single brand voltage that carries every primary CTA, search-button orb, and rating dot. Type runs Airbnb Cereal VF at modest weights — display sits at 22–28px in weight 500/600 rather than the heavy 700+ that fintech and enterprise systems use; the brand trusts photography and generous whitespace over typographic muscle. Three product entries (Homes, Experiences, Services) sit in the top nav with hand-illustrated 32-icon glyphs and "NEW" badges, signaling a marketplace expansion rather than a feature dump. Pill-shaped search bars (`{rounded.full}`), softly rounded property cards (`{rounded.lg}` ~14px), and 32px button radii read as friendly and human — there is no hard corner anywhere except the body grid.
+# 暮色 Dusk — 设计规范
 
-colors:
-  primary: "#ff385c"
-  primary-active: "#e00b41"
-  primary-disabled: "#ffd1da"
-  primary-error-text: "#c13515"
-  primary-error-text-hover: "#b32505"
-  luxe: "#460479"
-  plus: "#92174d"
-  ink: "#222222"
-  body: "#3f3f3f"
-  muted: "#6a6a6a"
-  muted-soft: "#929292"
-  hairline: "#dddddd"
-  hairline-soft: "#ebebeb"
-  border-strong: "#c1c1c1"
-  canvas: "#ffffff"
-  surface-soft: "#f7f7f7"
-  surface-card: "#ffffff"
-  surface-strong: "#f2f2f2"
-  on-primary: "#ffffff"
-  on-dark: "#ffffff"
-  legal-link: "#428bff"
-  star-rating: "#222222"
-  scrim: "#000000"
+我们两个人的 app。感觉像一本暖色纸做的小本子:米白的纸、深棕的字、一点胭脂红。
+安静、慢一点、有纪念感。不靠阴影和花哨的颜色,靠留白、细线和衬线大字。
 
-typography:
-  display-xl:
-    fontFamily: "'Airbnb Cereal VF', Circular, -apple-system, system-ui, Roboto, 'Helvetica Neue', sans-serif"
-    fontSize: 28px
-    fontWeight: 700
-    lineHeight: 1.43
-    letterSpacing: 0
-  display-lg:
-    fontFamily: "'Airbnb Cereal VF', Circular, sans-serif"
-    fontSize: 22px
-    fontWeight: 500
-    lineHeight: 1.18
-    letterSpacing: -0.44px
-  display-md:
-    fontFamily: "'Airbnb Cereal VF', Circular, sans-serif"
-    fontSize: 21px
-    fontWeight: 700
-    lineHeight: 1.43
-    letterSpacing: 0
-  display-sm:
-    fontFamily: "'Airbnb Cereal VF', Circular, sans-serif"
-    fontSize: 20px
-    fontWeight: 600
-    lineHeight: 1.20
-    letterSpacing: -0.18px
-  title-md:
-    fontFamily: "'Airbnb Cereal VF', Circular, sans-serif"
-    fontSize: 16px
-    fontWeight: 600
-    lineHeight: 1.25
-    letterSpacing: 0
-  title-sm:
-    fontFamily: "'Airbnb Cereal VF', Circular, sans-serif"
-    fontSize: 16px
-    fontWeight: 500
-    lineHeight: 1.25
-    letterSpacing: 0
-  rating-display:
-    fontFamily: "'Airbnb Cereal VF', Circular, sans-serif"
-    fontSize: 64px
-    fontWeight: 700
-    lineHeight: 1.1
-    letterSpacing: -1px
-  body-md:
-    fontFamily: "'Airbnb Cereal VF', Circular, sans-serif"
-    fontSize: 16px
-    fontWeight: 400
-    lineHeight: 1.5
-    letterSpacing: 0
-  body-sm:
-    fontFamily: "'Airbnb Cereal VF', Circular, sans-serif"
-    fontSize: 14px
-    fontWeight: 400
-    lineHeight: 1.43
-    letterSpacing: 0
-  caption:
-    fontFamily: "'Airbnb Cereal VF', Circular, sans-serif"
-    fontSize: 14px
-    fontWeight: 500
-    lineHeight: 1.29
-    letterSpacing: 0
-  caption-sm:
-    fontFamily: "'Airbnb Cereal VF', Circular, sans-serif"
-    fontSize: 13px
-    fontWeight: 400
-    lineHeight: 1.23
-    letterSpacing: 0
-  badge:
-    fontFamily: "'Airbnb Cereal VF', Circular, sans-serif"
-    fontSize: 11px
-    fontWeight: 600
-    lineHeight: 1.18
-    letterSpacing: 0
-  micro-label:
-    fontFamily: "'Airbnb Cereal VF', Circular, sans-serif"
-    fontSize: 12px
-    fontWeight: 700
-    lineHeight: 1.33
-    letterSpacing: 0
-  uppercase-tag:
-    fontFamily: "'Airbnb Cereal VF', Circular, sans-serif"
-    fontSize: 8px
-    fontWeight: 700
-    lineHeight: 1.25
-    letterSpacing: 0.32px
-    textTransform: uppercase
-  button-md:
-    fontFamily: "'Airbnb Cereal VF', Circular, sans-serif"
-    fontSize: 16px
-    fontWeight: 500
-    lineHeight: 1.25
-    letterSpacing: 0
-  button-sm:
-    fontFamily: "'Airbnb Cereal VF', Circular, sans-serif"
-    fontSize: 14px
-    fontWeight: 500
-    lineHeight: 1.29
-    letterSpacing: 0
-  link:
-    fontFamily: "'Airbnb Cereal VF', Circular, sans-serif"
-    fontSize: 14px
-    fontWeight: 400
-    lineHeight: 1.43
-    letterSpacing: 0
-  nav-link:
-    fontFamily: "'Airbnb Cereal VF', Circular, sans-serif"
-    fontSize: 16px
-    fontWeight: 600
-    lineHeight: 1.25
-    letterSpacing: 0
+设计稿(三个方向的对比,A 就是这份):https://claude.ai/artifact/HLfpgoK3qgCTP9LGaoMGoM
 
-rounded:
-  none: 0px
-  xs: 4px
-  sm: 8px
-  md: 14px
-  lg: 20px
-  xl: 32px
-  full: 9999px
+**三条总原则**
 
-spacing:
-  xxs: 2px
-  xs: 4px
-  sm: 8px
-  md: 12px
-  base: 16px
-  lg: 24px
-  xl: 32px
-  xxl: 48px
-  section: 64px
+1. **一个主色,省着用。** 胭脂红只给"最重要的那一个动作"(想你、回答、主按钮)和少量强调。其他地方都是墨色和纸色。
+2. **线,不是影。** 卡片之间用 1px 细线分隔,不用阴影。只有真的浮在页面上的东西(悬浮 + 按钮、底部面板)才有一层阴影。
+3. **数字用衬线体。** 天数、金额、题目这些"值得被看见"的内容用衬线体(宋体风格),其他文字都用黑体。
 
-components:
-  button-primary:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
-    typography: "{typography.button-md}"
-    rounded: "{rounded.sm}"
-    padding: 14px 24px
-    height: 48px
-  button-primary-active:
-    backgroundColor: "{colors.primary-active}"
-    textColor: "{colors.on-primary}"
-    rounded: "{rounded.sm}"
-  button-primary-disabled:
-    backgroundColor: "{colors.primary-disabled}"
-    textColor: "{colors.on-primary}"
-    rounded: "{rounded.sm}"
-  button-secondary:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.button-md}"
-    rounded: "{rounded.sm}"
-    padding: 13px 23px
-    height: 48px
-  button-tertiary-text:
-    backgroundColor: transparent
-    textColor: "{colors.ink}"
-    typography: "{typography.button-md}"
-  button-pill-rausch:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
-    typography: "{typography.button-sm}"
-    rounded: "{rounded.full}"
-    padding: 10px 20px
-  search-orb:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
-    rounded: "{rounded.full}"
-    height: 48px
-  icon-button-circle:
-    backgroundColor: "{colors.surface-strong}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.full}"
-    height: 32px
-  icon-button-outline:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.full}"
-    height: 40px
-  top-nav:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.nav-link}"
-    height: 80px
-  product-tab-active:
-    backgroundColor: transparent
-    textColor: "{colors.ink}"
-    typography: "{typography.nav-link}"
-    rounded: "{rounded.none}"
-  product-tab-inactive:
-    backgroundColor: transparent
-    textColor: "{colors.muted}"
-    typography: "{typography.nav-link}"
-  search-bar-pill:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body-sm}"
-    rounded: "{rounded.full}"
-    padding: 14px 24px
-    height: 64px
-  search-field-segment:
-    backgroundColor: transparent
-    textColor: "{colors.ink}"
-    typography: "{typography.caption}"
-    padding: 8px 24px
-  category-strip:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.muted}"
-    typography: "{typography.button-sm}"
-  category-tab-active:
-    backgroundColor: transparent
-    textColor: "{colors.ink}"
-    typography: "{typography.button-sm}"
-    rounded: "{rounded.none}"
-  property-card:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body-sm}"
-    rounded: "{rounded.md}"
-  property-card-photo:
-    rounded: "{rounded.md}"
-  experience-card:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.title-md}"
-    rounded: "{rounded.md}"
-  city-link-block:
-    backgroundColor: transparent
-    textColor: "{colors.ink}"
-    typography: "{typography.title-sm}"
-  rating-display-card:
-    backgroundColor: transparent
-    textColor: "{colors.ink}"
-    typography: "{typography.rating-display}"
-  guest-favorite-badge:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.badge}"
-    rounded: "{rounded.full}"
-    padding: 4px 10px
-  new-tag:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.uppercase-tag}"
-    rounded: "{rounded.full}"
-    padding: 2px 6px
-  amenity-row:
-    backgroundColor: transparent
-    textColor: "{colors.ink}"
-    typography: "{typography.body-md}"
-    padding: 12px 0
-  reviews-card:
-    backgroundColor: transparent
-    textColor: "{colors.ink}"
-    typography: "{typography.body-sm}"
-  host-card:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body-sm}"
-    rounded: "{rounded.md}"
-    padding: 24px
-  reservation-card:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body-md}"
-    rounded: "{rounded.md}"
-    padding: 24px
-  date-picker-day:
-    backgroundColor: transparent
-    textColor: "{colors.ink}"
-    typography: "{typography.body-sm}"
-    rounded: "{rounded.full}"
-  date-picker-day-selected:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.on-dark}"
-    rounded: "{rounded.full}"
-  text-input:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body-md}"
-    rounded: "{rounded.sm}"
-    padding: 14px 12px
-    height: 56px
-  footer-light:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body-sm}"
-    padding: 48px 80px
-  footer-link:
-    backgroundColor: transparent
-    textColor: "{colors.ink}"
-    typography: "{typography.body-sm}"
-  legal-band:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.muted}"
-    typography: "{typography.caption-sm}"
+所有颜色、圆角、字号都写成 `src/index.css` 里的 CSS 变量。组件里只写 `var(--名字)`,不写死颜色值。深色模式只要换一套变量的值就行。
+
 ---
 
-## Overview
-
-Airbnb is the canonical example of a generous, photography-led consumer marketplace. The base canvas is **pure white** (`{colors.canvas}` — #ffffff) with deep near-black ink (`{colors.ink}` — #222222) for headlines and body, and a single voltage of **Rausch** (`{colors.primary}` — #ff385c) carrying every primary CTA, the search-button orb, the heart save state, and inline brand links. There is no secondary brand color in mainline marketing — the **Luxe purple** (`{colors.luxe}` — #460479) and **Plus magenta** (`{colors.plus}` — #92174d) tokens are sub-brand accents that only appear inside Airbnb Luxe / Plus contexts.
-
-Type runs **Airbnb Cereal VF** (a custom variable font Airbnb licenses), with **Circular** as the historic in-house fallback and a system stack underneath. Cereal sits at modest weights — display headlines render at 22–28px in weight 500–600, not the heavy 700+ weights that financial or enterprise systems lean on. The hero h1 ("Inspiration for future getaways") on the homepage is just 28px / 700, which would feel small on a typical SaaS page; here it works because the layout leans on photography (city collage, property cards) for visual weight rather than typographic muscle.
-
-The shape language is **soft**. Buttons are 8px radius (`{rounded.sm}`), property cards are ~14px (`{rounded.md}`), the search bar is fully pill-shaped (`{rounded.full}`), wishlist hearts and search orbs are circles (`{rounded.full}`), and category strip rounded corners run at 32px (`{rounded.xl}`). There is essentially no hard corner anywhere except the body grid itself — every interactive element is rounded.
-
-**Key Characteristics:**
-- Single accent color: `{colors.primary}` (#ff385c — "Rausch") carries every primary CTA, the search orb, the heart save state, and the brand wordmark. Used scarcely — most pages are 90% white + ink with one or two Rausch moments.
-- Custom variable type: `Airbnb Cereal VF`. Display weights sit at 500–700, body at 400. Modest weight is intentional — the system trusts photography for visual heft.
-- Three-product top nav: Homes, Experiences, Services — each with a hand-illustrated 32px icon and "NEW" badges (`{component.new-tag}`) on the two newer products. Active tab uses an underline rule (`{component.product-tab-active}`).
-- Pill-shaped global search bar: white surface, fully rounded (`{rounded.full}`), divided by 1px hairlines into Where / When / Who segments, terminated by a circular Rausch search orb (`{component.search-orb}`).
-- Property cards are photo-first: aspect-ratio rectangles with `{rounded.md}` corner clipping, swipeable image carousel, "Guest favorite" floating badge top-left, heart icon top-right, then 4–5 lines of meta beneath.
-- Editorial dropdowns (footer, language picker) are clean text columns over the white canvas — no card surface, no shadow.
-- The design system caps elevation at one shadow tier (`box-shadow: rgba(0,0,0,0.02) 0 0 0 1px, rgba(0,0,0,0.04) 0 2px 6px, rgba(0,0,0,0.1) 0 4px 8px`) — used on hover-floated cards and search/account dropdowns.
-- 8px base spacing system, with major sections at `{spacing.section}` (64px) — generous but not airy enough to feel editorial-magazine; the marketplace density wants more cards per scroll.
-
-## Colors
-
-### Brand & Accent
-- **Rausch** (`{colors.primary}` — #ff385c): The single brand color. Used for primary CTA backgrounds (Reserve, Continue), the search orb, the heart save state on property cards, and inline brand links. The most recognizable color in consumer travel.
-- **Rausch Active** (`{colors.primary-active}` — #e00b41): The press / pointer-down variant — slightly more saturated. Used on `{component.button-primary-active}`.
-- **Rausch Disabled** (`{colors.primary-disabled}` — #ffd1da): A pale tint used on disabled CTAs.
-- **Luxe Purple** (`{colors.luxe}` — #460479): Sub-brand accent for Airbnb Luxe. Only appears inside Luxe-branded surfaces — never in mainline marketing.
-- **Plus Magenta** (`{colors.plus}` — #92174d): Sub-brand accent for Airbnb Plus. Same scoping as Luxe — sub-product only.
-
-### Surface
-- **Canvas** (`{colors.canvas}` — #ffffff): The default page floor in light mode. **This app follows the phone's light/dark setting**: in dark mode the same CSS variables (in `src/index.css`) switch to a dark set (canvas #121212, ink #f5f5f5, etc.). Never hard-code colors in components so dark mode keeps working.
-- **Surface Soft** (`{colors.surface-soft}` — #f7f7f7): The lightest fill — used on disabled fields, sub-nav hover backgrounds, and the inline search filter band.
-- **Surface Strong** (`{colors.surface-strong}` — #f2f2f2): Slightly heavier fill — circular icon-button surface (e.g., the breadcrumb back-arrow and listing toolbar buttons).
-
-### Hairlines & Borders
-- **Hairline** (`{colors.hairline}` — #dddddd): The default 1px border tone — search bar dividers, table separators, footer column splitters, card 1px borders.
-- **Hairline Soft** (`{colors.hairline-soft}` — #ebebeb): A lighter divider used on long-scrolling editorial body separators.
-- **Border Strong** (`{colors.border-strong}` — #c1c1c1): A heavier stroke used on disabled outline buttons and form input outlines after focus.
-
-### Text
-- **Ink** (`{colors.ink}` — #222222): The dominant text color on light surfaces. Display headlines, body paragraphs, primary nav links, and most inline link text. Never pure black.
-- **Body** (`{colors.body}` — #3f3f3f): A secondary running-text color used inside long-form review and amenity copy where ink would feel too heavy.
-- **Muted** (`{colors.muted}` — #6a6a6a): Sub-titles inside city link blocks ("Cottage rentals", "Villa rentals"), inactive product-tab labels, footer category sub-labels, "View all" links.
-- **Muted Soft** (`{colors.muted-soft}` — #929292): Disabled link text. Used very sparingly.
-- **Star Rating** (`{colors.star-rating}` — #222222): The same ink token — Airbnb's star icon and "4.81" rating numbers all render in ink rather than a yellow/gold color, which is a deliberate brand choice (yellow stars feel cheap in travel context).
-- **On Primary** (`{colors.on-primary}` — #ffffff): White text on Rausch CTAs.
-
-### Semantic
-- **Error** (`{colors.primary-error-text}` — #c13515): Inline error text for form validation. Distinct from Rausch — slightly darker, more saturated red.
-- **Error Hover** (`{colors.primary-error-text-hover}` — #b32505): Darkens on link hover.
-- **Legal Link Blue** (`{colors.legal-link}` — #428bff): Inline links inside legal copy (Privacy, Terms). Only used inside the legal sub-band.
-
-### Scrim
-- **Scrim** (`{colors.scrim}` — #000000 at 50% opacity): The global modal backdrop tone — date picker, login dialog, language picker. Stored as the base hex; opacity is applied at render time.
-
-## Typography
-
-### Font Family
-The system runs **Airbnb Cereal VF** for everything — display, body, navigation, captions, microcopy. Fallbacks walk `Circular, -apple-system, system-ui, Roboto, "Helvetica Neue", sans-serif`. **Circular** is the historic in-house typeface still kept as the first non-variable fallback; system stacks back it up.
-
-There is no separate display family. The variable font carries the entire scale.
-
-### Hierarchy
-
-| Token | Size | Weight | Line Height | Letter Spacing | Use |
-|---|---|---|---|---|---|
-| `{typography.rating-display}` | 64px | 700 | 1.1 | -1px | Listing detail rating display ("4.81") |
-| `{typography.display-xl}` | 28px | 700 | 1.43 | 0 | Homepage h1 ("Inspiration for future getaways") |
-| `{typography.display-lg}` | 22px | 500 | 1.18 | -0.44px | Listing detail h1 ("Close to Fethiye Aliyah Bali Beach…") |
-| `{typography.display-md}` | 21px | 700 | 1.43 | 0 | Section heads inside listing detail ("What this place offers") |
-| `{typography.display-sm}` | 20px | 600 | 1.20 | -0.18px | Sub-section titles ("Things to know") |
-| `{typography.title-md}` | 16px | 600 | 1.25 | 0 | City link block titles ("Wilmington", "Athens") |
-| `{typography.title-sm}` | 16px | 500 | 1.25 | 0 | Footer column heads ("Support", "Hosting", "Airbnb") |
-| `{typography.body-md}` | 16px | 400 | 1.5 | 0 | Default running-text inside listing copy |
-| `{typography.body-sm}` | 14px | 400 | 1.43 | 0 | Card meta lines, dates, prices, distance text |
-| `{typography.caption}` | 14px | 500 | 1.29 | 0 | Search field segment labels ("Where", "When", "Who") |
-| `{typography.caption-sm}` | 13px | 400 | 1.23 | 0 | Footer legal line ("© 2026 Airbnb, Inc.") |
-| `{typography.badge}` | 11px | 600 | 1.18 | 0 | "Guest favorite" floating badge text |
-| `{typography.micro-label}` | 12px | 700 | 1.33 | 0 | Card amenity micro-labels ("Inline 6") |
-| `{typography.uppercase-tag}` | 8px | 700 | 1.25 | 0.32px (uppercase) | "NEW" badge on product nav tabs |
-| `{typography.button-md}` | 16px | 500 | 1.25 | 0 | Primary CTA button labels |
-| `{typography.button-sm}` | 14px | 500 | 1.29 | 0 | Pill button labels (category strip) |
-| `{typography.link}` | 14px | 400 | 1.43 | 0 | Inline body links |
-| `{typography.nav-link}` | 16px | 600 | 1.25 | 0 | Top product-nav labels (Homes, Experiences, Services) |
-
-### Principles
-Display weights stay modest. The homepage h1 at 28px / 700 is deliberately small — it tucks under the search bar so photography and the city-link grid carry visual hierarchy. The listing-detail h1 at 22px / 500 is even quieter; the listing photo banner does the work above it.
-
-The single typographically loud moment in the entire system is the **rating display** (`{typography.rating-display}` — 64px / 700) on listing pages. That is the only place the system trusts type alone to carry hierarchy — rating numbers are a peak trust signal, so they get the loudest treatment.
-
-### Note on Font Substitutes
-If Airbnb Cereal VF and Circular are unavailable, **Inter** is the closest open-source substitute. Adjust display headlines down by ~2% in line-height to match Cereal's slightly tighter cap height; otherwise the proportions transfer cleanly.
-
-## Layout
-
-### Spacing System
-- **Base unit:** 4px (with 2px micro-step).
-- **Tokens:** `{spacing.xxs}` 2px · `{spacing.xs}` 4px · `{spacing.sm}` 8px · `{spacing.md}` 12px · `{spacing.base}` 16px · `{spacing.lg}` 24px · `{spacing.xl}` 32px · `{spacing.xxl}` 48px · `{spacing.section}` 64px.
-- **Section padding (vertical):** `{spacing.section}` (64px) for major page bands; tighter than typical SaaS marketing (80–96px) because marketplace pages need higher card density per scroll.
-- **Card internal padding:** `{spacing.lg}` (24px) for `{component.host-card}` and `{component.reservation-card}`; `{spacing.base}` (16px) for property-card meta block; `{spacing.sm}` (8px) for caption / date-row gutters.
-- **Gutters:** `{spacing.base}` (16px) between cards in the homepage city grid; `{spacing.lg}` (24px) inside footer column gutters; `{spacing.xs}` (4px) on dense category-strip dividers.
-
-### Grid & Container
-- **Max content width:** ~1280px centered on the homepage and editorial pages. Listing detail pages cap closer to 1080px to keep the photo banner and reservation rail readable.
-- **City link grid (homepage footer):** 6-column grid at desktop with each cell housing a city name in `{typography.title-md}` and a category sub-label in `{typography.body-sm}` muted.
-- **Listing detail:** 2-column with photo / amenity body on the left (~64% width) and a sticky reservation card (`{component.reservation-card}`) on the right (~32%).
-- **Footer:** 3-column link list (Support / Hosting / Airbnb) at desktop, collapsing to 1-column on mobile.
-
-### Whitespace Philosophy
-The system gives editorial bands 64px of vertical breathing room but compresses card grids — property and city-link cards sit just 16px apart. The contrast is intentional: the page reads as "open hero, dense marketplace below," reinforcing the marketplace nature without overwhelming the visitor at the fold.
-
-## Elevation
-
-The system has essentially **one shadow tier** plus the flat baseline.
-
-- **Flat (no shadow):** Body, hero, footer, all editorial bands — 95% of surfaces.
-- **Card hover float:** `box-shadow: rgba(0, 0, 0, 0.02) 0 0 0 1px, rgba(0, 0, 0, 0.04) 0 2px 6px 0, rgba(0, 0, 0, 0.1) 0 4px 8px 0` — applied to property cards on pointer hover, the search bar at rest, and the dropdown menus (account menu, language picker, date picker). This is the single shadow definition in the entire system.
-- **Modal scrim:** `{colors.scrim}` rendered at 50% opacity — the global modal backdrop. Used on date pickers, login dialogs, language picker.
-
-The floating bottom tab bar is the one exception to flat white: it uses a translucent frosted-glass surface (72% canvas + `backdrop-filter: blur(20px) saturate(180%)`, from apple-design) together with the single shadow. There are no progressive elevation tiers — the system either has the one shadow or none. Depth comes from photography, the white-on-white surface separation, and rounded-corner clipping rather than from layered shadows.
-
-## Components
-
-### Buttons
-
-**`button-primary`** — Rausch fill, white text, 8px radius, 14×24px padding, 48px height, weight 500. The most common CTA across the system: "Reserve", "Continue", "Search", account-flow primaries.
-
-**`button-primary-active`** — The press state. Background flips to `{colors.primary-active}` and the button scales down to 0.97 for 120ms with `--ease-out` (mobile-native / emil-design-eng). No shadow change. Every tappable element (buttons, links, tab items) gets the same scale-on-press; reduced-motion users get none.
-
-**`button-primary-disabled`** — Pale Rausch tint at #ffd1da with white text. Cursor not-allowed.
-
-**`button-secondary`** — White fill with ink text and a 1px ink outline. 8px radius. Used for "Save", "Cancel", and inverse CTAs over Rausch surfaces.
-
-**`button-tertiary-text`** — Plain ink text, no surface, no border. Underlined on hover. Used for "Show more" type links and modal close labels.
-
-**`button-pill-rausch`** — A pill-shaped Rausch CTA used on featured cells (e.g., "Become a host" sub-CTA) — 9999px radius, 10×20px padding, 14px label.
-
-### Search Surface
-
-**`search-bar-pill`** — The signature global search bar. White fill, 9999px radius, 64px height, 1px hairline 1px-shadow border. Internally divided by vertical hairline rules into `{component.search-field-segment}` cells (Where / When / Who). Each segment holds an uppercase caption label above a placeholder line in `{typography.caption}`.
-
-**`search-orb`** — The circular Rausch orb terminating the right edge of the search bar. 48×48px, fully rounded, white magnifying-glass icon centered. The hottest single color moment on the homepage.
-
-### Top Navigation
-
-**`top-nav`** — White surface, 80px height, 1px bottom hairline. The Airbnb wordmark sits flush left, the three product tabs (Homes / Experiences / Services) sit in the dead center, and account utilities (host link, language globe, account menu) sit flush right.
-
-**`product-tab-active`** — Ink label in `{typography.nav-link}`, 32px hand-illustrated icon, 2px ink underline rule beneath the icon-label pair.
-
-**`product-tab-inactive`** — Muted label, illustrated icon, no underline. Becomes active on click.
-
-**`new-tag`** — A tiny rounded-pill badge (`{rounded.full}`) anchored top-right of an icon, carrying the uppercase "NEW" label in `{typography.uppercase-tag}` (8px / 700 with 0.32px tracking, uppercase). Used on Experiences and Services to signal recency.
-
-### Listing Cards
-
-**`property-card`** — A photo-first card. 1:1 aspect-ratio image with `{rounded.md}` corner clipping, image carousel dots overlay, "Guest favorite" floating badge top-left (`{component.guest-favorite-badge}`), and a heart icon top-right (`{component.icon-button-circle}` in default outlined state, Rausch-filled when saved). Beneath the image: 4–5 lines of meta — title (`{typography.title-md}`), distance / dates (`{typography.body-sm}` muted), and price ("$X night") right-aligned.
-
-**`property-card-photo`** — The photo plate itself, separated as a token because some surfaces (wishlist, search results) reuse just the photo without the meta block.
-
-**`experience-card`** — A taller-aspect card (4:5) for experience listings. Same `{rounded.md}` clipping, floating "NEW" badge top-left, heart top-right, and a single-line title beneath.
-
-**`guest-favorite-badge`** — White rounded pill (`{rounded.full}`) at 11px / 600 weight. Sits over the photo with the system's only shadow tier applied for elevation.
-
-### Listing Detail
-
-**`rating-display-card`** — The signature listing-detail moment. A 64px / 700 rating number ("4.81") flanked left and right by tiny laurel-wreath SVG ornaments. Beneath the rating: "Guest favorite" tagline and a row of ink stat columns. The largest typographic weight in the whole system.
-
-**`amenity-row`** — A 1-column list of amenity icons + ink labels in `{typography.body-md}`. 12px row padding, no border between rows; section is closed by a 1px hairline divider above and below.
-
-**`reviews-card`** — A 2-column grid of review excerpts. Each column holds an author row (avatar, name, date) above a 3-line excerpt with "Show more" tertiary link.
-
-**`host-card`** — A white card with `{rounded.md}` rounding and 24px padding holding a host avatar, name, "Superhost" badge, response-rate stat, and a "Contact host" `{component.button-secondary}`.
-
-**`reservation-card`** — The sticky right-rail card on listing detail pages. White surface, `{rounded.md}` rounding, 1px hairline border, 1px shadow tier elevation, 24px padding. Contains: nightly price (`{typography.display-md}` ink), date-range selector, guest-count stepper, "Reserve" primary CTA full-width, and a fee breakdown stack beneath in `{typography.body-sm}`.
-
-### Date Picker
-
-**`date-picker-day`** — A 40×40px circular cell carrying the day number in `{typography.body-sm}`. Default state is transparent fill, ink text.
-
-**`date-picker-day-selected`** — Ink fill, white text, full circle (`{rounded.full}`). Range states between two selected days carry a `{colors.surface-soft}` lozenge background that connects them.
-
-### Forms
-
-**`text-input`** — White surface, 1px hairline outline, `{rounded.sm}` 8px radius, 56px height, 14×12px padding. Stacked label above (in `{typography.caption}` muted), placeholder text in `{typography.body-md}` muted. On focus, the border thickens to 2px ink and the border color flips to `{colors.ink}` — no glow, no ring.
-
-### Footer
-
-**`footer-light`** — White surface (matches the page canvas — Airbnb has no contrast footer), 48×80px padding. Three columns of link blocks (Support / Hosting / Airbnb), separated by generous 24px gutters. Each column heads with a `{typography.title-sm}` ink label and stacks `{component.footer-link}` rows in `{typography.body-sm}` ink.
-
-**`legal-band`** — A bottom strip beneath the footer columns carrying the copyright line, language picker (globe icon + "English (US)" link), currency picker, and social icons (Facebook, X, Instagram). All text in muted `{colors.muted}` at `{typography.caption-sm}`.
-
-## Responsive Behavior
-
-| Name | Width | Key Changes |
+## 1. 颜色
+
+### 1.1 基础色
+
+| 变量 | 用途 | 浅色 | 深色 |
+|---|---|---|---|
+| `--primary` | 主色:想你按钮、主按钮、强调线 | `#A8434F` | `#E58A92` |
+| `--primary-active` | 主色按下去 | `#8E3540` | `#D27880` |
+| `--primary-soft` | 主色的淡底(选中态、头像底) | `#F2E1DF` | `#3A2327` |
+| `--primary-ink` | 写在淡底上 / 小标签的主色文字 | `#8E3540` | `#F0A6AC` |
+| `--primary-disabled` | 主按钮不能点时 | `#E4C3C6` | `#4A2E31` |
+| `--on-primary` | 主色按钮上的字 | `#FFFFFF` | `#2A0F13` |
+| `--ink` | 标题、最重要的字、深色按钮底 | `#1F1A17` | `#F2ECE4` |
+| `--on-ink` | 写在 `--ink` 底上的字 | `#F6F2EC` | `#14110E` |
+| `--body` | 正文 | `#4A423D` | `#CEC5BA` |
+| `--muted` | 小字、日期、说明 | `#6F655F` | `#9C9187` |
+| `--muted-soft` | 只给图标和装饰用,**不能用于文字** | `#A39890` | `#6B625A` |
+| `--canvas` | 页面背景(纸) | `#F6F2EC` | `#14110E` |
+| `--surface-soft` | 卡片 | `#FFFDF9` | `#1E1A16` |
+| `--surface-raised` | 卡片里再浮起来的小块 | `#FFFFFF` | `#28231E` |
+| `--surface-strong` | 输入框底、分段控件底、进度条轨道 | `#EEE7DE` | `#2A2520` |
+| `--surface-sheet` | 底部升起的面板 | `#FFFDF9` | `#221D19` |
+| `--hairline` | 卡片边框、列表分割线 | `#E5DCD1` | `#2F2924` |
+| `--hairline-soft` | 卡片**内部**更淡的分割线 | `#EEE7DE` | `#28231E` |
+| `--border-strong` | 输入框聚焦前的边框 | `#CFC4B7` | `#4A423B` |
+| `--skeleton` | 骨架屏灰块 | `#E9E2D8` | `#2A2520` |
+| `--error` | 错误文字、错误边框 | `#B42318` | `#F08A70` |
+| `--error-soft` | 错误提示的淡底 | `#FBE4DF` | `#3D1F18` |
+
+文字对比度都检查过:`--muted` 放在纸色和卡片上都 ≥ 4.5:1,小字也看得清。
+
+**深色模式的层次**(和 iPhone 一样,越靠上的层越亮):页面 `--canvas` → 卡片 `--surface-soft` → 面板 `--surface-sheet` → 浮块 `--surface-raised`。所有灰色都带一点暖棕色,不用纯灰。
+
+### 1.2 两个人的颜色
+
+首页状态卡、记账里"谁付的"会用到:
+
+| 变量 | 是谁 | 浅色 | 深色 |
+|---|---|---|---|
+| `--me` | 我 | 同 `--primary` | 同 `--primary` |
+| `--her` | 她 | `#6E7C4F`(橄榄绿) | `#A9B784` |
+
+### 1.3 记账分类图标的底色
+
+圆角方块的底色用淡色,图标本身用对应的图表色(见 1.4)。
+
+| 变量 | 分类 | 浅色 | 深色 |
+|---|---|---|---|
+| `--cat-food` | 餐饮 | `#F4E1E3` | `#3A2227` |
+| `--cat-transport` | 交通 | `#E1EAF4` | `#1F2A38` |
+| `--cat-shopping` | 购物 | `#F5E9D3` | `#382C17` |
+| `--cat-fun` | 娱乐 | `#ECE4F4` | `#2C2438` |
+| `--cat-home` | 生活 | `#E2EDDD` | `#1F2E1C` |
+| `--cat-drink` | 饮料 | `#F7E4D6` | `#3A2719` |
+| `--cat-gift` | 礼物 | `#D9EFEC` | `#14302D` |
+| `--cat-travel` | 旅行 | `#F0DFEB` | `#33202E` |
+| `--cat-study` | 学习 | `#E9EEDA` | `#2A301C` |
+| `--cat-health` | 健康 | `#F6E0DC` | `#3A221F` |
+| `--cat-bills` | 账单 | `#ECE6DC` | `#2C2721` |
+| `--cat-other` | 其他 | `#EAE5DF` | `#29241F` |
+
+### 1.4 图表配色
+
+这 8 个颜色用 dataviz skill 的检查脚本验证过:亮度、饱和度、和背景的对比、色弱的人能不能分清,都在纸色和深色卡片上测过。颜色**跟着分类走**,不跟着排名走(餐饮永远是玫瑰色)。
+
+| 变量 | 分类 | 浅色 | 深色 |
+|---|---|---|---|
+| `--chart-food` | 餐饮 | `#B8455A` | `#C9566A` |
+| `--chart-transport` | 交通 | `#3A78C0` | `#4A88D0` |
+| `--chart-shopping` | 购物 | `#B87F1E` | `#B98420` |
+| `--chart-fun` | 娱乐 | `#7E55B0` | `#9068C4` |
+| `--chart-home` | 生活 | `#2E7A2C` | `#3D7A2A` |
+| `--chart-drink` | 饮料 | `#D8743C` | `#D47A44` |
+| `--chart-gift` | 礼物 | `#00968C` | `#00A196` |
+| `--chart-travel` | 旅行 | `#8F3A78` | `#A54A8C` |
+| `--chart-rest` | 第 9 个起合成"其他" | `#8A8078` | `#7D746C` |
+
+图表的规则:
+
+- 「生活」和「饮料」在红绿色弱的人眼里比较接近,所以图表**一定要带文字标签或图例**,不能只靠颜色区分。
+- 图表里的文字(数值、标签)用 `--ink` / `--body` / `--muted`,不要用系列的颜色。
+- 堆叠条高 10px,段与段之间留 3px 空隙,每段圆角 3px。
+- 环形图的线宽 14px,段之间留 4px 空隙。
+
+---
+
+## 2. 字体
+
+| 变量 | 用途 | 值 |
 |---|---|---|
-| Mobile | < 744px | Top nav collapses to logo + hamburger; product tabs hide behind a sheet; search bar collapses to a single tappable pill; property cards stack 1-up; city grid 1-column; listing detail collapses reservation card to a sticky bottom bar. |
-| Tablet | 744–1128px | Top nav keeps product tabs but search bar narrows; property cards 2-up; city grid 2–3 column; reservation card stays sticky right-rail at narrower width. |
-| Desktop | 1128–1440px | Full top nav with three product tabs centered; search bar at full pill width with all 3 segments visible; property cards 4-up; city grid 6-column; listing detail 2-column with reservation rail. |
-| Wide | > 1440px | Content width caps at 1440px on listing/search pages and ~1280px on editorial; gutters absorb the rest. |
+| `--font` | 正文、按钮、所有界面文字 | `-apple-system, 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif` |
+| `--font-serif` | 大数字、页面标题、卡片标题、题目 | `'Songti SC', 'Noto Serif SC', 'STSong', serif` |
 
-### Touch Targets
-- Primary CTAs at minimum 48×48px (above WCAG AAA).
-- Search orb is 48×48px circular — the most-tapped element on the page.
-- Heart save button is 32×32px circular — borderline for AAA but compensated by a generous 12px padding inside the photo card.
-- Date-picker day cells are 40×40px circular.
+iPhone 自带「宋体-简」(Songti SC),所以在 iPhone 上不用下载字体,打开就快。在别的设备上,会退回到 Noto Serif SC 或系统自带的衬线字体。
 
-### Collapsing Strategy
-- Top product tabs collapse into a hamburger sheet below 744px.
-- Search bar's 3 segments collapse into a single-tap entry that opens a full-screen search overlay on mobile.
-- Property and city-link grids drop column counts cleanly at each breakpoint — never reflow rows; always reduce columns.
-- Reservation card on listing detail switches from sticky right-rail to a sticky bottom bar on mobile, carrying just the "Reserve" CTA + nightly price summary.
+### 字号层级
 
-## Known Gaps
+| 名字 | 字号 / 行高 | 字体 | 字重 | 用在哪 |
+|---|---|---|---|---|
+| `display` | 76 / 1 | serif | 600 | 首页"在一起 1,024 天"的数字 |
+| `amount` | 48 / 1 | serif | 600 | 记账本月总额 |
+| `title-lg` | 27 / 1.5 | serif | 600 | 每日一问的题目 |
+| `title` | 20 / 1.3 | serif | 600 | 页面标题(顶部导航) |
+| `title-sm` | 18 / 1.35 | serif | 600 | 卡片里的主要一句(状态、约会内容) |
+| `body` | 16 / 1.6 | sans | 400 | 正文、输入框(**至少 16px**,不然 iPhone 会自动放大) |
+| `body-sm` | 15 / 1.5 | sans | 400 / 500 | 列表行、按钮文字 |
+| `label` | 13 / 1.5 | sans | 400 | 日期、地点、次要信息(用 `--muted`) |
+| `eyebrow` | 12 / 1.5 | sans | 400 | 卡片顶上的小标签,如"约会邀请"(字间距 0.15em,颜色 `--primary-ink` 或 `--muted`) |
+| `tab` | 10 / 1.2 | sans | 400 / 500 | 底部 Tab 文字 |
 
-- **Hover state colors:** intentionally not documented per the global no-hover policy — Airbnb's actual `:hover` styling for property cards is a subtle elevation lift, but precise extraction is unreliable.
-- **Loading states / skeleton screens:** not visible on the extracted surfaces.
-- **Map view styling:** the search-results map uses Mapbox-tinted tiles with custom Rausch markers; not captured here.
-- **Form input error states:** error text color (`{colors.primary-error-text}`) is documented, but the full input outline + helper-text combination on validation failure was not visible in the captured surfaces.
-- **Sub-brand palettes:** Luxe (`{colors.luxe}`) and Plus (`{colors.plus}`) are documented as tokens, but their full sub-system (typography overrides, surface treatment) lives on separate sub-domains and is not captured here.
+- **字重只用三种:** 400(正文)、500(强调、选中)、600(衬线标题)。不用 700 以上,粗字会破坏"安静"的感觉。
+- **金额:** 衬线体数字 + 前面的 `RM`。`RM` 比数字小一号,数字用千分位(`1,286.40`)。
+- **大数字:** 字间距 `-0.02em`,看起来更紧凑。
 
-## Mobile & Motion (from the installed skills)
+---
 
-These rules come from the `mobile-native`, `emil-design-eng` and `apple-design` skills and **override** anything above that conflicts.
+## 3. 圆角、间距、阴影
 
-- **Press feedback:** `:active` scales to 0.97, 120ms, `--ease-out` (`cubic-bezier(0.23, 1, 0.32, 1)`). Respect `prefers-reduced-motion`.
-- **Sheets / drawers:** slide up from the bottom (`translateY(100%)` → 0) in 300ms with `--ease-drawer` (`cubic-bezier(0.32, 0.72, 0, 1)`).
-- **Animation:** UI motion stays under 300ms, never `ease-in`, never `transition: all`.
-- **Hover:** any `:hover` style must sit inside `@media (hover: hover) and (pointer: fine)`.
-- **Inputs:** font size at least 16px (prevents iPhone zoom). Never disable zoom.
-- **Controls:** buttons/links use `touch-action: manipulation` and `user-select: none`; body text stays selectable.
-- **Page:** `overscroll-behavior: none`, safe-area insets with `viewport-fit=cover`, `theme-color` per color scheme.
-- **Dark mode:** supported via CSS variables (see Colors > Surface).
-- **Expense category colors:** the round category icons on the expenses list use soft tints (`--cat-food`, `--cat-transport`, `--cat-shopping`, `--cat-fun`, `--cat-home`, `--cat-other` in `src/index.css`, each with a darker dark-mode value). These are the only extra colors beyond Rausch; use them only for category icons, never for buttons or text.
-- **Floating action button:** the expenses page has a 56px Rausch circular "+" at bottom-right, above the tab bar (single shadow tier, scales on press like other buttons).
-- **Day-grouped lists:** long lists group by day: a muted small heading (date, weekday, that day's total) above one `surface-soft` rounded card; rows inside are separated by `hairline-soft`.
+### 圆角
+
+| 变量 | 值 | 用在哪 |
+|---|---|---|
+| `--radius-sm` | 8px | 小色块、标签、骨架条 |
+| `--radius-md` | 12px | 分类图标的方块底、输入框 |
+| `--radius-lg` | 18px | 卡片 |
+| `--radius-xl` | 24px | 底部面板的上面两个角 |
+| `--radius-full` | 9999px | 按钮、头像、悬浮 + 按钮 |
+
+### 间距(以 4 为单位)
+
+`4 · 8 · 12 · 16 · 20 · 24 · 32`
+
+| 变量 / 场合 | 值 |
+|---|---|
+| `--gutter` 页面左右留白 | 24px |
+| 区块之间(卡片和卡片) | 18–22px |
+| 卡片内边距 | 16px(紧凑) / 18px(标准) |
+| 卡片里元素之间 | 10–14px |
+| 列表行上下内边距 | 12px |
+| 两张并排卡片之间 | 12px |
+| 顶部导航高度 | 40px(在 iPhone 安全区下面) |
+
+### 阴影
+
+全 app **只有一种阴影**,而且只给浮起来的东西(悬浮 + 按钮、底部面板、弹出菜单)用。卡片不用阴影,用 `--hairline` 边框。
+
+| 变量 | 浅色 | 深色 |
+|---|---|---|
+| `--shadow` | `0 8px 24px rgba(31, 26, 23, 0.10), 0 1px 2px rgba(31, 26, 23, 0.06)` | `0 8px 24px rgba(0, 0, 0, 0.5)` |
+
+---
+
+## 4. 组件
+
+### 按钮
+
+所有按钮都是胶囊形(`--radius-full`)。文字用 15–16px、字重 500。
+
+| 种类 | 样式 | 什么时候用 |
+|---|---|---|
+| **主按钮** | 底 `--primary`,字 `--on-primary`,按下变 `--primary-active` | 一个页面最多一个:想你、回答、保存 |
+| **深色按钮** | 底 `--ink`,字 `--on-ink` | "好呀"这种肯定的回应、导航栏右边的"记一笔" |
+| **描边按钮** | 透明底,1px `--hairline` 边框,字 `--ink` | 和主按钮 / 深色按钮并排的次要选择(换个时间、取消) |
+| **文字按钮** | 无底无边,字 `--primary-ink` | 卡片里的"查看全部"这类链接 |
+
+| 尺寸 | 高度 | 左右内边距 |
+|---|---|---|
+| 大 | 56px | 撑满 |
+| 标准 | 44px | 20px |
+| 小 | 36px | 16px |
+
+- 不能点时:底换成 `--primary-disabled`,字保持 `--on-primary`。
+- 小按钮看起来是 36px 高,但点击范围要扩大到 44px(可以用透明 padding 或伪元素)。
+- 想你按钮:大主按钮,左边一颗实心爱心图标,文字字间距 0.2em。右边用衬线数字显示"今天第几次"。
+
+### 卡片
+
+- 底 `--surface-soft`,1px `--hairline` 边框,圆角 `--radius-lg`(18px),内边距 16 或 18px,**没有阴影**。
+- 内部的层次:小标签(`eyebrow`) → 衬线主句(`title-sm`) → 次要信息(`label`,`--muted`)。
+- 两张并排时用 grid 两列,中间 12px。
+- 卡片里的分割线用 `--hairline-soft`。
+
+### 列表行
+
+- 左边一个 40px 的圆角方块图标(`--radius-md`,底色是 `--cat-*`,图标颜色是对应的 `--chart-*`)。
+- 中间:名称(15px / 500)+ 下面一行小字(12px,`--muted`)。
+- 右边:衬线数字。
+- 行与行之间用 1px `--hairline` 分隔。列表整体不加卡片框,直接放在纸色背景上。
+
+### 输入框
+
+- **单独的输入框:** 底 `--surface-soft`,1px `--border-strong` 边框,圆角 `--radius-md`,高 48px,左右 14px,字号 16px。
+- **聚焦时:** 边框换成 `--ink`,不加发光效果。
+- **出错时:** 边框换成 `--error`,下面一行 13px `--error` 文字说明哪里错了。
+- **卡片里的长文本**(每日一问回答、笔记):textarea 不加边框、透明底,直接写在卡片里;卡片本身就是输入框的边界。
+- placeholder 用 `--muted`。
+
+### 顶部导航
+
+- 高 40px,在安全区下面。左边是衬线 20px 的页面标题;右边最多两个操作(小深色按钮,或 36px 的图标按钮)。
+- 没有背景色,也没有分割线,直接融在纸里。
+- 页面往下滚动时,可以加上 `--canvas` 底色和一条 `--hairline` 底线。
+- 可以切换月份的标题:标题后面加一个小下箭头(`--muted`)。
+
+### 底部 Tab 栏
+
+- 平铺在最底部(不是悬浮胶囊)。底色 `--canvas`,顶部 1px `--hairline` 线。
+- 5 个等宽:首页 / 记账 / 一问 / 回忆 / 我们。
+- 图标 24px 线性图标,线宽 1.6;文字 10px,图标和文字之间 3px。
+- **选中:** 图标和文字都是 `--ink`,文字 500。**没选中:** `--muted`,文字 400。
+- Tab 栏**不用主色**,让胭脂红留给页面里真正重要的按钮。
+- 高度:56px 本体 + iPhone 底部安全区(`env(safe-area-inset-bottom)`)。
+
+### 其他
+
+- **头像:** 32px 圆形。"我"用 `--primary-soft` 底和 `--primary-ink` 字,"她"用 `--surface-soft` 底加 `--hairline` 描边。两个头像重叠 8px,外圈 2px `--canvas` 色。
+- **悬浮 + 按钮:** 56px 圆形,底 `--primary`,带 `--shadow`,放在右下角、Tab 栏上方 12px。
+- **底部面板:** 底 `--surface-sheet`,上面两个角 `--radius-xl`,顶部中间一条 36×4 的小横条(颜色 `--hairline`)。
+- **锁住的内容**(每日一问里对方的答案):用两条 `--body` 色的圆角条代替文字,加 `blur(5px)` 和 0.7 透明度,右上角放一个锁图标。
+- **强调短线:** 题目上方一条 28×2 的 `--primary` 短横线,用来代替"每日一问"这类说明文字。
+- **图标:** 线性图标,线头圆角,线宽 1.6(小尺寸用 1.8–2)。不用 emoji 当图标。
+
+---
+
+## 5. Mobile & Motion(来自 skills,和上面冲突时以这里为准)
+
+这些规则来自 `mobile-native`、`emil-design-eng`、`apple-design` 这几个 skills。
+
+- **按下反馈:** `:active` 时缩小到 0.97,120ms,曲线 `--ease-out`(`cubic-bezier(0.23, 1, 0.32, 1)`)。要尊重系统的"减少动态效果"设置(`prefers-reduced-motion`)。
+- **底部面板 / 抽屉:** 从下面滑上来(`translateY(100%)` → 0),300ms,曲线 `--ease-drawer`(`cubic-bezier(0.32, 0.72, 0, 1)`)。
+- **动画:** 界面动画都在 300ms 以内,不用 `ease-in`,不写 `transition: all`。
+- **Hover:** 所有 `:hover` 样式都要放在 `@media (hover: hover) and (pointer: fine)` 里面。
+- **输入框:** 字号至少 16px(防止 iPhone 自动放大),也不要禁止用户缩放。
+- **按钮和链接:** 加 `touch-action: manipulation` 和 `user-select: none`;正文文字保持可以选中。
+- **页面:** `overscroll-behavior: none`;用 `viewport-fit=cover` 加安全区边距;`theme-color` 浅色用 `#F6F2EC`,深色用 `#14110E`。
+- **长列表按天分组:** 每天上面一行 `--muted` 小字标题(日期、星期、当天合计),下面接那天的行。
