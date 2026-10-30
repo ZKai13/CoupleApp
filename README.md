@@ -16,7 +16,7 @@
 | 🎞️ 回忆 | 时间线,每条最多 9 张照片,标签筛选,全屏左右滑看图 |
 | 🌟 心愿清单 | 我的 / ta 的心愿;只能写自己的,可以"帮 ta 实现";每个心愿下面可以留言 |
 | 🍜 想吃想看 | 想吃 / 想看;价位、地区筛选;🎲 今天吃什么;照片和地图位置 |
-| 💰 记账 | "我们的"和"我的"两本账;对半分 / 替对方付 / 自己花;结清;12 个分类;付款方式;分析页(分类环形图、付款方式、最近 6 个月) |
+| 💰 记账 | Apple Pay / TNG 截图 / 敲手机背面自动送进"待确认"(设定见 [SHORTCUTS_SETUP.md](SHORTCUTS_SETUP.md));"我们的"和"我的"两本账;对半分 / 替对方付 / 自己花;结清;12 个分类;付款方式;分析页(分类环形图、付款方式、最近 6 个月) |
 | 💝 纪念日 | 倒数日、里程碑印章(第 1000 天…)、显示是谁加的 |
 | 💌 约会 | 发起约会邀请(时间、地点、行程),对方答应或想改 |
 | 🗺️ 恋爱地图 | 想去 / 去过的地方,攻略和参考价格 |
@@ -70,6 +70,7 @@
 | 今天的状态 | `daily_status.sql` → `daily_status_custom.sql` |
 | 每日一问 | `daily_questions.sql` |
 | 想你 | `miss_you.sql` |
+| 快捷指令自动记账 | `quick_expense.sql`,然后照 [SHORTCUTS_SETUP.md](SHORTCUTS_SETUP.md) 部署 `quick-expense` |
 | 通知 | `push.sql`,然后照 [supabase/PUSH_SETUP.md](supabase/PUSH_SETUP.md) 设置 Edge Function 和 Webhook |
 
 ### 安全
@@ -89,7 +90,7 @@ src/
   lib/          工具和设置(supabase 连接、日期、分类、题库、通知、照片网址、删除动画 vanish)
 supabase/
   *.sql         数据库的 SQL 文件
-  functions/    Edge Function(寄通知)
+  functions/    Edge Function(notify 寄通知、quick-expense 快捷指令记账)
 public/         图标、PWA 设置(manifest)、Service Worker(sw.js)
 ```
 
