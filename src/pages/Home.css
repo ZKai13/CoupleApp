@@ -90,11 +90,6 @@
   border-radius: var(--radius-md);
 }
 
-.home-event-skeleton {
-  height: 44px; /* 和一行"接下来的日子"一样高 */
-  border-radius: var(--radius-md);
-}
-
 .home-question-skeleton {
   width: 80%;
   height: 20px;
@@ -105,16 +100,6 @@
   width: 72px;
   height: 16px;
   margin-top: 6px;
-}
-
-.home-spent-skeleton {
-  width: 96px;
-}
-
-.home-mood-skeleton {
-  width: 16px;
-  height: 16px;
-  border-radius: var(--radius-full);
 }
 
 /* 想你:一整条大按钮 + 右边"今天点了几次";对方想你的次数在下面一行 */
@@ -207,89 +192,9 @@
   }
 }
 
-/* 接下来的日子:一行一个,细线隔开;7 天内的天数变成胭脂色 */
-.home-event {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-  color: inherit;
-  text-decoration: none;
-}
-
-.home-event + .home-event {
-  border-top: 1px solid var(--hairline-soft);
-}
-
-.home-event-title {
-  min-width: 0;
-  font-size: 15px;
-  font-weight: 500;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.home-event-left {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--muted);
-}
-
-.home-event.is-soon .home-event-left {
-  color: var(--primary-ink);
-}
-
 .home-next-title {
   font-size: 18px;
   font-weight: 700;
-}
-
-.home-toggle {
-  align-self: flex-start;
-  display: flex;
-  gap: 4px;
-  padding: 3px;
-  background: var(--surface-raised);
-  border-radius: var(--radius-full);
-}
-
-.home-toggle-item {
-  height: 28px;
-  padding: 0 10px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
-  background: none;
-  border: none;
-  border-radius: var(--radius-full);
-  cursor: pointer;
-}
-
-.home-toggle-item.is-on {
-  color: var(--primary);
-  background: var(--primary-soft);
-}
-
-/* 数字这一块可以点,去记账页 */
-.home-spent-link {
-  color: inherit;
-  text-decoration: none;
-}
-
-.home-spent {
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
 }
 
 /* 那年今天:左边缩略图,右边标题和"N 年前",整行可以点 */
@@ -329,96 +234,6 @@
   font-size: 14px;
   font-weight: 500;
   color: var(--primary-ink);
-}
-
-/* 最下面"看看就好的":两个小方块并排 */
-.home-tiles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 16px;
-}
-
-.home-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  min-height: 136px;
-  padding: 16px;
-  color: var(--ink);
-  text-decoration: none;
-  background: var(--surface-soft);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-}
-
-.home-tile-title {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
-}
-
-/* 切换"我们的 / 我的"、心情小表情:都贴在小方块底部,两个方块底部对齐 */
-.home-tile .home-toggle,
-.home-mood-rows {
-  margin-top: auto;
-}
-
-.home-mood-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.home-mood-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-/* 5 天平均分开,每格一样宽,上下两行的格子对得齐 */
-.home-mood-days {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  justify-content: space-between;
-}
-
-.home-mood {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 22px;
-  font-size: 17px;
-  line-height: 1;
-}
-
-/* 日期那一排:前面空出和头像一样宽的位置 */
-.home-mood-spacer {
-  flex: none;
-  width: 18px;
-}
-
-.home-mood-date {
-  height: 16px;
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--muted);
-}
-
-.home-mood-date.is-today {
-  font-weight: 700;
-  color: var(--primary);
-}
-
-/* 那天没选:淡淡的小圆点,和表情在同一个格子里居中 */
-.home-mood-dot {
-  width: 6px;
-  height: 6px;
-  background: var(--border-strong);
-  border-radius: var(--radius-full);
-  opacity: 0.6;
 }
 
 /* "开启通知"提示条:一行文字 + 开启按钮 + 关掉 */
@@ -471,4 +286,26 @@
   flex-basis: 100%;
   font-size: 13px;
   color: var(--error);
+}
+
+/* 天数下面:接下来最近的一个日子,一行小字;7 天内变成胭脂色 */
+.home-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  min-height: 32px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--body);
+  text-decoration: none;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+}
+
+.home-next.is-soon {
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+  border-color: transparent;
 }

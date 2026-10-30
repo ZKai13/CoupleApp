@@ -19,7 +19,8 @@ function todayStr() {
 
 // 首页上的"今天"卡片:两个人并排,各自今天选的表情和一句话(点自己那一边来选),
 // 最下面一行是今天练了什么(点了去健身页)
-function StatusCard() {
+// week(首页传进来):{ days: 最近 5 天的日期, rows: 那几天两个人的心情 }。有的话,每个人下面多一排小月亮
+function StatusCard({ week }) {
   const { user, profile, partner, displayName, partnerName } = useProfile()
   const [rows, setRows] = useState(null) // 今天所有人的状态;null = 还在加载
   const [workouts, setWorkouts] = useState(null) // 今天的健身打卡(带着几次加油);null = 还在加载
@@ -164,6 +165,20 @@ function StatusCard() {
             </span>
           )}
         </Link>
+        {week && (
+          // 最近 5 天的心情:一天一个小月亮,最右边是今天;没选的那天是一个淡淡的小点。点了去心情日历
+          <Link to="/moods" className="status-week" aria-label="心情日历">
+            {week.days.map((day) => {
+              if (week.rows === null) return <span key={day} className="skeleton status-week-skeleton" aria-hidden="true" />
+              const dayMood = getMood(week.rows.find((row) => row.day === day && row.user_id === id)?.mood)
+              return dayMood ? (
+                <Moon key={day} phase={dayMood.phase} size={16} label={dayMood.label} />
+              ) : (
+                <span key={day} className="status-week-dot" aria-hidden="true" />
+              )
+            })}
+          </Link>
+        )}
       </div>
     )
   }

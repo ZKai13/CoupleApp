@@ -178,3 +178,27 @@ button.status-main {
   margin-top: 16px;
 }
 
+
+/* 最近 5 天的心情:一排小月亮,左右撑开,和健身那行一样用细线隔开 */
+.status-week {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline-soft);
+}
+
+.status-week-dot {
+  width: 5px;
+  height: 5px;
+  margin: 0 5.5px;
+  background: var(--border-strong);
+  border-radius: var(--radius-full);
+}
+
+.status-week-skeleton {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-full);
+}

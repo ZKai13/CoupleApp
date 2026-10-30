@@ -206,6 +206,7 @@
   background: var(--surface-soft);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
+  overflow: hidden; /* 落地亮一下的颜色不要超出圆角 */
 }
 
 .expenses-day-card .expenses-item:last-child {
@@ -542,4 +543,40 @@
 
 .expenses-day-card .skeleton-row:last-child {
   border-bottom: none;
+}
+
+/* 记完一笔时飞过去的小纸片(Expenses.jsx 用 JS 放到 body 上,位置用 transform 移动) */
+.expenses-fly {
+  position: fixed;
+  z-index: 20;
+  padding: 6px 14px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--on-primary);
+  background: var(--primary);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow);
+  transform-origin: right center;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* 落地:那一行底色闪一下淡胭脂色,再慢慢褪回去 */
+.expenses-item.is-landed {
+  animation: expenses-landed 900ms var(--ease-out);
+}
+
+@keyframes expenses-landed {
+  from {
+    background: var(--primary-soft);
+    /* 左右两边的阴影把颜色补到卡片边缘(卡片左右有 16px 内边距) */
+    box-shadow: -16px 0 0 var(--primary-soft), 16px 0 0 var(--primary-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .expenses-item.is-landed {
+    animation-duration: 600ms;
+  }
 }

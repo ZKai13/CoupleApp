@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -249,6 +249,71 @@ function Expenses() {
     setOpen(true)
   }
 
+  // ---- 记完一笔:金额从面板"飞"进列表里它的那一行 ----
+  const amountRef = useRef(null) // 面板里的金额输入框(飞的起点)
+  const flyRef = useRef(null) // 等着飞的那一笔:{ id, from: 起点位置, text: 金额文字 }
+
+  useEffect(() => {
+    const fly = flyRef.current
+    if (!fly) return
+    const row = document.querySelector(`[data-expense-id="${fly.id}"]`)
+    // 列表里还没出现这一笔(比如记的是别的月份):等下一次列表更新;记在别的月份就永远不会出现,直接算了
+    if (!row) {
+      if (!allItems.some((item) => item.id === fly.id)) return
+      flyRef.current = null
+      return
+    }
+    flyRef.current = null
+    const target = row.querySelector('.expenses-item-amount')
+
+    // 落地:那一行轻轻亮一下(淡胭脂色底,慢慢褪掉)
+    function land() {
+      target.style.visibility = ''
+      row.classList.remove('is-landed')
+      void row.offsetWidth // 让浏览器先忘掉上一次的动画,才能再播一次
+      row.classList.add('is-landed')
+    }
+
+    // 开了"减少动态效果":不飞,只亮一下
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      land()
+      return
+    }
+
+    row.scrollIntoView({ block: 'nearest' })
+    const to = target.getBoundingClientRect()
+
+    // 一张写着金额的小纸片,从输入框的位置飞到那一行的金额上
+    const ghost = document.createElement('span')
+    ghost.className = 'expenses-fly'
+    ghost.textContent = fly.text
+    ghost.style.left = `${fly.from.left + 16}px`
+    ghost.style.top = `${fly.from.top + fly.from.height / 2 - 16}px`
+    document.body.appendChild(ghost)
+    const start = ghost.getBoundingClientRect()
+    const dx = to.right - start.right
+    const dy = to.top + to.height / 2 - (start.top + start.height / 2)
+
+    target.style.visibility = 'hidden' // 飞到之前,那一行的金额先藏起来
+    const anim = ghost.animate(
+      [
+        { transform: 'translate(0, 0) scale(1)' },
+        { transform: `translate(${dx}px, ${dy}px) scale(0.6)` },
+      ],
+      // 在屏幕上移动:用 ease-in-out(DESIGN.md / emil-design-eng)
+      { duration: 520, easing: 'cubic-bezier(0.77, 0, 0.175, 1)', fill: 'forwards' },
+    )
+    anim.onfinish = () => {
+      ghost.remove()
+      land()
+    }
+    return () => {
+      // 飞到一半离开了这一页:把纸片收掉
+      anim.cancel()
+      ghost.remove()
+    }
+  }, [allItems])
+
   async function addExpense(e) {
     e.preventDefault()
     if (!canSave) return
@@ -264,15 +329,21 @@ function Expenses() {
     }
 
     // 改旧的:update 这一笔;记新的:insert(paid_by 不用写,数据库会自动填成当前登入的人)
-    const { error } = editing
+    // 新的那一笔要拿回 id,等一下才知道要飞到列表的哪一行
+    const { data: added, error } = editing
       ? await supabase.from('expenses').update(fields).eq('id', editing.id)
-      : await supabase.from('expenses').insert({ ...fields, is_private: isMine })
+      : await supabase.from('expenses').insert({ ...fields, is_private: isMine }).select('id').single()
 
     if (error) {
       setError(error.message)
     } else {
       saveLastPayment(payment)
-      if (!editing) countCategoryUse(category)
+      if (!editing) {
+        countCategoryUse(category)
+        // 记下"从哪里飞":面板里金额输入框现在的位置。列表重新拿回来以后,下面的 useEffect 会接着飞
+        const from = amountRef.current?.getBoundingClientRect()
+        if (added && from) flyRef.current = { id: added.id, from, text: `RM${yuan(cents)}` }
+      }
       setOpen(false)
       resetForm()
       setEditing(null)
@@ -447,7 +518,7 @@ function Expenses() {
             const item = row.item
             const payer = getProfile(item.paid_by)
             return (
-              <li key={item.id} className="expenses-item">
+              <li key={item.id} className="expenses-item" data-expense-id={item.id}>
                 {/* 自己记的,点一下可以修改 */}
                 <div
                   className={`expenses-item-text${item.paid_by === user.id ? ' is-editable' : ''}`}
@@ -586,6 +657,7 @@ function Expenses() {
       <form className="expenses-form" onSubmit={addExpense}>
             {/* 金额最大、放最上面:每次记账最先、也一定要填的就是它 */}
             <input
+              ref={amountRef}
               className="expenses-input is-amount"
               type="number"
               inputMode="decimal"
