@@ -8,6 +8,7 @@ import TopNav from '../components/TopNav'
 import { Knot, Seal } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
 import './Anniversary.css'
+import { vanish } from '../lib/vanish'
 
 function Anniversary() {
   const { getProfile } = useProfile()
@@ -84,9 +85,12 @@ function Anniversary() {
       setConfirmDelete(true)
       return
     }
-    const { error } = await supabase.from('anniversaries').delete().eq('id', editing.id)
+    const id = editing.id
+    const { error } = await supabase.from('anniversaries').delete().eq('id', id)
     if (error) setError(error.message)
     setEditing(null)
+    // 删掉的那一行慢慢模糊、消失,下面的滑上来
+    if (!error) await vanish(`anniv-${id}`, () => setItems((list) => list.filter((x) => x.id !== id)))
     loadItems()
   }
 
@@ -140,7 +144,7 @@ function Anniversary() {
           // 这个纪念日是谁加的(很早以前直接写进数据库的没有记录,就不显示头像)
           const adder = item.added_by && getProfile(item.added_by)
           return (
-            <li key={item.id} className="anniv-item">
+            <li key={item.id} className="anniv-item" data-vanish={`anniv-${item.id}`}>
               {/* 点这一块(头像、名字、日期、还有几天)打开修改面板 */}
               <button className="anniv-item-main" onClick={() => openEdit(item)} aria-label={`修改 ${item.title}`}>
                 {adder && (

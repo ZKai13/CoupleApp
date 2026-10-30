@@ -10,6 +10,7 @@ import './Shopping.css'
 import './Wishlist.css'
 import './Memories.css'
 import { Icon } from '../components/Graphics'
+import { vanish } from '../lib/vanish'
 
 const MAX_PHOTOS = 9
 
@@ -190,8 +191,11 @@ function Memories() {
       return
     }
     if (editing.photos?.length) supabase.storage.from('memories').remove(editing.photos)
+    const id = editing.id
     setViewingId(null)
     closeSheet()
+    // 删掉的那条回忆慢慢模糊、消失,下面的滑上来
+    await vanish(`mem-${id}`, () => setItems((list) => list.filter((x) => x.id !== id)))
     loadItems()
   }
 
@@ -250,7 +254,7 @@ function Memories() {
 
       <ul className="mem-list">
         {visible.map((item) => (
-          <li key={item.id} className="mem-item">
+          <li key={item.id} className="mem-item" data-vanish={`mem-${item.id}`}>
             <button className="mem-card" onClick={() => setViewingId(item.id)}>
               <span className="mem-text">
                 <span className="mem-top">

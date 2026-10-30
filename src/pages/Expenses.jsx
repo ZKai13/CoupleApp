@@ -12,6 +12,7 @@ import CategoryIcon from '../components/CategoryIcon'
 import { Knot } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
 import './Expenses.css'
+import { vanish } from '../lib/vanish'
 
 // 三种分法,站在"我付钱"的角度。value 对应数据库 split 字段
 const SPLITS = [
@@ -120,6 +121,15 @@ function Expenses() {
       .eq('id', record.id)
     if (error) setError(error.message)
     setToDelete(null)
+    // 删掉的那一行慢慢模糊、消失,下面的滑上来
+    if (!error) {
+      const key = kind === 'settlement' ? `pay-${record.id}` : `item-${record.id}`
+      await vanish(key, () =>
+        kind === 'settlement'
+          ? setSettlements((list) => list.filter((x) => x.id !== record.id))
+          : setAllItems((list) => list.filter((x) => x.id !== record.id)),
+      )
+    }
     loadItems()
   }
 
@@ -539,7 +549,7 @@ function Expenses() {
               const pay = row.pay
               const payerIsMe = pay.payer === user.id
               return (
-                <li key={pay.id} className="expenses-item is-settled" data-flip={`pay-${pay.id}`}>
+                <li key={pay.id} className="expenses-item is-settled" data-flip={`pay-${pay.id}`} data-vanish={`pay-${pay.id}`}>
                   {/* 自己记的还款,点一下可以删除(还款没有"修改") */}
                   <div
                     className={`expenses-item-text${pay.recorded_by === user.id ? ' is-editable' : ''}`}
@@ -573,7 +583,7 @@ function Expenses() {
             const item = row.item
             const payer = getProfile(item.paid_by)
             return (
-              <li key={item.id} className="expenses-item" data-expense-id={item.id} data-flip={`item-${item.id}`}>
+              <li key={item.id} className="expenses-item" data-expense-id={item.id} data-flip={`item-${item.id}`} data-vanish={`item-${item.id}`}>
                 {/* 自己记的,点一下可以修改 */}
                 <div
                   className={`expenses-item-text${item.paid_by === user.id ? ' is-editable' : ''}`}

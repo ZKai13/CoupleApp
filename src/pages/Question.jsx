@@ -8,6 +8,7 @@ import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import { Doodle, Knot, WavyDivider } from '../components/Graphics'
 import './Question.css'
+import { vanish } from '../lib/vanish'
 
 // 每日一问:每天一道题,两个人各自回答,自己答完才能看到对方的答案(这条规则在数据库里,见 supabase/daily_questions.sql)
 function Question() {
@@ -164,6 +165,8 @@ function Question() {
   async function removeQuestion(id) {
     const { error } = await supabase.from('question_pool').delete().eq('id', id)
     if (error) setAskError(error.message)
+    // 删掉的那道题慢慢模糊、消失,下面的滑上来
+    else await vanish(`q-${id}`, () => setQueue((list) => list.filter((x) => x.id !== id)))
     loadQueue()
   }
 
@@ -368,7 +371,7 @@ function Question() {
                   <h3 className="q-queue-title">排队中</h3>
                   <ul className="q-queue">
                     {queue.map((item) => (
-                      <li key={item.id} className="q-queue-item">
+                      <li key={item.id} className="q-queue-item" data-vanish={`q-${item.id}`}>
                         <span className="q-queue-text">{item.text}</span>
                         <button className="q-queue-remove" onClick={() => removeQuestion(item.id)} aria-label={`删除 ${item.text}`}>
                           <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

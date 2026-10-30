@@ -12,6 +12,7 @@ import SkeletonRows from '../components/SkeletonRows'
 import './Shopping.css'
 import './Wishlist.css'
 import './Places.css'
+import { vanish } from '../lib/vanish'
 
 const FILTERS = [
   { value: 'all', label: '全部' },
@@ -241,7 +242,10 @@ function Places() {
       return
     }
     if (editing.photo) supabase.storage.from('wishlist').remove([photoPath(editing.id)])
+    const id = editing.id
     closeSheet()
+    // 删掉的那个地方慢慢模糊、消失,下面的滑上来
+    await vanish(`place-${id}`, () => setItems((list) => list.filter((x) => x.id !== id)))
     loadItems()
   }
 
@@ -295,7 +299,7 @@ function Places() {
       {shown.length > 0 && (
         <ul className="places-list">
           {shown.map((place) => (
-            <li key={place.id}>
+            <li key={place.id} data-vanish={`place-${place.id}`}>
               <button className={`places-card${place.id === viewingId ? ' is-on' : ''}`} onClick={() => view(place)}>
                 <span className={`places-dot is-${place.status}`} aria-hidden="true">
                   {place.status === 'been' ? '♥' : ''}

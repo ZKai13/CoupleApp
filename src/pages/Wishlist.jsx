@@ -12,6 +12,7 @@ import TopNav from '../components/TopNav'
 import './Shopping.css'
 import './Wishlist.css'
 import { Doodle, Icon } from '../components/Graphics'
+import { vanish } from '../lib/vanish'
 
 // 两类心愿。value 对应数据库 category 字段(要和 supabase/wishlist.sql 里的一致)。
 // 以前的"想去"(place)搬去恋爱地图了(supabase/places.sql)
@@ -249,7 +250,10 @@ function Wishlist() {
       return
     }
     if (editing.photo_url) supabase.storage.from('wishlist').remove([photoPath(editing.id)])
+    const id = editing.id
     closeSheet()
+    // 删掉的那张心愿卡慢慢模糊、消失,下面的滑上来
+    await vanish(`wish-${id}`, () => setItems((list) => list.filter((x) => x.id !== id)))
     loadItems()
   }
 
@@ -310,7 +314,7 @@ function Wishlist() {
     const adder = getProfile(item.added_by)
 
     return (
-      <li key={item.id} className={`wish-card${item.is_done ? ' is-done' : ''}`}>
+      <li key={item.id} className={`wish-card${item.is_done ? ' is-done' : ''}`} data-vanish={`wish-${item.id}`}>
         <button className="wish-card-main" onClick={() => openSheet(item)}>
           {item.photo_url && <img className="wish-photo" src={photoUrls[photoKey(item)]} alt="" loading="lazy" />}
           <span className="wish-name">{item.name}</span>
