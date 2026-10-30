@@ -102,9 +102,10 @@
   gap: 8px;
 }
 
+/* 时间框要够宽:电脑浏览器会显示成 "01:00 PM",太窄的话 PM 会被切成一条线 */
 .dates-time {
   flex: none;
-  width: 112px;
+  width: 136px;
   padding: 14px 12px;
 }
 

@@ -16,6 +16,7 @@ import './Wishlist.css'
 import './Memories.css'
 import './Fitness.css'
 import { Icon } from '../components/Graphics'
+import { vanish } from '../lib/vanish'
 
 const MAX_PHOTOS = 4
 
@@ -223,11 +224,14 @@ function Fitness() {
       setConfirmDelete(true)
       return
     }
-    const { error } = await supabase.from('workouts').delete().eq('id', editing.workout.id)
+    const id = editing.workout.id
+    const { error } = await supabase.from('workouts').delete().eq('id', id)
     if (error) setFormError(error.message)
     else {
       if (editing.workout.photos?.length) supabase.storage.from('workouts').remove(editing.workout.photos)
       closeSheet()
+      // 那天练了什么、照片、加油一起慢慢模糊消失,变回"还没练";下面的统计滑上来
+      await vanish(`workout-${id}`, () => setRows((list) => list.filter((w) => w.id !== id)))
       load()
     }
   }
@@ -254,7 +258,7 @@ function Fitness() {
       <div key={p.id} className="fit-person">
         <div className="mood-detail-row">
           <Avatar url={p.avatarUrl} name={p.name} size={32} />
-          <span className="mood-detail-text">
+          <span className="mood-detail-text" data-vanish={workout ? `workout-${workout.id}` : undefined}>
             <span className={`mood-detail-mood${workout ? '' : ' fit-muted'}`}>
               {workout ? partsLabel(workout.parts) : picked === today ? '还没练' : '休息'}
             </span>
@@ -269,7 +273,10 @@ function Fitness() {
 
         {/* 照片:点一下全屏看,左右滑 */}
         {workout?.photos?.length > 0 && (
-          <div className={`mem-thumbs fit-photos${workout.photos.length === 1 ? ' is-single' : ''}`}>
+          <div
+            className={`mem-thumbs fit-photos${workout.photos.length === 1 ? ' is-single' : ''}`}
+            data-vanish={`workout-${workout.id}`}
+          >
             {workout.photos.map((path, i) => (
               <div key={path} className="mem-thumb">
                 <button
@@ -286,7 +293,7 @@ function Fitness() {
         )}
 
         {cheers.length > 0 && (
-          <ul className="fit-cheers">
+          <ul className="fit-cheers" data-vanish={`workout-${workout.id}`}>
             {cheers.map((c) => {
               const from = getProfile(c.from_user)
               return (
@@ -416,7 +423,7 @@ function Fitness() {
 
       {/* 每个人这个月练了几天 */}
       {!loading && (
-        <section className="mood-stats">
+        <section className="mood-stats" data-vanish="fit-stats">
           {people.map((p) => (
             <div key={p.id} className="mood-stats-row">
               <Avatar url={p.avatarUrl} name={p.name} size={24} />

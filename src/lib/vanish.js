@@ -12,20 +12,21 @@ function reduceMotion() {
 }
 
 export async function vanish(key, removeFromState) {
-  const el = document.querySelector(`[data-vanish="${CSS.escape(String(key))}"]`)
+  // 同一个名字可以有好几块(比如健身那天的文字、照片、加油),一起消失
+  const els = document.querySelectorAll(`[data-vanish="${CSS.escape(String(key))}"]`)
 
   // 1. 慢慢模糊、变淡、缩小一点(删除是"郑重"的动作,所以比一般动画慢一些)
-  if (el) {
-    const frames = reduceMotion()
-      ? [{ opacity: 1 }, { opacity: 0 }]
-      : [
-          { opacity: 1, filter: 'blur(0px)', transform: 'scale(1)' },
-          { opacity: 0, filter: 'blur(8px)', transform: 'scale(0.96)' },
-        ]
-    await el
-      .animate(frames, { duration: reduceMotion() ? 200 : 450, easing: EASE_OUT, fill: 'forwards' })
-      .finished.catch(() => {})
-  }
+  const frames = reduceMotion()
+    ? [{ opacity: 1 }, { opacity: 0 }]
+    : [
+        { opacity: 1, filter: 'blur(0px)', transform: 'scale(1)' },
+        { opacity: 0, filter: 'blur(8px)', transform: 'scale(0.96)' },
+      ]
+  await Promise.all(
+    [...els].map((el) =>
+      el.animate(frames, { duration: reduceMotion() ? 200 : 450, easing: EASE_OUT, fill: 'forwards' }).finished.catch(() => {}),
+    ),
+  )
 
   // 2. 记下其他项现在在哪 → 从列表里拿掉这一项(flushSync:马上画好) → 其他项从原来的位置滑到新位置
   const before = new Map()
@@ -34,11 +35,18 @@ export async function vanish(key, removeFromState) {
   })
   flushSync(removeFromState)
   if (reduceMotion()) return
+
+  // 每一项要移动多少。包在另一项里面的(比如某天卡片里的一行)只要补"比外面多走的那一段",
+  // 不然外面滑一次、里面又跟着滑一次,会走两倍远
+  const moved = new Map()
   document.querySelectorAll('[data-vanish]').forEach((other) => {
     const old = before.get(other.dataset.vanish)
-    if (old === undefined) return
-    const delta = old - other.getBoundingClientRect().top
-    if (Math.abs(delta) < 1) return
-    other.animate([{ transform: `translateY(${delta}px)` }, { transform: 'none' }], { duration: 300, easing: EASE_OUT })
+    if (old !== undefined) moved.set(other, old - other.getBoundingClientRect().top)
+  })
+  moved.forEach((delta, other) => {
+    const parent = other.parentElement.closest('[data-vanish]')
+    const own = delta - (moved.get(parent) ?? 0)
+    if (Math.abs(own) < 1) return
+    other.animate([{ transform: `translateY(${own}px)` }, { transform: 'none' }], { duration: 300, easing: EASE_OUT })
   })
 }

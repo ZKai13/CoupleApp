@@ -123,7 +123,10 @@ function Expenses() {
     setToDelete(null)
     // 删掉的那一行慢慢模糊、消失,下面的滑上来
     if (!error) {
-      const key = kind === 'settlement' ? `pay-${record.id}` : `item-${record.id}`
+      const rowKey = kind === 'settlement' ? `pay-${record.id}` : `item-${record.id}`
+      // 这一天只剩这一笔:整天(日期标题 + 卡片)一起模糊消失,不然标题会一下子不见
+      const group = days.find((g) => g.rows.some((row) => (row.item ?? row.pay).id === record.id))
+      const key = group?.rows.length === 1 ? `day-${group.day}` : rowKey
       await vanish(key, () =>
         kind === 'settlement'
           ? setSettlements((list) => list.filter((x) => x.id !== record.id))
@@ -538,7 +541,7 @@ function Expenses() {
       ) : (
         <div className="expenses-days">
           {days.map((group) => (
-            <section key={group.day} className="expenses-day">
+            <section key={group.day} className="expenses-day" data-vanish={`day-${group.day}`}>
               <div className="expenses-day-header" data-flip={`day-${group.day}`}>
                 <span>{dayHeading(group.day)}</span>
                 <span>花了 RM{yuan(group.total)}</span>
