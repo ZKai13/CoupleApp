@@ -14,12 +14,14 @@ import SkeletonRows from '../components/SkeletonRows'
 import './Expenses.css'
 import { vanish } from '../lib/vanish'
 
-// 三种分法,站在"我付钱"的角度。value 对应数据库 split 字段
+// 两种分法,站在"我付钱"的角度。value 对应数据库 split 字段
 const SPLITS = [
-  { value: 'half', label: '对半分' },
-  { value: 'other', label: '全算对方的' },
-  { value: 'self', label: '全算自己的' },
+  { value: 'half', label: '平分' },
+  { value: 'self', label: '我请客' },
 ]
+// 以前还有"全算对方的"(替对方付,对方欠全部)。新的一笔不能选了,
+// 但改以前那样记的账时,还要显示出来让它保持选中
+const OLD_SPLIT_OTHER = { value: 'other', label: '算对方的' }
 
 // 今天的日期,格式 2026-10-26(日期输入框要这种格式)
 function todayStr() {
@@ -873,7 +875,7 @@ function Expenses() {
             {/* 私人账不用选怎么分 */}
             {!isMine && (
             <div className="expenses-segmented" role="radiogroup" aria-label="怎么分">
-              {SPLITS.map((s) => (
+              {(split === 'other' ? [...SPLITS, OLD_SPLIT_OTHER] : SPLITS).map((s) => (
                 <button
                   key={s.value}
                   type="button"
