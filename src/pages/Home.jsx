@@ -25,7 +25,6 @@ function Home() {
   const [question, setQuestion] = useState(null) // 今日一问:{ text, answered: 今天答了的人 };null = 还在加载,false = 没拿到
   const missYou = useMissYou(user.id) // 想你按钮:今天各点了几次
   const [hearts, setHearts] = useState([]) // 正在飞的小心心(每点一下多一颗,飞到右边的次数上就拿掉)
-  const [bump, setBump] = useState(0) // 每落地一颗就 +1,用来让次数"弹"一下
   const missButtonRef = useRef(null)
   const missCountRef = useRef(null)
   const [pushPrompt, setPushPrompt] = useState(shouldPromptPush) // 首页要不要出现"开启通知"
@@ -75,11 +74,23 @@ function Home() {
     el.dataset.started = '1'
     function land() {
       setHearts((list) => list.filter((h) => h !== id))
-      setBump((n) => n + 1)
+      // 次数"弹"一下:直接让同一个数字动,不要把数字整个换掉
+      // (以前用 key 换掉数字,连点时新的心刚好在换的那一刻起飞,量不到位置,整个 app 崩溃黑屏)
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        missCountRef.current?.animate(
+          [{ transform: 'scale(1)' }, { transform: 'scale(1.3)', color: 'var(--primary)', offset: 0.4 }, { transform: 'scale(1)' }],
+          { duration: 260, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+        )
+      }
     }
     // 开了"减少动态效果":不飞,原地淡出就算到了
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, easing: 'ease' }).onfinish = land
+      return
+    }
+    // 按钮或次数刚好不在画面上(比如正在换页):不飞了,直接算到了
+    if (!missButtonRef.current || !missCountRef.current) {
+      land()
       return
     }
     const btn = missButtonRef.current.getBoundingClientRect()
@@ -281,8 +292,7 @@ function Home() {
             ))}
           </button>
           <p className="home-miss-mine">
-            {/* key 每次落地都换一个,数字就会重新"弹"一下 */}
-            <span ref={missCountRef} key={bump} className={`home-miss-mine-number${bump ? ' is-bump' : ''}`}>
+            <span ref={missCountRef} className="home-miss-mine-number">
               {shownMine}
             </span>
             今天

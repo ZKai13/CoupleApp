@@ -170,22 +170,9 @@
   will-change: transform;
 }
 
-/* 心落地:次数弹一下(放大一点再回来) */
-.home-miss-mine-number.is-bump {
-  animation: home-miss-bump 260ms var(--ease-out);
-}
-
-@keyframes home-miss-bump {
-  40% {
-    color: var(--primary);
-    transform: scale(1.3);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-miss-mine-number.is-bump {
-    animation: none;
-  }
+/* 心落地时次数"弹"一下:动画写在 Home.jsx 的 land()(直接让这个数字动)。transform 要 inline-block 才有用 */
+.home-miss-mine-number {
+  display: inline-block;
 }
 
 .home-next-title {
