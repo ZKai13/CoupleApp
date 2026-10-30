@@ -1,11 +1,11 @@
 import { hasGoogleMaps, searchGooglePlaces } from './googleMaps'
 
-// 恋爱地图的攻略分类。value 对应数据库 places.tips 里的 kind
+// 恋爱地图的攻略分类。value 对应数据库 places.tips 里的 kind;图标是 Graphics.jsx 里同名的 Icon
 export const TIP_KINDS = [
-  { value: 'sight', icon: '🏞️', label: '景点' },
-  { value: 'food', icon: '🍜', label: '美食' },
-  { value: 'stay', icon: '🏨', label: '住宿' },
-  { value: 'transport', icon: '🚗', label: '交通' },
+  { value: 'sight', label: '景点' },
+  { value: 'food', label: '美食' },
+  { value: 'stay', label: '住宿' },
+  { value: 'transport', label: '交通' },
 ]
 
 // 攻略的参考价格加起来(没写价格的不算)

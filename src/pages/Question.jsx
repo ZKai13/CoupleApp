@@ -83,6 +83,8 @@ function Question() {
 
   const loading = loadedDay !== day
   const mine = answers.find((a) => a.user_id === user.id)
+  // 刚刚答完、正在揭晓对方答案的那一下(只在这一刻播一次动画)
+  const [revealing, setRevealing] = useState(false)
   const theirs = answers.find((a) => a.user_id !== user.id)
   const answeredOn = (d, mineOnly) => status.some((s) => s.day === d && (s.user_id === user.id) === mineOnly)
   const theyAnswered = answeredOn(day, false)
@@ -122,6 +124,8 @@ function Question() {
     }
     setDraft('')
     setEditingAnswer(false)
+    // 对方早就答好了:这次一答完,对方的答案会从模糊变清楚(揭晓动画)
+    if (theyAnswered) setRevealing(true)
     load()
   }
 
@@ -269,7 +273,9 @@ function Question() {
           loading ? (
             answerSkeleton
           ) : theirs ? (
-            <p className="q-answer-text">{theirs.answer}</p>
+            <p className={`q-answer-text${revealing ? ' is-revealing' : ''}`} onAnimationEnd={() => setRevealing(false)}>
+              {theirs.answer}
+            </p>
           ) : theyAnswered ? (
             // 对方答好了但我还没答:模糊的两条代替文字,答完才揭晓
             <div className="q-locked">

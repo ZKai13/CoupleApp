@@ -15,6 +15,7 @@ import './Moods.css'
 import './Wishlist.css'
 import './Memories.css'
 import './Fitness.css'
+import { Icon } from '../components/Graphics'
 
 const MAX_PHOTOS = 4
 
@@ -231,7 +232,7 @@ function Fitness() {
     }
   }
 
-  // 加油:没写字就是拍拍手 👏
+  // 加油:没写字就是送一颗心
   async function cheer(workoutId, text) {
     setCheering(true)
     const { error } = await supabase.from('workout_cheers').insert({ workout_id: workoutId, message: text.trim() || null })
@@ -255,7 +256,7 @@ function Fitness() {
           <Avatar url={p.avatarUrl} name={p.name} size={32} />
           <span className="mood-detail-text">
             <span className={`mood-detail-mood${workout ? '' : ' fit-muted'}`}>
-              {workout ? `💪 ${partsLabel(workout.parts)}` : picked === today ? '还没练' : '休息'}
+              {workout ? partsLabel(workout.parts) : picked === today ? '还没练' : '休息'}
             </span>
             {workout?.note && <span className="mood-detail-note">{workout.note}</span>}
           </span>
@@ -291,7 +292,7 @@ function Fitness() {
               return (
                 <li key={c.id} className="fit-cheer">
                   <Avatar url={from?.avatar_url} name={from?.name} size={20} />
-                  <span>{c.message ?? '👏'}</span>
+                  <span>{c.message ?? '加油!'}</span>
                 </li>
               )
             })}
@@ -307,7 +308,7 @@ function Fitness() {
             }}
           >
             <button type="button" className="fit-clap" disabled={cheering} onClick={() => cheer(workout.id, '')} aria-label="拍拍手">
-              👏
+              <Icon name="heart" size={20} />
             </button>
             <input
               className="sheet-input fit-cheer-input"
@@ -392,7 +393,7 @@ function Fitness() {
                   </span>
                 ) : (
                   <span key={i} className={`mood-cell-emoji${w ? '' : ' is-empty'}`}>
-                    {w ? '💪' : '·'}
+                    {w ? <Icon name="dumbbell" /> : '·'}
                   </span>
                 ),
               )}
@@ -477,7 +478,7 @@ function Fitness() {
                   ))}
                   {photos.length < MAX_PHOTOS && (
                     <button type="button" className="mem-thumb mem-thumb-add" onClick={() => fileInput.current.click()} aria-label="添加照片">
-                      📷
+                      <Icon name="camera" size={22} />
                     </button>
                   )}
                 </div>
@@ -494,7 +495,7 @@ function Fitness() {
                 {formError && <p className="sheet-error" role="alert">{formError}</p>}
 
                 <button className="sheet-primary" type="submit" disabled={parts.length === 0 || saving}>
-                  {saving ? '保存中...' : editing.workout ? '保存' : '打卡 💪'}
+                  {saving ? '保存中...' : editing.workout ? '保存' : '打卡'}
                 </button>
                 {editing.workout && (
                   <button type="button" className="fit-delete" onClick={remove}>

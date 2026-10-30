@@ -5,7 +5,7 @@ import { useProfile } from '../lib/ProfileContext'
 import { toDateStr, today } from '../lib/dates'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
-import { Knot } from '../components/Graphics'
+import { Icon, Knot } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
 import { InviteDetails, InviteRespond } from '../components/DateInvite'
 // 空状态、页面的留白沿用购物清单的样式
@@ -155,7 +155,9 @@ function Dates() {
             <span className={`dates-status${status.on ? ' is-on' : ''}`}>{status.text}</span>
           </span>
           <InviteDetails invite={item} linkPlace={false} />
-          {item.status === 'change' && item.reply && <span className="dates-reply">💬 {item.reply}</span>}
+          {item.status === 'change' && item.reply && <span className="dates-reply">
+                <Icon name="chat" size={14} /> {item.reply}
+              </span>}
         </button>
       </li>
     )
@@ -197,7 +199,7 @@ function Dates() {
           <div className="sheet-scrim" onClick={() => setViewingId(null)}>
             <div className="sheet" role="dialog" aria-modal="true" aria-label="约会邀请" onClick={(e) => e.stopPropagation()}>
               <div className="sheet-header">
-                <h2 className="sheet-title">💌 {partnerName ?? '对方'} 约你出去</h2>
+                <h2 className="sheet-title">{partnerName ?? '对方'} 约你出去</h2>
                 <button className="sheet-close" onClick={() => setViewingId(null)} aria-label="关闭">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <path d="M2 2l10 10M12 2L2 12" />
@@ -299,7 +301,7 @@ function Dates() {
                 </button>
 
                 <button className="sheet-primary" type="submit" disabled={!date || !time || saving}>
-                  {saving ? '送出中...' : editing.isNew ? '发出邀请 💌' : '保存'}
+                  {saving ? '送出中...' : editing.isNew ? '发出邀请' : '保存'}
                 </button>
                 {/* 改了内容,对方要重新回应一次 */}
                 {!editing.isNew && editing.status !== 'pending' && (

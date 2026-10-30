@@ -325,3 +325,26 @@
 .q-answer-skeleton {
   align-self: stretch;
 }
+
+/* 揭晓:我一答完,对方的答案从模糊慢慢变清楚(一天只会有这一次,所以可以慢一点、有仪式感) */
+.q-answer-text.is-revealing {
+  animation: q-reveal 600ms var(--ease-out);
+}
+
+@keyframes q-reveal {
+  from {
+    opacity: 0.4;
+    filter: blur(6px);
+  }
+}
+
+/* 减少动态效果:不模糊,只是淡淡出现 */
+@media (prefers-reduced-motion: reduce) {
+  .q-answer-text.is-revealing {
+    animation: q-reveal-fade 200ms ease;
+  }
+
+  @keyframes q-reveal-fade {
+    from { opacity: 0; }
+  }
+}

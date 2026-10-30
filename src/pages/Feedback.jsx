@@ -7,6 +7,7 @@ import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import SkeletonRows from '../components/SkeletonRows'
 import './Feedback.css'
+import { Envelope } from '../components/Graphics'
 
 function Feedback() {
   const { user, getProfile } = useProfile()
@@ -122,7 +123,7 @@ function Feedback() {
 
       {loaded && items.length === 0 && (
         <p className="fb-empty">
-          <span className="fb-empty-icon">📮</span>
+          <Envelope className="fb-empty-icon" />
           点右下角的 + 写下第一条吧
         </p>
       )}

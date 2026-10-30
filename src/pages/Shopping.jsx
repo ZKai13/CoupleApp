@@ -6,6 +6,7 @@ import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import SkeletonRows from '../components/SkeletonRows'
 import './Shopping.css'
+import { Doodle } from '../components/Graphics'
 
 function Shopping() {
   const { getProfile } = useProfile()
@@ -121,7 +122,7 @@ function Shopping() {
 
       {loaded && items.length === 0 && (
         <div className="shopping-empty">
-          <span className="shopping-empty-heart">♥</span>
+          <Doodle kind="check" size={40} className="shopping-empty-heart" />
           点右下角的 + 加一样吧
         </div>
       )}

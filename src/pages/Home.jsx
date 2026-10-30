@@ -36,6 +36,21 @@ function Home() {
   const [hearts, setHearts] = useState([]) // 正在往上飘的小心心(每点一下多一颗,飘完就拿掉)
   const [pushPrompt, setPushPrompt] = useState(shouldPromptPush) // 首页要不要出现"开启通知"
   const [pushError, setPushError] = useState('')
+  // 红线一天只"画"一次:今天第一次打开首页才播动画,之后直接显示整条
+  const [drawThread] = useState(() => {
+    try {
+      return localStorage.getItem('threadDrawnOn') !== todayStr()
+    } catch {
+      return false
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem('threadDrawnOn', todayStr())
+    } catch {
+      // 存不了也没关系,最多多播一次
+    }
+  }, [])
 
   // 点"开启":一定要在手指点按钮的这一刻问权限(iPhone 的规定)
   async function enablePush() {
@@ -244,7 +259,7 @@ function Home() {
           <Avatar url={profile.avatar_url} name={displayName} size={36} />
           {partner && (
             <>
-              <RedThread />
+              <RedThread draw={drawThread} />
               <Avatar url={partner.avatar_url} name={partnerName} size={36} />
             </>
           )}

@@ -97,3 +97,48 @@
   font-weight: 600;
   color: var(--ink);
 }
+
+/* 红线一笔画出来:用虚线"只露出一段"的技巧,露出的那段从 0 慢慢变成整条。
+   一天只播第一次(Home.jsx 决定),所以可以慢一点 */
+.gfx-thread.is-drawing path {
+  stroke-dasharray: 1;
+  animation: gfx-thread-draw 900ms var(--ease-in-out) 150ms both;
+}
+
+@keyframes gfx-thread-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* 印章盖下去:从稍大、透明,"啪"地落到原位 */
+.gfx-seal.is-stamping {
+  animation: gfx-stamp 300ms var(--ease-out) 200ms both;
+}
+
+@keyframes gfx-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-10deg) scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gfx-thread.is-drawing path {
+    animation: none;
+  }
+
+  .gfx-seal.is-stamping {
+    animation: gfx-stamp-fade 200ms ease both;
+  }
+
+  @keyframes gfx-stamp-fade {
+    from { opacity: 0; }
+  }
+}
+
+/* 文字前面的小线条图标:和文字对齐,不要被挤扁 */
+.gfx-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.15em;
+}

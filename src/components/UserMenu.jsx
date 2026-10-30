@@ -191,7 +191,7 @@ function UserMenu() {
               ) : (
                 <div className="settings-group">
                   <div className="settings-row">
-                    <span>🔔 通知</span>
+                    <span>通知</span>
                     <button
                       className={`switch${pushOn ? ' is-on' : ''}`}
                       role="switch"
@@ -204,11 +204,11 @@ function UserMenu() {
                   {pushOn &&
                     prefs &&
                     [
-                      { key: 'notify_miss', label: '🫶 想你' },
-                      { key: 'notify_notes', label: '💌 小纸条' },
-                      { key: 'notify_question', label: '💬 每日一问' },
-                      { key: 'notify_dates', label: '💌 约会' },
-                      { key: 'notify_fitness', label: '💪 健身' },
+                      { key: 'notify_miss', label: '想你' },
+                      { key: 'notify_notes', label: '小纸条' },
+                      { key: 'notify_question', label: '每日一问' },
+                      { key: 'notify_dates', label: '约会' },
+                      { key: 'notify_fitness', label: '健身' },
                       { key: 'notify_reminders', label: '⏰ 纪念日、约会当天提醒' },
                     ].map((p) => (
                       <div key={p.key} className="settings-row">

@@ -5,11 +5,11 @@ import { supabase } from '../lib/supabase'
 import { resizeToFit } from '../lib/image'
 import { useSignedUrls } from '../lib/storage'
 import TopNav from '../components/TopNav'
-import '../components/Graphics.css'
 // 空状态、页面留白沿用购物清单;面板里的按钮、全屏看图沿用心愿清单
 import './Shopping.css'
 import './Wishlist.css'
 import './Memories.css'
+import { Icon } from '../components/Graphics'
 
 const MAX_PHOTOS = 9
 
@@ -360,7 +360,7 @@ function Memories() {
                   ))}
                   {photos.length < MAX_PHOTOS && (
                     <button type="button" className="mem-thumb mem-thumb-add" onClick={() => fileInput.current.click()} aria-label="添加照片">
-                      📷
+                      <Icon name="camera" size={22} />
                     </button>
                   )}
                 </div>

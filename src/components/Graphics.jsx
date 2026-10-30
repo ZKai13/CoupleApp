@@ -10,11 +10,13 @@ const STROKE = {
   strokeLinejoin: 'round',
 }
 
-// 红线:把两个人连起来,中间打一个结(月老牵红线)。宽度跟着外面的容器伸缩
-export function RedThread({ className = '' }) {
+// 红线:把两个人连起来,中间打一个结(月老牵红线)。宽度跟着外面的容器伸缩。
+// draw 为 true 时,线会从左边(我)一笔画到右边(她)
+export function RedThread({ draw = false, className = '' }) {
   return (
-    <svg className={`gfx-thread ${className}`} viewBox="0 0 260 56" strokeWidth="1.6" {...STROKE} aria-hidden="true">
-      <path d="M0 28 C 40 50, 92 50, 118 36 C 136 27, 140 10, 129 9 C 118 8, 118 25, 132 31 C 160 44, 220 50, 260 28" />
+    <svg className={`gfx-thread${draw ? ' is-drawing' : ''} ${className}`} viewBox="0 0 260 56" strokeWidth="1.6" {...STROKE} aria-hidden="true">
+      {/* pathLength="1":把线的总长当成 1,动画只要从 1 走到 0,不用量线有多长 */}
+      <path pathLength="1" d="M0 28 C 40 50, 92 50, 118 36 C 136 27, 140 10, 129 9 C 118 8, 118 25, 132 31 C 160 44, 220 50, 260 28" />
     </svg>
   )
 }
@@ -38,9 +40,10 @@ export function WavyDivider({ className = '' }) {
 }
 
 // 印章:双圈的圆章,盖着一个数字(比如 1000 天),歪一点点像真的盖上去
-export function Seal({ number, unit = '天', size = 84, className = '' }) {
+// stamp 为 true 时,打开页面会"盖"一下
+export function Seal({ number, unit = '天', size = 84, stamp = false, className = '' }) {
   return (
-    <span className={`gfx-seal ${className}`} style={{ width: size, height: size }}>
+    <span className={`gfx-seal${stamp ? ' is-stamping' : ''} ${className}`} style={{ width: size, height: size }}>
       <span className="gfx-seal-number" style={{ fontSize: size * 0.26 }}>
         {number}
       </span>
@@ -121,6 +124,30 @@ export function Moon({ phase, size = 22, label, className = '' }) {
     >
       <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.4" />
       {d && <path d={d} fill="currentColor" />}
+    </svg>
+  )
+}
+
+// 小线条图标:代替原来放在文字前面的 emoji(📍🕑📷💪…)。颜色跟着文字走
+const ICONS = {
+  clock: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 7v5l3 2',
+  pin: 'M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
+  dumbbell: 'M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12',
+  dice: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8.5 8.5h.01M15.5 15.5h.01M12 12h.01M15.5 8.5h.01M8.5 15.5h.01',
+  chat: 'M5 5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-4 3v-3H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',
+  heart: 'M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z',
+  sight: 'M3 19l6-9 4 6 3-4 5 7zM16 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z',
+  food: 'M4 11h16a8 8 0 0 1-16 0zM9 4.5c0 1-1 1.5-1 2.5M13 4.5c0 1-1 1.5-1 2.5M17 4.5c0 1-1 1.5-1 2.5',
+  stay: 'M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5M7 11.5a1.5 1.5 0 1 0 0-.01',
+  transport: 'M5 11l2-5h10l2 5M4 11h16v6H4zM7 17v2M17 17v2M7.5 14h1M15.5 14h1',
+  movie: 'M4 5h16v14H4zM8 5v14M16 5v14M4 9.5h4M4 14.5h4M16 9.5h4M16 14.5h4',
+}
+
+export function Icon({ name, size = 16, className = '' }) {
+  return (
+    <svg className={`gfx-icon ${className}`} width={size} height={size} viewBox="0 0 24 24" strokeWidth="1.8" {...STROKE} aria-hidden="true">
+      <path d={ICONS[name]} />
     </svg>
   )
 }

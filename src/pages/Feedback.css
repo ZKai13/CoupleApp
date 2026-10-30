@@ -49,9 +49,9 @@
 }
 
 .fb-empty-icon {
+  /* 空状态的图形(Graphics.jsx):居中,和下面的字隔开一点 */
   display: block;
-  margin-bottom: 8px;
-  font-size: 32px;
+  margin: 0 auto 16px;
 }
 
 /* 列表 */

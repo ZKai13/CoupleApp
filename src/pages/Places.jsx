@@ -6,7 +6,7 @@ import { useSignedUrls } from '../lib/storage'
 import { TIP_KINDS, placeMapsUrl, rm, searchPlaces, tipsTotal } from '../lib/places'
 import { PickMap, PlacesMap } from '../components/PlaceMaps'
 import TopNav from '../components/TopNav'
-import { Footprints } from '../components/Graphics'
+import { Footprints, Icon } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
 // 空状态沿用购物清单;分段条、照片、面板里的按钮、全屏看图沿用心愿清单
 import './Shopping.css'
@@ -303,7 +303,9 @@ function Places() {
                 <span className="places-card-text">
                   <span className="places-card-name">{place.name}</span>
                   {place.lat == null ? (
-                    <span className="places-card-sub is-warn">📍 还没放到地图上</span>
+                    <span className="places-card-sub is-warn">
+                    <Icon name="pin" /> 还没放到地图上
+                  </span>
                   ) : (
                     summary(place) && <span className="places-card-sub">{summary(place)}</span>
                   )}
@@ -354,7 +356,9 @@ function Places() {
                   </a>
                 </div>
 
-                {viewing.address && <p className="places-address">📍 {viewing.address}</p>}
+                {viewing.address && <p className="places-address">
+                <Icon name="pin" /> {viewing.address}
+              </p>}
                 {viewing.note && <p className="places-note">{viewing.note}</p>}
 
                 {tipsTotal(viewing.tips) > 0 && (
@@ -369,7 +373,7 @@ function Places() {
                   return (
                     <section key={kind.value} className="places-tips">
                       <h3 className="places-tips-title">
-                        {kind.icon} {kind.label}
+                        <Icon name={kind.value} /> {kind.label}
                       </h3>
                       <ul className="places-tips-list">
                         {list.map((tip, i) => (
@@ -504,7 +508,7 @@ function Places() {
                   </div>
                 ) : (
                   <button type="button" className="wish-photo-add places-photo-add" onClick={() => fileInput.current.click()}>
-                    📷 添加照片
+                    <Icon name="camera" /> 添加照片
                   </button>
                 )}
 
@@ -529,7 +533,7 @@ function Places() {
                     >
                       {TIP_KINDS.map((k) => (
                         <option key={k.value} value={k.value}>
-                          {k.icon} {k.label}
+                          <Icon name={k.value} /> {k.label}
                         </option>
                       ))}
                     </select>

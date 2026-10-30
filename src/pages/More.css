@@ -24,10 +24,11 @@
 .more-list {
   overflow: hidden;
   background: var(--surface-soft);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
 }
 
-/* 一行:彩色小图标、名字、右边小字、箭头 */
+/* 一行:线条小图标、名字、右边小字、箭头 */
 .more-row {
   position: relative;
   display: flex;
@@ -59,9 +60,14 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  font-size: 18px;
-  background: var(--tint);
+  color: var(--body);
+  background: var(--surface-strong);
   border-radius: 9px;
+}
+
+.more-row-icon.is-accent {
+  color: var(--primary-ink);
+  background: var(--primary-soft);
 }
 
 .more-row-title {

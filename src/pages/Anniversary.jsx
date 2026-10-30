@@ -116,7 +116,7 @@ function Anniversary() {
         {/* 下一个里程碑:盖一个"第 N 天"的印章,旁边写还差几天 */}
         {milestone && (
           <p className="anniv-hero-milestone">
-            <Seal number={milestone.target} size={64} />
+            <Seal number={milestone.target} size={64} stamp />
             <span>再过 {milestone.left} 天</span>
           </p>
         )}

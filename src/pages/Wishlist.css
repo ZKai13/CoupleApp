@@ -102,6 +102,7 @@
   flex-direction: column;
   overflow: hidden;
   background: var(--surface-soft);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
 }
 

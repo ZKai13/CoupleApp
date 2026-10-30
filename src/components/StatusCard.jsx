@@ -7,7 +7,7 @@ import { LEFT_USER_ID } from '../lib/config'
 import { MOODS, getMood } from '../lib/moods'
 import { partsLabel } from '../lib/workouts'
 import Avatar from './Avatar'
-import { Moon } from './Graphics'
+import { Icon, Moon } from './Graphics'
 import './StatusCard.css'
 
 // 今天的日期,格式 2026-10-26(按手机的本地时间算,所以马来西亚的午夜才会换新的一天)
@@ -153,11 +153,15 @@ function StatusCard() {
             <span className="skeleton status-gym-skeleton" aria-hidden="true" />
           ) : workout ? (
             <>
-              <span className="status-gym-text">💪 {partsLabel(workout.parts)}</span>
-              {cheers > 0 && <span className="status-gym-cheers">👏 {cheers}</span>}
+              <span className="status-gym-text">
+                <Icon name="dumbbell" /> {partsLabel(workout.parts)}
+              </span>
+              {cheers > 0 && <span className="status-gym-cheers">加油 ×{cheers}</span>}
             </>
           ) : (
-            <span className="status-gym-text is-empty">💪 还没练</span>
+            <span className="status-gym-text is-empty">
+              <Icon name="dumbbell" /> 还没练
+            </span>
           )}
         </Link>
       </div>

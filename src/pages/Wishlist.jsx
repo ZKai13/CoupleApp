@@ -11,12 +11,13 @@ import TopNav from '../components/TopNav'
 // 空状态、页面的留白沿用购物清单的样式
 import './Shopping.css'
 import './Wishlist.css'
+import { Doodle, Icon } from '../components/Graphics'
 
 // 两类心愿。value 对应数据库 category 字段(要和 supabase/wishlist.sql 里的一致)。
 // 以前的"想去"(place)搬去恋爱地图了(supabase/places.sql)
 const CATEGORIES = [
-  { value: 'food', icon: '🍜', label: '想吃', doneLabel: '吃过了' },
-  { value: 'movie', icon: '🎬', label: '想看', doneLabel: '看过了' },
+  { value: 'food', label: '想吃', doneLabel: '吃过了' },
+  { value: 'movie', label: '想看', doneLabel: '看过了' },
 ]
 
 // 人均价位(只有"想吃"用)。value 对应数据库 price_range 字段(要和 supabase/wishlist_price_area.sql 里的一致)
@@ -355,7 +356,7 @@ function Wishlist() {
             className={`wish-segment${category === c.value ? ' is-on' : ''}`}
             onClick={() => changeCategory(c.value)}
           >
-            {c.icon} {c.label}
+            <Icon name={c.value} /> {c.label}
           </button>
         ))}
       </div>
@@ -410,7 +411,7 @@ function Wishlist() {
       {/* 今天吃什么:一个小骰子,叠在 + 上面。只有"想吃"、并且有还没吃的才出现 */}
       {category === 'food' && todo.length > 0 && (
         <button className="wish-dice" onClick={() => draw(null)} aria-label="今天吃什么">
-          🎲
+          <Icon name="dice" size={22} />
         </button>
       )}
 
@@ -433,7 +434,7 @@ function Wishlist() {
 
       {loaded && inCategory.length === 0 && (
         <div className="shopping-empty">
-          <span className="shopping-empty-heart">♥</span>
+          <Doodle kind="sparkle" size={40} className="shopping-empty-heart" />
           点右下角的 + 加一个吧
         </div>
       )}
@@ -458,7 +459,7 @@ function Wishlist() {
             <div className="sheet" role="dialog" aria-modal="true" aria-label={editing.isNew ? '添加心愿' : '编辑心愿'} onClick={(e) => e.stopPropagation()}>
               <div className="sheet-header">
                 <h2 className="sheet-title">
-                  {current.icon} {current.label}
+                  <Icon name={current.value} /> {current.label}
                 </h2>
                 <button className="sheet-close" onClick={closeSheet} aria-label="关闭">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -487,7 +488,7 @@ function Wishlist() {
                   </div>
                 ) : (
                   <button type="button" className="wish-photo-add" onClick={() => fileInput.current.click()}>
-                    📷 添加照片
+                    <Icon name="camera" /> 添加照片
                   </button>
                 )}
 
