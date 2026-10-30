@@ -6,9 +6,9 @@ import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
 import { MOODS, getMood } from '../lib/moods'
 import { partsLabel } from '../lib/workouts'
-import Avatar from './Avatar'
-import { Icon, Moon } from './Graphics'
+import { Icon } from './Graphics'
 import './StatusCard.css'
+import { agoLabel } from '../lib/dates'
 
 // 今天的日期,格式 2026-10-26(按手机的本地时间算,所以马来西亚的午夜才会换新的一天)
 function todayStr() {
@@ -19,8 +19,7 @@ function todayStr() {
 
 // 首页上的"今天"卡片:两个人并排,各自今天选的表情和一句话(点自己那一边来选),
 // 最下面一行是今天练了什么(点了去健身页)
-// week(首页传进来):{ days: 最近 5 天的日期, rows: 那几天两个人的心情 }。有的话,每个人下面多一排小月亮
-function StatusCard({ week }) {
+function StatusCard() {
   const { user, profile, partner, displayName, partnerName } = useProfile()
   const [rows, setRows] = useState(null) // 今天所有人的状态;null = 还在加载
   const [workouts, setWorkouts] = useState(null) // 今天的健身打卡(带着几次加油);null = 还在加载
@@ -35,7 +34,7 @@ function StatusCard({ week }) {
       const day = todayStr()
       supabase
         .from('daily_status')
-        .select('user_id, mood, note')
+        .select('user_id, mood, note, updated_at')
         .eq('day', day)
         .then(({ data }) => setRows(data ?? []))
       supabase
@@ -108,30 +107,27 @@ function StatusCard({ week }) {
       setError(error.message)
       return
     }
-    setRows((list) => [...(list ?? []).filter((row) => row.user_id !== user.id), { user_id: user.id, mood, note: note.trim() || null }])
+    setRows((list) => [...(list ?? []).filter((row) => row.user_id !== user.id), { user_id: user.id, mood, note: note.trim() || null, updated_at: new Date().toISOString() }])
     setOpen(false)
   }
 
-  // 一个人的小块:头像 + 名字、表情、一句话;最下面一行是今天的健身
-  function renderPerson({ id, name, avatarUrl, status, isMe }) {
+  // 一个人的小块:名字 + 几分钟前、大大的心情、一句话;最下面一行是今天的健身。只放字,不放图
+  function renderPerson({ id, name, status, isMe }) {
     const m = getMood(status?.mood)
     const workout = workouts?.find((w) => w.user_id === id)
     const cheers = workout?.workout_cheers.length ?? 0
     const content = (
       <>
         <span className="status-who">
-          <Avatar url={avatarUrl} name={name} size={24} />
           <span className="status-name">{name}</span>
+          {status?.updated_at && <span className="status-ago">{agoLabel(status.updated_at)}</span>}
         </span>
         {rows === null ? (
           <span className="status-mood" aria-hidden="true">
             <span className="skeleton status-skeleton" />
           </span>
         ) : m ? (
-          <span className="status-mood">
-            <Moon phase={m.phase} size={30} className="status-emoji" />
-            {m.label}
-          </span>
+          <span className="status-mood">{m.label}</span>
         ) : (
           <span className="status-mood is-empty">{isMe ? '点这里选' : '还没选'}</span>
         )}
@@ -165,20 +161,6 @@ function StatusCard({ week }) {
             </span>
           )}
         </Link>
-        {week && (
-          // 最近 5 天的心情:一天一个小月亮,最右边是今天;没选的那天是一个淡淡的小点。点了去心情日历
-          <Link to="/moods" className="status-week" aria-label="心情日历">
-            {week.days.map((day) => {
-              if (week.rows === null) return <span key={day} className="skeleton status-week-skeleton" aria-hidden="true" />
-              const dayMood = getMood(week.rows.find((row) => row.day === day && row.user_id === id)?.mood)
-              return dayMood ? (
-                <Moon key={day} phase={dayMood.phase} size={16} label={dayMood.label} />
-              ) : (
-                <span key={day} className="status-week-dot" aria-hidden="true" />
-              )
-            })}
-          </Link>
-        )}
       </div>
     )
   }
@@ -186,8 +168,8 @@ function StatusCard({ week }) {
   // 左右位置固定:LEFT_USER_ID 那个人永远在左边,两部手机上看到的顺序一样。
   // 没填(或对方还没出现)就保持"自己在左边"
   const people = [
-    { key: 'me', id: user.id, name: displayName, avatarUrl: profile.avatar_url, status: mine, isMe: true },
-    partner && { key: 'partner', id: partner.id, name: partnerName, avatarUrl: partner.avatar_url, status: theirs, isMe: false },
+    { key: 'me', id: user.id, name: displayName, status: mine, isMe: true },
+    partner && { key: 'partner', id: partner.id, name: partnerName, status: theirs, isMe: false },
   ].filter(Boolean)
   if (partner && LEFT_USER_ID === partner.id) people.reverse()
 
@@ -224,7 +206,6 @@ function StatusCard({ week }) {
                       className={`status-mood-option${mood === m.value ? ' is-on' : ''}`}
                       onClick={() => setMood(m.value)}
                     >
-                      <Moon phase={m.phase} size={28} className="status-mood-icon" />
                       {m.label}
                     </button>
                   ))}

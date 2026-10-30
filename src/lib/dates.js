@@ -82,6 +82,14 @@ export function timeLabel(iso) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
+// 刚刚 / 10 分钟前 / 3 小时前(状态卡右上角用)
+export function agoLabel(iso) {
+  const minutes = Math.floor((Date.now() - new Date(iso)) / 60000)
+  if (minutes < 1) return '刚刚'
+  if (minutes < 60) return `${minutes} 分钟前`
+  return `${Math.floor(minutes / 60)} 小时前`
+}
+
 export function formatDate(str) {
   const [y, m, d] = str.split('-').map(Number)
   return `${y} 年 ${m} 月 ${d} 日`

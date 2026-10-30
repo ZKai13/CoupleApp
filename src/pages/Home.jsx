@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { daysBetween, daysTogether, daysUntilNext, milestoneSoon, toDateStr, today, todayStr } from '../lib/dates'
+import { daysBetween, daysTogether, daysUntilNext, milestoneSoon, today, todayStr } from '../lib/dates'
 import { builtinQuestion } from '../lib/questions'
 import { useProfile } from '../lib/ProfileContext'
 import { useSignedUrls } from '../lib/storage'
@@ -22,7 +22,6 @@ function Home() {
   const coverUrls = useSignedUrls('memories', onThisDay.flatMap((m) => m.photos.slice(0, 1)))
   const [dates, setDates] = useState([]) // 答应了、还没到的约会,放进情侣卡"接下来的日子"
   const [question, setQuestion] = useState(null) // 今日一问:{ text, answered: 今天答了的人 };null = 还在加载,false = 没拿到
-  const [recentMoods, setRecentMoods] = useState(null) // 最近 5 天两个人的心情(状态卡里的一排小月亮);null = 还在加载
   const missYou = useMissYou(user.id) // 想你按钮:今天各点了几次
   const [hearts, setHearts] = useState([]) // 正在飞的小心心(每点一下多一颗,飞到右边的次数上就拿掉)
   const [bump, setBump] = useState(0) // 每落地一颗就 +1,用来让次数"弹"一下
@@ -169,29 +168,6 @@ function Home() {
       .then(({ data }) => setOnThisDay(data ?? []))
   }, [])
 
-  // 最近 5 天的心情:小方块里排成两行小表情
-  useEffect(() => {
-    const from = new Date()
-    from.setDate(from.getDate() - 4)
-
-    function loadMoods() {
-      supabase
-        .from('daily_status')
-        .select('user_id, day, mood')
-        .gte('day', toDateStr(from))
-        .then(({ data }) => setRecentMoods(data ?? []))
-    }
-    loadMoods()
-
-    // 实时同步:今天的状态一选,小方块马上跟着变
-    const channel = supabase
-      .channel('home_moods')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'daily_status' }, loadMoods)
-      .subscribe()
-
-    return () => supabase.removeChannel(channel)
-  }, [])
-
   const main = items?.find((item) => item.is_main)
 
   // 接下来的日子:其他纪念日 + "在一起第 100 天"这种里程碑,按"还有几天"排好
@@ -213,12 +189,6 @@ function Home() {
   // 首页只放最近的一个,写成天数下面的一行小字(7 天内变成胭脂色)
   const next = upcoming[0]
 
-  // 最近 5 天的日期(状态卡里那排小月亮用),最后一天是今天
-  const moodDays = Array.from({ length: 5 }, (_, i) => {
-    const d = new Date()
-    d.setDate(d.getDate() - 4 + i)
-    return toDateStr(d)
-  })
 
   return (
     <div className="home-page">
@@ -275,8 +245,8 @@ function Home() {
         )}
       </section>
 
-      {/* 今天的状态:我和对方各选了什么,下面一排最近 5 天的小月亮(点了去心情日历) */}
-      <StatusCard week={{ days: moodDays, rows: recentMoods }} />
+      {/* 今天的状态:我和对方各选了什么 */}
+      <StatusCard />
 
       {/* 想你:一整条大按钮,右边是今天自己点了几次;对方想你的次数写在下面 */}
       {partner && (

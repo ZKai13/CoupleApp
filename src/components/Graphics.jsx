@@ -97,34 +97,15 @@ export function Doodle({ kind = 'heart', size = 24, className = '' }) {
   )
 }
 
-// 月相:心情日历用。心情越好,月亮越圆(满月 = 开心,新月 = 难过)
-// lit:亮的那一块怎么画(圆心 12,12,半径 9)
-const PHASES = {
-  full: 'M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z',
-  waxingGibbous: 'M12 3a9 9 0 0 1 0 18a5 9 0 0 1 0-18z',
-  waningGibbous: 'M12 3a9 9 0 0 0 0 18a5 9 0 0 0 0-18z',
-  firstQuarter: 'M12 3a9 9 0 0 1 0 18z',
-  lastQuarter: 'M12 3a9 9 0 0 0 0 18z',
-  waxingCrescent: 'M12 3a9 9 0 0 1 0 18a5 9 0 0 0 0-18z',
-  waningCrescent: 'M12 3a9 9 0 0 0 0 18a5 9 0 0 1 0-18z',
-  new: '',
-}
-
-export function Moon({ phase, size = 22, label, className = '' }) {
-  const d = PHASES[phase] ?? ''
+// 心情小圆点:心情日历用。心情越好颜色越深(深胭脂色),低落是一个空心的灰圈
+export function MoodDot({ level, label, className = '' }) {
   return (
-    <svg
-      className={`gfx-moon ${className}`}
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
+    <span
+      className={`gfx-mood-dot is-l${level} ${className}`}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : 'true'}
-    >
-      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.4" />
-      {d && <path d={d} fill="currentColor" />}
-    </svg>
+    />
   )
 }
 

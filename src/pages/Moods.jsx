@@ -5,7 +5,7 @@ import { LEFT_USER_ID } from '../lib/config'
 import { MOODS, getMood } from '../lib/moods'
 import { dayHeading, todayStr } from '../lib/dates'
 import Avatar from '../components/Avatar'
-import { Moon } from '../components/Graphics'
+import { MoodDot } from '../components/Graphics'
 import TopNav from '../components/TopNav'
 import SkeletonRows from '../components/SkeletonRows'
 import './Moods.css'
@@ -139,7 +139,7 @@ function Moods() {
                   </span>
                 ) : (
                   <span key={i} className={`mood-cell-emoji${v ? '' : ' is-empty'}`}>
-                    {v ? <Moon phase={getMood(v)?.phase} size={18} /> : '·'}
+                    {v ? <MoodDot level={getMood(v)?.level} /> : '·'}
                   </span>
                 ),
               )}
@@ -147,6 +147,18 @@ function Moods() {
           )
         })}
       </div>
+
+      {/* 图例:小圆点越深,心情越好 */}
+      <p className="mood-legend">
+        心情好
+        <span className="mood-legend-dots" aria-hidden="true">
+          <MoodDot level={4} />
+          <MoodDot level={3} />
+          <MoodDot level={2} />
+          <MoodDot level={1} />
+        </span>
+        低落
+      </p>
 
       {/* 点中的那一天:两个人那天的心情和那句话 */}
       {picked && (
@@ -165,7 +177,7 @@ function Moods() {
                     <span className="mood-detail-mood">
                       {mood ? (
                         <>
-                          <Moon phase={mood.phase} size={18} /> {mood.label}
+                          <MoodDot level={mood.level} /> {mood.label}
                         </>
                       ) : (
                         '没选'
@@ -191,7 +203,7 @@ function Moods() {
               <span className="mood-stats-chips">
                 {topMoods(p.id).map((mood) => (
                   <span key={mood.value} className="mood-stats-chip">
-                    <Moon phase={mood.phase} size={16} /> {mood.label} {mood.count} 天
+                    <MoodDot level={mood.level} /> {mood.label} {mood.count} 天
                   </span>
                 ))}
               </span>
