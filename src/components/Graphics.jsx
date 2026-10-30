@@ -100,6 +100,7 @@ export function Doodle({ kind = 'heart', size = 24, className = '' }) {
 // 小线条图标:代替原来放在文字前面的 emoji(📍🕑📷💪…)。颜色跟着文字走
 const ICONS = {
   clock: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 7v5l3 2',
+  wallet: 'M6 5h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM3 10h18M15.5 15H18',
   pin: 'M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
   dumbbell: 'M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12',

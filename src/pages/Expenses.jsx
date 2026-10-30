@@ -785,7 +785,7 @@ function Expenses() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="sheet-header">
-                <h2 className="sheet-title">{editing ? '改一笔' : isMine ? '记一笔(只有我能看)' : '记一笔(我付的)'}</h2>
+                <h2 className="sheet-title">{editing ? '改一笔' : '记一笔'}</h2>
                 <button className="sheet-close" onClick={() => setOpen(false)} aria-label="关闭">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <path d="M2 2l10 10M12 2L2 12" />
@@ -794,6 +794,28 @@ function Expenses() {
               </div>
 
       <form className="expenses-form" onSubmit={addExpense}>
+            {/* 记到哪一本:我们的(一起算谁欠谁)还是我的(只有我看得到)。
+                直接切换页面的分页,记好后纸片就飞进那一本(从"待确认"点进来时最常用到) */}
+            {!editing && (
+              <div className="expenses-segmented" role="radiogroup" aria-label="记到哪一本">
+                {[
+                  { value: 'shared', label: '我们的' },
+                  { value: 'mine', label: '只有我' },
+                ].map((t) => (
+                  <button
+                    key={t.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={tab === t.value}
+                    className={`expenses-segment${tab === t.value ? ' is-on' : ''}`}
+                    onClick={() => setTab(t.value)}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* 金额最大、放最上面:每次记账最先、也一定要填的就是它 */}
             <input
               className="expenses-input is-amount"
