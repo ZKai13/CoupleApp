@@ -344,3 +344,32 @@ a:active,
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }
 }
+
+/* 出错时的画面(components/ErrorBoundary.jsx):一小段红线 + 一句话 + 重新打开 */
+.app-crash {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100svh;
+  padding: 0 var(--gutter);
+  text-align: center;
+}
+
+.app-crash-title {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.app-crash-button {
+  min-height: 44px;
+  padding: 0 24px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--on-ink);
+  background: var(--ink);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
