@@ -17,9 +17,10 @@
 }
 
 .anniv-hero-number {
+  font-family: var(--font-display);
   margin: 4px 0;
   font-size: 64px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.1;
   letter-spacing: -1px;
 }
@@ -36,15 +37,21 @@
   color: var(--muted);
 }
 
+/* 印章 + "再过 N 天" 并排居中 */
 .anniv-hero-milestone {
-  display: inline-block;
-  margin-top: 16px;
-  padding: 6px 14px;
-  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 20px;
+  font-size: 15px;
   font-weight: 500;
-  color: var(--ink);
-  background: var(--surface-strong);
-  border-radius: var(--radius-full);
+  color: var(--body);
+}
+
+.anniv-empty-knot {
+  display: block;
+  margin: 0 auto 12px;
 }
 
 .anniv-error {

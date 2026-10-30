@@ -17,7 +17,8 @@
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   border-radius: var(--radius-full);
-  box-shadow: var(--shadow);
+  /* 一圈很淡的边 + 唯一的那种阴影,让它浮在纸上 */
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent), var(--shadow);
   /* 手指在导航栏上拖动时,不让浏览器抢去当"滚动页面"(滑动手势要靠它) */
   touch-action: none;
   /* 关掉长按选字、长按弹出的系统菜单、点按时的灰色闪一下 */
@@ -80,32 +81,33 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  color: var(--muted-soft);
+  color: var(--muted);
   text-decoration: none;
   border-radius: var(--radius-full);
 }
 
-/* NavLink 会自动给"当前所在的页面"加上 active:整颗按钮变成粉色小胶囊 */
+/* 当前所在的页面:淡胭脂色的小胶囊(底色是上面的 .tab-bar-pill)+ 深一点的胭脂色图标和字 */
 .tab-bar-item.active {
-  color: var(--primary);
+  color: var(--primary-ink);
 }
 
 .tab-bar-icon {
   position: relative;
-  font-size: 22px;
-  line-height: 1;
-  /* 没选中的图标变淡,选中的才鲜艳 */
-  filter: grayscale(1);
-  opacity: 0.6;
+  display: block;
+  height: 22px;
 }
 
-.tab-bar-item.active .tab-bar-icon {
-  filter: none;
-  opacity: 1;
+.tab-bar-icon svg {
+  display: block;
 }
 
 .tab-bar-label {
-  font-size: 11px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.tab-bar-item.active .tab-bar-label {
   font-weight: 600;
 }
 
@@ -124,6 +126,4 @@
   color: var(--on-primary);
   background: var(--primary);
   border-radius: var(--radius-full);
-  /* 红点本身不跟着图标变灰变淡 */
-  filter: none;
 }

@@ -4,10 +4,11 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
-import { MOODS, getMood } from '../lib/moods'
+import { CUSTOM_MAX, STATUSES, isPreset, statusLabel } from '../lib/moods'
 import { partsLabel } from '../lib/workouts'
-import Avatar from './Avatar'
+import { Icon } from './Graphics'
 import './StatusCard.css'
+import { agoLabel } from '../lib/dates'
 
 // 今天的日期,格式 2026-10-26(按手机的本地时间算,所以马来西亚的午夜才会换新的一天)
 function todayStr() {
@@ -23,7 +24,8 @@ function StatusCard() {
   const [rows, setRows] = useState(null) // 今天所有人的状态;null = 还在加载
   const [workouts, setWorkouts] = useState(null) // 今天的健身打卡(带着几次加油);null = 还在加载
   const [open, setOpen] = useState(false) // 选择面板开了没
-  const [mood, setMood] = useState(null)
+  const [mood, setMood] = useState(null) // 选了哪一个:现成选项的 value,或者 'custom' = 自己写
+  const [custom, setCustom] = useState('') // 自己写的那几个字
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -33,7 +35,7 @@ function StatusCard() {
       const day = todayStr()
       supabase
         .from('daily_status')
-        .select('user_id, mood, note')
+        .select('user_id, mood, note, updated_at')
         .eq('day', day)
         .then(({ data }) => setRows(data ?? []))
       supabase
@@ -83,21 +85,27 @@ function StatusCard() {
 
   // 点自己那一边:把今天已经选过的带进面板,没选过就是空的
   function openSheet() {
-    setMood(mine?.mood ?? null)
+    // 今天已经选过:现成的就选中那一个;自己写的就选中「自己写」并把字填回去
+    const current = mine?.mood ?? null
+    setMood(current && !isPreset(current) ? 'custom' : current)
+    setCustom(current && !isPreset(current) ? statusLabel(current) : '')
     setNote(mine?.note ?? '')
     setError('')
     setOpen(true)
   }
 
+  // 真正要存的值:自己写的就存那几个字
+  const value = mood === 'custom' ? custom.trim() : mood
+
   async function save(e) {
     e.preventDefault()
-    if (!mood || busy) return
+    if (!value || busy) return
     setBusy(true)
     setError('')
 
     // upsert = 今天还没有就新增,已经有了就修改(一个人一天只有一条)
     const { error } = await supabase.from('daily_status').upsert(
-      { user_id: user.id, day: todayStr(), mood, note: note.trim() || null, updated_at: new Date().toISOString() },
+      { user_id: user.id, day: todayStr(), mood: value, note: note.trim() || null, updated_at: new Date().toISOString() },
       { onConflict: 'user_id,day' },
     )
 
@@ -106,30 +114,27 @@ function StatusCard() {
       setError(error.message)
       return
     }
-    setRows((list) => [...(list ?? []).filter((row) => row.user_id !== user.id), { user_id: user.id, mood, note: note.trim() || null }])
+    setRows((list) => [...(list ?? []).filter((row) => row.user_id !== user.id), { user_id: user.id, mood: value, note: note.trim() || null, updated_at: new Date().toISOString() }])
     setOpen(false)
   }
 
-  // 一个人的小块:头像 + 名字、表情、一句话;最下面一行是今天的健身
-  function renderPerson({ id, name, avatarUrl, status, isMe }) {
-    const m = getMood(status?.mood)
+  // 一个人的小块:名字 + 几分钟前、大大的"在做什么"、一句话;最下面一行是今天的健身。只放字,不放图
+  function renderPerson({ id, name, status, isMe }) {
+    const label = statusLabel(status?.mood)
     const workout = workouts?.find((w) => w.user_id === id)
     const cheers = workout?.workout_cheers.length ?? 0
     const content = (
       <>
         <span className="status-who">
-          <Avatar url={avatarUrl} name={name} size={24} />
           <span className="status-name">{name}</span>
+          {status?.updated_at && <span className="status-ago">{agoLabel(status.updated_at)}</span>}
         </span>
         {rows === null ? (
           <span className="status-mood" aria-hidden="true">
             <span className="skeleton status-skeleton" />
           </span>
-        ) : m ? (
-          <span className="status-mood">
-            <span className="status-emoji">{m.icon}</span>
-            {m.label}
-          </span>
+        ) : label ? (
+          <span className="status-mood">{label}</span>
         ) : (
           <span className="status-mood is-empty">{isMe ? '点这里选' : '还没选'}</span>
         )}
@@ -152,11 +157,15 @@ function StatusCard() {
             <span className="skeleton status-gym-skeleton" aria-hidden="true" />
           ) : workout ? (
             <>
-              <span className="status-gym-text">💪 {partsLabel(workout.parts)}</span>
-              {cheers > 0 && <span className="status-gym-cheers">👏 {cheers}</span>}
+              <span className="status-gym-text">
+                <Icon name="dumbbell" /> {partsLabel(workout.parts)}
+              </span>
+              {cheers > 0 && <span className="status-gym-cheers">加油 ×{cheers}</span>}
             </>
           ) : (
-            <span className="status-gym-text is-empty">💪 还没练</span>
+            <span className="status-gym-text is-empty">
+              <Icon name="dumbbell" /> 还没练
+            </span>
           )}
         </Link>
       </div>
@@ -166,14 +175,23 @@ function StatusCard() {
   // 左右位置固定:LEFT_USER_ID 那个人永远在左边,两部手机上看到的顺序一样。
   // 没填(或对方还没出现)就保持"自己在左边"
   const people = [
-    { key: 'me', id: user.id, name: displayName, avatarUrl: profile.avatar_url, status: mine, isMe: true },
-    partner && { key: 'partner', id: partner.id, name: partnerName, avatarUrl: partner.avatar_url, status: theirs, isMe: false },
+    { key: 'me', id: user.id, name: displayName, status: mine, isMe: true },
+    partner && { key: 'partner', id: partner.id, name: partnerName, status: theirs, isMe: false },
   ].filter(Boolean)
   if (partner && LEFT_USER_ID === partner.id) people.reverse()
 
   return (
     <section className="home-card">
-      <h2 className="home-card-title">💭 今天</h2>
+      {/* 标题右边:去心情日历看整个月 */}
+      <div className="status-header">
+        <h2 className="home-card-title">今天</h2>
+        <Link to="/moods" className="status-calendar-link">
+          日历
+          <svg width="7" height="12" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M1 1l6 6-6 6" />
+          </svg>
+        </Link>
+      </div>
       <div className="status-row">
         {people.map((person) => (
           <Fragment key={person.key}>{renderPerson(person)}</Fragment>
@@ -194,21 +212,34 @@ function StatusCard() {
               </div>
 
               <form onSubmit={save}>
-                <div className="status-moods" role="radiogroup" aria-label="心情">
-                  {MOODS.map((m) => (
+                {/* 7 个现成的 + 最后一个「自己写」 */}
+                <div className="status-moods" role="radiogroup" aria-label="在做什么">
+                  {[...STATUSES, { value: 'custom', label: '自己写' }].map((m) => (
                     <button
                       key={m.value}
                       type="button"
                       role="radio"
                       aria-checked={mood === m.value}
-                      className={`status-mood-option${mood === m.value ? ' is-on' : ''}`}
+                      className={`status-mood-option${mood === m.value ? ' is-on' : ''}${m.value === 'custom' ? ' is-custom' : ''}`}
                       onClick={() => setMood(m.value)}
                     >
-                      <span className="status-mood-icon">{m.icon}</span>
                       {m.label}
                     </button>
                   ))}
                 </div>
+
+                {/* 选了「自己写」:多一个框,写什么首页大字就显示什么 */}
+                {mood === 'custom' && (
+                  <input
+                    className="sheet-input status-note-input"
+                    placeholder="在做什么?"
+                    aria-label="自己写在做什么"
+                    value={custom}
+                    maxLength={CUSTOM_MAX}
+                    autoFocus
+                    onChange={(e) => setCustom(e.target.value)}
+                  />
+                )}
 
                 <input
                   className="sheet-input status-note-input"
@@ -221,7 +252,7 @@ function StatusCard() {
 
                 {error && <p className="sheet-error" role="alert">{error}</p>}
 
-                <button className="sheet-primary status-save" type="submit" disabled={!mood || busy}>
+                <button className="sheet-primary status-save" type="submit" disabled={!value || busy}>
                   保存
                 </button>
               </form>

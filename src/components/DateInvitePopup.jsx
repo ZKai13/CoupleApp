@@ -46,7 +46,7 @@ function DateInvitePopup() {
     <div className="sheet-scrim" onClick={later}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label="约会邀请" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-header">
-          <h2 className="sheet-title">💌 {partnerName ?? '对方'} 约你出去</h2>
+          <h2 className="sheet-title">{partnerName ?? '对方'} 约你出去</h2>
         </div>
         <InviteDetails invite={invite} />
         {/* key:换成下一个邀请时整块重新来过,不会留着上一个的"送出中..." */}

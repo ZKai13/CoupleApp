@@ -1,40 +1,50 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { daysBetween, daysTogether, daysUntilNext, milestoneSoon, toDateStr, today, todayStr } from '../lib/dates'
+import { daysBetween, daysTogether, daysUntilNext, milestoneSoon, today, todayStr } from '../lib/dates'
 import { builtinQuestion } from '../lib/questions'
 import { useProfile } from '../lib/ProfileContext'
-import { useSignedUrls } from '../lib/storage'
 import { LEFT_USER_ID } from '../lib/config'
-import { getMood } from '../lib/moods'
+import { useSignedUrls } from '../lib/storage'
 import { useMissYou } from '../lib/missYou'
 import { dismissPushPrompt, shouldPromptPush, subscribe } from '../lib/push'
 import Avatar from '../components/Avatar'
+import { Doodle, RedThread } from '../components/Graphics'
 import TopNav from '../components/TopNav'
 import StatusCard from '../components/StatusCard'
 import DateInvitePopup from '../components/DateInvitePopup'
 import './Home.css'
 
-// 分(整数)变成 "12.50" 这样给人看的元
-function yuan(cents) {
-  return (cents / 100).toFixed(2)
-}
-
 function Home() {
   const { user, profile, partner, displayName, partnerName } = useProfile()
   const [items, setItems] = useState(null) // null = 还在加载
-  const [spentTab, setSpentTab] = useState('shared') // 卡片上现在看哪一边:shared = 我们的,mine = 我的
-  const [spent, setSpent] = useState(null) // 这个月的账:{ shared: 我们的总额, mine: 我自己的总额 },单位是分
   const [onThisDay, setOnThisDay] = useState([]) // 往年的今天发生过的回忆
   // 那年今天的封面照片(私人存储桶,要领临时网址)
   const coverUrls = useSignedUrls('memories', onThisDay.flatMap((m) => m.photos.slice(0, 1)))
   const [dates, setDates] = useState([]) // 答应了、还没到的约会,放进情侣卡"接下来的日子"
   const [question, setQuestion] = useState(null) // 今日一问:{ text, answered: 今天答了的人 };null = 还在加载,false = 没拿到
-  const [recentMoods, setRecentMoods] = useState(null) // 最近 5 天两个人的心情(心情日历小方块用);null = 还在加载
   const missYou = useMissYou(user.id) // 想你按钮:今天各点了几次
-  const [hearts, setHearts] = useState([]) // 正在往上飘的小心心(每点一下多一颗,飘完就拿掉)
+  const [hearts, setHearts] = useState([]) // 正在飞的小心心(每点一下多一颗,飞到右边的次数上就拿掉)
+  const [bump, setBump] = useState(0) // 每落地一颗就 +1,用来让次数"弹"一下
+  const missButtonRef = useRef(null)
+  const missCountRef = useRef(null)
   const [pushPrompt, setPushPrompt] = useState(shouldPromptPush) // 首页要不要出现"开启通知"
   const [pushError, setPushError] = useState('')
+  // 红线一天只"画"一次:今天第一次打开首页才播动画,之后直接显示整条
+  const [drawThread] = useState(() => {
+    try {
+      return localStorage.getItem('threadDrawnOn') !== todayStr()
+    } catch {
+      return false
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem('threadDrawnOn', todayStr())
+    } catch {
+      // 存不了也没关系,最多多播一次
+    }
+  }, [])
 
   // 点"开启":一定要在手指点按钮的这一刻问权限(iPhone 的规定)
   async function enablePush() {
@@ -52,12 +62,45 @@ function Home() {
     setPushPrompt(false)
   }
 
-  // 点"想你":记一次,同时从按钮上飘出一颗心
+  // 点"想你":记一次,同时从按钮上飞出一颗心,飞到右边的次数上
   function sendMiss() {
     missYou.send()
     const id = Date.now() + Math.random()
     setHearts((list) => [...list, id])
   }
+
+  // 一颗心出现时开始飞:先往上冒,再划一道弧线落到次数上;落地那一刻次数才 +1、弹一下
+  function flyHeart(el, id) {
+    if (el.dataset.started) return
+    el.dataset.started = '1'
+    function land() {
+      setHearts((list) => list.filter((h) => h !== id))
+      setBump((n) => n + 1)
+    }
+    // 开了"减少动态效果":不飞,原地淡出就算到了
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, easing: 'ease' }).onfinish = land
+      return
+    }
+    const btn = missButtonRef.current.getBoundingClientRect()
+    const num = missCountRef.current.getBoundingClientRect()
+    const heart = el.getBoundingClientRect()
+    const dx = num.left + num.width / 2 - (heart.left + heart.width / 2)
+    const dy = num.top + num.height / 2 - (heart.top + heart.height / 2)
+    const lift = -Math.max(56, btn.height) // 弧线最高点:先往上冒这么多
+    el.animate(
+      [
+        { transform: 'translate(-50%, 0) scale(0.8)' },
+        { transform: `translate(-50%, 0) translate(${dx * 0.45}px, ${lift}px) scale(1.2)`, offset: 0.45 },
+        { transform: `translate(-50%, 0) translate(${dx}px, ${dy}px) scale(0.5)` },
+      ],
+      // 在屏幕上移动:ease-in-out
+      { duration: 650, easing: 'cubic-bezier(0.77, 0, 0.175, 1)', fill: 'forwards' },
+    ).onfinish = land
+  }
+
+  // 画面上的次数 = 真的次数 - 还在半路上的心(心飞到了才算进去)
+  const shownMine = Math.max(0, missYou.mine - hearts.length)
 
   // 拿下所有纪念日:其中 is_main 的是"在一起那天",其余的找出最近的一个
   useEffect(() => {
@@ -126,61 +169,14 @@ function Home() {
       .then(({ data }) => setOnThisDay(data ?? []))
   }, [])
 
-  // 最近 5 天的心情:小方块里排成两行小表情
-  useEffect(() => {
-    const from = new Date()
-    from.setDate(from.getDate() - 4)
-
-    function loadMoods() {
-      supabase
-        .from('daily_status')
-        .select('user_id, day, mood')
-        .gte('day', toDateStr(from))
-        .then(({ data }) => setRecentMoods(data ?? []))
-    }
-    loadMoods()
-
-    // 实时同步:今天的状态一选,小方块马上跟着变
-    const channel = supabase
-      .channel('home_moods')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'daily_status' }, loadMoods)
-      .subscribe()
-
-    return () => supabase.removeChannel(channel)
-  }, [])
-
-  // 拿这个月所有的账(私人账数据库只会给自己,所以"我的"不会混进对方的)
-  useEffect(() => {
-    const now = new Date()
-    const first = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
-
-    function loadSpent() {
-      supabase
-        .from('expenses')
-        .select('amount_cents, is_private')
-        .gte('spent_on', first)
-        .then(({ data }) => {
-          const sum = (list) => list.reduce((total, item) => total + item.amount_cents, 0)
-          const rows = data ?? []
-          setSpent({
-            shared: sum(rows.filter((item) => !item.is_private)),
-            mine: sum(rows.filter((item) => item.is_private)),
-          })
-        })
-    }
-
-    loadSpent()
-
-    // 实时同步:记了新账,首页的数字马上跟着变
-    const channel = supabase
-      .channel('home_expenses')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, loadSpent)
-      .subscribe()
-
-    return () => supabase.removeChannel(channel)
-  }, [])
-
   const main = items?.find((item) => item.is_main)
+
+  // 红线两端的两个人:位置固定,LEFT_USER_ID(lib/config.js)那个人永远在左边,两个人的手机上看都一样
+  const couple = [
+    { id: user.id, name: displayName, avatarUrl: profile.avatar_url },
+    partner && { id: partner.id, name: partnerName, avatarUrl: partner.avatar_url },
+  ].filter(Boolean)
+  if (partner && LEFT_USER_ID === partner.id) couple.reverse()
 
   // 接下来的日子:其他纪念日 + "在一起第 100 天"这种里程碑,按"还有几天"排好
   const SOON = 7
@@ -198,25 +194,13 @@ function Home() {
       return { key: d.id, title: d.title || '约会', left: daysBetween(today(), day), to: '/dates', isDate: true }
     }),
   ].sort((a, b) => a.left - b.left)
-  // 7 天内的全部列出来(变红提醒);都还远的话只放最近的一个
-  const soon = upcoming.filter((u) => u.left <= SOON)
-  const events = soon.length > 0 ? soon : upcoming.slice(0, 1)
+  // 首页只放最近的一个,写成天数下面的一行小字(7 天内变成胭脂色)
+  const next = upcoming[0]
 
-  // 心情小方块:最近 5 天,每人一行,顺序和"今天的状态"一样(LEFT_USER_ID 在上面)
-  const moodDays = Array.from({ length: 5 }, (_, i) => {
-    const d = new Date()
-    d.setDate(d.getDate() - 4 + i)
-    return toDateStr(d)
-  })
-  const moodPeople = [
-    { id: user.id, name: displayName, avatarUrl: profile.avatar_url },
-    partner && { id: partner.id, name: partnerName, avatarUrl: partner.avatar_url },
-  ].filter(Boolean)
-  if (partner && LEFT_USER_ID === partner.id) moodPeople.reverse()
 
   return (
     <div className="home-page">
-      <TopNav title="首页" showProfile />
+      <TopNav title="首页" />
 
       {/* 对方发来、还没回应的约会邀请:一进首页就跳出来 */}
       <DateInvitePopup />
@@ -224,7 +208,7 @@ function Home() {
       {/* 还没开通知:提示一下,按"开启"就开;按 ✕ 以后就不再出现(头像菜单里随时可以再开) */}
       {pushPrompt && (
         <section className="home-push">
-          <span className="home-push-text">🔔 开启通知,{partnerName ?? '对方'} 想你的时候马上知道</span>
+          <span className="home-push-text">开启通知,{partnerName ?? '对方'} 想你的时候马上知道</span>
           <button className="home-push-on" onClick={enablePush}>
             开启
           </button>
@@ -237,99 +221,96 @@ function Home() {
         </section>
       )}
 
-      {/* 情侣卡:头像、名字、在一起多少天;最下面是接下来的日子(7 天内的会变红) */}
-      <section className="home-card home-hero">
-        <div className="home-couple">
-          <span className="home-couple-avatars">
-            <Avatar url={profile.avatar_url} name={displayName} size={48} />
-            {partner && <Avatar url={partner.avatar_url} name={partnerName} size={48} />}
-          </span>
-          <p className="home-couple-names">
-            {partner ? `${displayName} & ${partnerName}` : displayName}
-          </p>
-          {partner && (
-            <button className="home-miss" onClick={sendMiss}>
-              🫶 想你
-              {/* 每颗心各自飘一次,飘完(animationend)就从列表拿掉 */}
-              {hearts.map((id) => (
-                <span
-                  key={id}
-                  className="home-miss-heart"
-                  aria-hidden="true"
-                  onAnimationEnd={() => setHearts((list) => list.filter((h) => h !== id))}
-                >
-                  ♥
-                </span>
-              ))}
-            </button>
+      {/* 最上面:两个人的头像被一根红线连起来,下面是"在一起 N 天"的大数字和那天的日期,居中排,不放卡片 */}
+      <section className="home-hero">
+        <span className="home-couple" aria-label={couple.map((p) => p.name).join(' & ')}>
+          <Avatar url={couple[0].avatarUrl} name={couple[0].name} size={36} />
+          {couple[1] && (
+            <>
+              <RedThread draw={drawThread} />
+              <Avatar url={couple[1].avatarUrl} name={couple[1].name} size={36} />
+            </>
           )}
-        </div>
-
-        <p className="home-muted">在一起</p>
+        </span>
+        <p className="home-together">在一起</p>
         <p className="home-days">
           {/* 还在加载:数字的位置先放一块灰;加载完了还是没有"在一起那天"才显示 – */}
           {items === null ? (
             // 里面放一个空格,灰块就和真数字一样高、站在同一条线上,换成数字时不会跳
             <span className="home-days-number skeleton home-days-skeleton" aria-hidden="true">&nbsp;</span>
           ) : (
-            <span className="home-days-number">{main ? daysTogether(main.date) : '–'}</span>
-          )}{' '}
-          天
+            <span className="home-days-number">{main ? daysTogether(main.date).toLocaleString('en-US') : '–'}</span>
+          )}
+          <span className="home-days-unit">天</span>
         </p>
-
-        {/* 今天互相想了几次:对方想你的放前面(红色),自己的跟在后面 */}
-        {(missYou.theirs > 0 || missYou.mine > 0) && (
-          <p className="home-miss-count">
-            {missYou.theirs > 0 && <span className="home-miss-theirs">{partnerName} 今天想了你 {missYou.theirs} 次</span>}
-            {missYou.mine > 0 && <span>今天你想了 {partnerName} {missYou.mine} 次</span>}
-          </p>
-        )}
-
-        {items === null ? (
-          <span className="home-events" aria-hidden="true">
-            <span className="skeleton home-event-skeleton" />
-          </span>
-        ) : (
-          // 一行一个链接:纪念日去纪念日页,约会去约会页
-          <div className="home-events">
-            {events.length > 0 ? (
-              events.map((e) => (
-                <Link key={e.key} to={e.to} className={`home-event${e.left <= SOON ? ' is-soon' : ''}`}>
-                  <span className="home-event-title">
-                    {e.isDate ? '💌' : e.left <= SOON ? '🎉' : '📅'} {e.title}
-                  </span>
-                  <span className="home-event-left">{e.left === 0 ? '就是今天!' : `还有 ${e.left} 天`}</span>
-                </Link>
-              ))
-            ) : (
-              <Link to="/anniversary" className="home-event">
-                <span className="home-event-title home-muted">📅 加一个纪念日</span>
-              </Link>
-            )}
-          </div>
+        {main && <p className="home-since">{main.date.replaceAll('-', '.')}</p>}
+        {/* 接下来最近的一个日子(纪念日 / 里程碑 / 约会),一行小字;点一下去那一页 */}
+        {next && (
+          <Link to={next.to} className={`home-next${next.left <= SOON ? ' is-soon' : ''}`}>
+            {next.left === 0 && <Doodle kind="sparkle" size={14} />}
+            {next.title} · {next.left === 0 ? '就是今天' : `${next.left} 天`}
+          </Link>
         )}
       </section>
 
       {/* 今天的状态:我和对方各选了什么 */}
       <StatusCard />
 
+      {/* 想你:一整条大按钮,右边是今天自己点了几次;对方想你的次数写在下面 */}
+      {partner && (
+        <section className="home-miss-row">
+          <button ref={missButtonRef} className="home-miss" onClick={sendMiss}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" />
+            </svg>
+            想你
+            {/* 每颗心各自飞一次,飞到次数上就从列表拿掉 */}
+            {hearts.map((id) => (
+              <span key={id} ref={(el) => el && flyHeart(el, id)} className="home-miss-heart" aria-hidden="true">
+                {/* 胭脂色的心 + 一圈纸色的边:在胭脂色按钮上、米白色纸上都看得清楚 */}
+                <svg width="30" height="30" viewBox="0 0 24 24">
+                  <path
+                    d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"
+                    fill="var(--primary)"
+                    stroke="var(--canvas)"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+            ))}
+          </button>
+          <p className="home-miss-mine">
+            {/* key 每次落地都换一个,数字就会重新"弹"一下 */}
+            <span ref={missCountRef} key={bump} className={`home-miss-mine-number${bump ? ' is-bump' : ''}`}>
+              {shownMine}
+            </span>
+            今天
+          </p>
+          {missYou.theirs > 0 && (
+            <p className="home-miss-theirs">
+              {partnerName} 今天想了你 {missYou.theirs} 次
+            </p>
+          )}
+        </section>
+      )}
+
       {/* 今日一问:一眼看到题目,下面一句说现在轮到谁。还在加载时标题照常显示,题目和提示先用灰块占位 */}
       {question === null && (
         <section className="home-card" aria-hidden="true">
-          <h2 className="home-card-title">💬 今日一问</h2>
+          <h2 className="home-card-title">今日一问</h2>
           <span className="skeleton home-question-skeleton" />
           <span className="skeleton home-hint-skeleton" />
         </section>
       )}
-      {question && (
+      {/* 两个人都答完了就收起来,首页不用再提醒 */}
+      {question && question.answered.length < 2 && (
         <Link to="/question" className="home-card home-question">
-          <h2 className="home-card-title">💬 今日一问</h2>
+          <h2 className="home-card-title">今日一问</h2>
           <p className="home-next-title">{question.text}</p>
           <p className="home-question-hint">
             {question.answered.includes(user.id)
-              ? question.answered.length > 1
-                ? '都答好了,去看看 ♥'
-                : `等 ${partnerName ?? '对方'} 回答`
+              ? `等 ${partnerName ?? '对方'} 回答`
               : question.answered.length > 0
                 ? `${partnerName ?? '对方'} 答好了,等你`
                 : '去回答'}
@@ -340,10 +321,15 @@ function Home() {
       {/* 那年今天:往年今天有回忆才出现,点一下直接打开那条 */}
       {onThisDay.length > 0 && (
         <section className="home-card">
-          <h2 className="home-card-title">🕰️ 那年今天</h2>
+          <h2 className="home-card-title">那年今天</h2>
           {onThisDay.map((m) => (
             <Link key={m.id} to={`/memories?open=${m.id}`} className="home-memory">
-              {m.photos.length > 0 && <img className="home-memory-cover" src={coverUrls[m.photos[0]]} alt="" loading="lazy" />}
+              {m.photos.length > 0 && (
+                // 拍立得:白边 + 纸胶带(Graphics.css 的 gfx-polaroid)
+                <span className="gfx-polaroid home-memory-cover">
+                  <img src={coverUrls[m.photos[0]]} alt="" loading="lazy" />
+                </span>
+              )}
               <span className="home-memory-text">
                 <span className="home-next-title">{m.title}</span>
                 <span className="home-muted">
@@ -354,79 +340,6 @@ function Home() {
           ))}
         </section>
       )}
-
-      {/* 看看就好的:两个小方块并排 */}
-      <div className="home-tiles">
-        {/* 本月花了:点数字去记账页,下面切换"我们的 / 我的" */}
-        <section className="home-tile">
-          <h2 className="home-tile-title">💰 本月花了</h2>
-          <Link to="/expenses" className="home-spent-link">
-            {spent ? (
-              <p className="home-spent">RM{yuan(spent[spentTab])}</p>
-            ) : (
-              <p className="home-spent skeleton home-spent-skeleton" aria-hidden="true">&nbsp;</p>
-            )}
-          </Link>
-          <div className="home-toggle" role="tablist">
-            {[
-              { value: 'shared', label: '我们的' },
-              { value: 'mine', label: '我的' },
-            ].map((t) => (
-              <button
-                key={t.value}
-                role="tab"
-                aria-selected={spentTab === t.value}
-                className={`home-toggle-item${spentTab === t.value ? ' is-on' : ''}`}
-                onClick={() => setSpentTab(t.value)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* 心情日历:最近 5 天的小表情,点进去看整个月 */}
-        <Link to="/moods" className="home-tile">
-          <h2 className="home-tile-title">😊 心情日历</h2>
-          <span className="home-mood-rows">
-            {/* 最上面一排是日期(几号),前面空出头像的宽度,和下面的表情一列一列对齐;今天是红色 */}
-            <span className="home-mood-row">
-              <span className="home-mood-spacer" />
-              <span className="home-mood-days">
-                {moodDays.map((day, i) => (
-                  <span key={day} className={`home-mood home-mood-date${i === moodDays.length - 1 ? ' is-today' : ''}`}>
-                    {Number(day.slice(8))}
-                  </span>
-                ))}
-              </span>
-            </span>
-            {/* 每人一行:最前面是小头像,看得出是谁的;没选的那天是一个淡淡的小圆点 */}
-            {moodPeople.map((p) => (
-              <span key={p.id} className="home-mood-row">
-                <Avatar url={p.avatarUrl} name={p.name} size={18} />
-                <span className="home-mood-days">
-                  {moodDays.map((day) => {
-                    // 还在加载:每格先放一个灰色小圆
-                    if (recentMoods === null) {
-                      return (
-                        <span key={day} className="home-mood">
-                          <span className="skeleton home-mood-skeleton" aria-hidden="true" />
-                        </span>
-                      )
-                    }
-                    const mood = getMood(recentMoods.find((row) => row.day === day && row.user_id === p.id)?.mood)
-                    return (
-                      <span key={day} className="home-mood">
-                        {mood ? mood.icon : <span className="home-mood-dot" />}
-                      </span>
-                    )
-                  })}
-                </span>
-              </span>
-            ))}
-          </span>
-        </Link>
-      </div>
     </div>
   )
 }

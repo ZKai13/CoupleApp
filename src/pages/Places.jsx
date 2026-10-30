@@ -6,11 +6,13 @@ import { useSignedUrls } from '../lib/storage'
 import { TIP_KINDS, placeMapsUrl, rm, searchPlaces, tipsTotal } from '../lib/places'
 import { PickMap, PlacesMap } from '../components/PlaceMaps'
 import TopNav from '../components/TopNav'
+import { Footprints, Icon } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
 // 空状态沿用购物清单;分段条、照片、面板里的按钮、全屏看图沿用心愿清单
 import './Shopping.css'
 import './Wishlist.css'
 import './Places.css'
+import { vanish } from '../lib/vanish'
 
 const FILTERS = [
   { value: 'all', label: '全部' },
@@ -240,7 +242,10 @@ function Places() {
       return
     }
     if (editing.photo) supabase.storage.from('wishlist').remove([photoPath(editing.id)])
+    const id = editing.id
     closeSheet()
+    // 删掉的那个地方慢慢模糊、消失,下面的滑上来
+    await vanish(`place-${id}`, () => setItems((list) => list.filter((x) => x.id !== id)))
     loadItems()
   }
 
@@ -286,7 +291,7 @@ function Places() {
 
       {loaded && items.length === 0 && !error && (
         <div className="shopping-empty">
-          <span className="shopping-empty-heart">♥</span>
+          <Footprints className="shopping-empty-heart" />
           点右下角的 + 放上第一个想一起去的地方
         </div>
       )}
@@ -294,7 +299,7 @@ function Places() {
       {shown.length > 0 && (
         <ul className="places-list">
           {shown.map((place) => (
-            <li key={place.id}>
+            <li key={place.id} data-vanish={`place-${place.id}`}>
               <button className={`places-card${place.id === viewingId ? ' is-on' : ''}`} onClick={() => view(place)}>
                 <span className={`places-dot is-${place.status}`} aria-hidden="true">
                   {place.status === 'been' ? '♥' : ''}
@@ -302,7 +307,9 @@ function Places() {
                 <span className="places-card-text">
                   <span className="places-card-name">{place.name}</span>
                   {place.lat == null ? (
-                    <span className="places-card-sub is-warn">📍 还没放到地图上</span>
+                    <span className="places-card-sub is-warn">
+                    <Icon name="pin" /> 还没放到地图上
+                  </span>
                   ) : (
                     summary(place) && <span className="places-card-sub">{summary(place)}</span>
                   )}
@@ -353,7 +360,9 @@ function Places() {
                   </a>
                 </div>
 
-                {viewing.address && <p className="places-address">📍 {viewing.address}</p>}
+                {viewing.address && <p className="places-address">
+                <Icon name="pin" /> {viewing.address}
+              </p>}
                 {viewing.note && <p className="places-note">{viewing.note}</p>}
 
                 {tipsTotal(viewing.tips) > 0 && (
@@ -368,7 +377,7 @@ function Places() {
                   return (
                     <section key={kind.value} className="places-tips">
                       <h3 className="places-tips-title">
-                        {kind.icon} {kind.label}
+                        <Icon name={kind.value} /> {kind.label}
                       </h3>
                       <ul className="places-tips-list">
                         {list.map((tip, i) => (
@@ -503,7 +512,7 @@ function Places() {
                   </div>
                 ) : (
                   <button type="button" className="wish-photo-add places-photo-add" onClick={() => fileInput.current.click()}>
-                    📷 添加照片
+                    <Icon name="camera" /> 添加照片
                   </button>
                 )}
 
@@ -528,7 +537,7 @@ function Places() {
                     >
                       {TIP_KINDS.map((k) => (
                         <option key={k.value} value={k.value}>
-                          {k.icon} {k.label}
+                          <Icon name={k.value} /> {k.label}
                         </option>
                       ))}
                     </select>

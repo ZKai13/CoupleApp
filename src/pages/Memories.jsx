@@ -9,6 +9,8 @@ import TopNav from '../components/TopNav'
 import './Shopping.css'
 import './Wishlist.css'
 import './Memories.css'
+import { Icon } from '../components/Graphics'
+import { vanish } from '../lib/vanish'
 
 const MAX_PHOTOS = 9
 
@@ -189,8 +191,11 @@ function Memories() {
       return
     }
     if (editing.photos?.length) supabase.storage.from('memories').remove(editing.photos)
+    const id = editing.id
     setViewingId(null)
     closeSheet()
+    // 删掉的那条回忆慢慢模糊、消失,下面的滑上来
+    await vanish(`mem-${id}`, () => setItems((list) => list.filter((x) => x.id !== id)))
     loadItems()
   }
 
@@ -222,7 +227,9 @@ function Memories() {
 
       {loaded && items.length === 0 && !error && (
         <div className="shopping-empty">
-          <span className="shopping-empty-heart">♥</span>
+          <span className="gfx-polaroid shopping-empty-heart memories-empty-polaroid">
+            <span className="gfx-polaroid-blank" />
+          </span>
           点右下角的 + 记下第一件事吧
         </div>
       )}
@@ -247,7 +254,7 @@ function Memories() {
 
       <ul className="mem-list">
         {visible.map((item) => (
-          <li key={item.id} className="mem-item">
+          <li key={item.id} className="mem-item" data-vanish={`mem-${item.id}`}>
             <button className="mem-card" onClick={() => setViewingId(item.id)}>
               <span className="mem-text">
                 <span className="mem-top">
@@ -357,7 +364,7 @@ function Memories() {
                   ))}
                   {photos.length < MAX_PHOTOS && (
                     <button type="button" className="mem-thumb mem-thumb-add" onClick={() => fileInput.current.click()} aria-label="添加照片">
-                      📷
+                      <Icon name="camera" size={22} />
                     </button>
                   )}
                 </div>

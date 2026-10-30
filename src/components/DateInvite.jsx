@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { inviteCountdown, inviteWhen, respondInvite } from '../lib/dateInvites'
 import { mapsUrl } from '../lib/maps'
 import './DateInvite.css'
+import { Icon } from './Graphics'
 
 // 一个约会邀请的内容:几时、去哪里、行程。首页弹窗和约会页都用这一块。
 // linkPlace = 地点可以点去地图;放在整张能点的卡片里时要关掉(按钮里面不能再放链接)
@@ -12,17 +13,19 @@ export function InviteDetails({ invite, linkPlace = true }) {
     <div className="invite">
       {invite.title && <p className="invite-title">{invite.title}</p>}
       <p className="invite-when">
-        🕑 {inviteWhen(invite.starts_at)}
+        <Icon name="clock" /> {inviteWhen(invite.starts_at)}
         {countdown && <span className="invite-countdown">{countdown}</span>}
       </p>
       {invite.place &&
         (linkPlace ? (
           // 点地点直接去 Google 地图
           <a className="invite-where is-link" href={mapsUrl(invite.place)} target="_blank" rel="noreferrer">
-            📍 {invite.place}
+            <Icon name="pin" /> {invite.place}
           </a>
         ) : (
-          <span className="invite-where">📍 {invite.place}</span>
+          <span className="invite-where">
+            <Icon name="pin" /> {invite.place}
+          </span>
         ))}
       {invite.plan.length > 0 && (
         // 行程:左边时间、右边做什么,像一张小时间表

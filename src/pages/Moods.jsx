@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
-import { MOODS, getMood } from '../lib/moods'
+import { statusLabel } from '../lib/moods'
 import { dayHeading, todayStr } from '../lib/dates'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
@@ -70,12 +70,17 @@ function Moods() {
   const daysInMonth = new Date(y, m, 0).getDate()
   const days = Array.from({ length: daysInMonth }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)
 
-  // 这个月每个人选得最多的心情(从多到少,最多 3 个)
+  // 这个月每个人最常见的状态(从多到少,最多 3 个)。自己写的也一样算,按显示出来的字数
   function topMoods(userId) {
     const counts = {}
-    rows.filter((row) => row.user_id === userId).forEach((row) => (counts[row.mood] = (counts[row.mood] ?? 0) + 1))
-    return MOODS.filter((mood) => counts[mood.value])
-      .map((mood) => ({ ...mood, count: counts[mood.value] }))
+    rows
+      .filter((row) => row.user_id === userId)
+      .forEach((row) => {
+        const label = statusLabel(row.mood)
+        counts[label] = (counts[label] ?? 0) + 1
+      })
+    return Object.entries(counts)
+      .map(([label, count]) => ({ value: label, label, count }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 3)
   }
@@ -91,7 +96,7 @@ function Moods() {
 
   return (
     <div className="mood-page">
-      <TopNav title="心情日历" backTo="/" />
+      <TopNav title="状态日历" backTo="/" />
 
       <div className="mood-month">
         <span className="mood-month-label">{month.replace('-', ' 年 ')} 月</span>
@@ -127,7 +132,7 @@ function Moods() {
               className={`mood-cell${same ? ' is-same' : ''}${day === today ? ' is-today' : ''}${day === picked ? ' is-picked' : ''}`}
               disabled={isFuture}
               onClick={() => setPicked(day)}
-              aria-label={`${dayHeading(day)} ${moods.map((v) => getMood(v)?.label ?? '没选').join('、')}`}
+              aria-label={`${dayHeading(day)} ${moods.map((v) => statusLabel(v) ?? '没选').join('、')}`}
             >
               <span className="mood-cell-date">{Number(day.slice(8))}</span>
               {/* 还在加载:每个人的位置先放一个灰色小圆 */}
@@ -138,7 +143,7 @@ function Moods() {
                   </span>
                 ) : (
                   <span key={i} className={`mood-cell-emoji${v ? '' : ' is-empty'}`}>
-                    {getMood(v)?.icon ?? '·'}
+                    {v ? <span className="mood-cell-dot" /> : '·'}
                   </span>
                 ),
               )}
@@ -147,7 +152,7 @@ function Moods() {
         })}
       </div>
 
-      {/* 点中的那一天:两个人那天的心情和那句话 */}
+      {/* 点中的那一天:两个人那天在做什么和那句话 */}
       {picked && (
         <section className="mood-detail">
           <h2 className="mood-detail-title">{picked === today ? '今天' : dayHeading(picked)}</h2>
@@ -156,12 +161,14 @@ function Moods() {
           ) : pickedHasData ? (
             people.map((p) => {
               const status = statusOf(picked, p.id)
-              const mood = getMood(status?.mood)
+              const label = statusLabel(status?.mood)
               return (
                 <div key={p.id} className="mood-detail-row">
                   <Avatar url={p.avatarUrl} name={p.name} size={32} />
                   <span className="mood-detail-text">
-                    <span className="mood-detail-mood">{mood ? `${mood.icon} ${mood.label}` : '没选'}</span>
+                    <span className="mood-detail-mood">
+                      {label ?? '没选'}
+                    </span>
                     {status?.note && <span className="mood-detail-note">{status.note}</span>}
                   </span>
                 </div>
@@ -173,7 +180,7 @@ function Moods() {
         </section>
       )}
 
-      {/* 这个月的小统计:每个人选得最多的几个心情 */}
+      {/* 这个月的小统计:每个人最常见的几个状态 */}
       {rows.length > 0 && (
         <section className="mood-stats">
           {people.map((p) => (
@@ -182,7 +189,7 @@ function Moods() {
               <span className="mood-stats-chips">
                 {topMoods(p.id).map((mood) => (
                   <span key={mood.value} className="mood-stats-chip">
-                    {mood.icon} {mood.label} {mood.count} 天
+                    {mood.label} {mood.count} 天
                   </span>
                 ))}
               </span>

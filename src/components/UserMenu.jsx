@@ -6,7 +6,8 @@ import { isSubscribed, pushSupported, subscribe, unsubscribe } from '../lib/push
 import Avatar from './Avatar'
 import './UserMenu.css'
 
-// 右上角的头像按钮。点一下,从底部弹出"我的资料":改头像、改名字、通知开关、退出登录(排成 iPhone 设置的样子)
+// "我的资料与设置":放在「更多」页最下面的一行(头像 + 名字)。点一下,从底部弹出面板:
+// 改头像、改名字、通知开关、退出登录(排成 iPhone 设置的样子)
 function UserMenu() {
   const { user, profile, displayName, saveName, saveAvatar } = useProfile()
   const [open, setOpen] = useState(false)
@@ -112,8 +113,13 @@ function UserMenu() {
 
   return (
     <>
-      <button className="user-menu-button" onClick={openMenu} aria-label="打开我的资料">
-        <Avatar url={profile?.avatar_url} name={displayName} size={40} />
+      <button className="more-row user-menu-row" onClick={openMenu}>
+        <Avatar url={profile?.avatar_url} name={displayName} size={32} />
+        <span className="more-row-title">{displayName}</span>
+        <span className="more-row-hint">资料、通知</span>
+        <svg className="more-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M1 1l6 6-6 6" />
+        </svg>
       </button>
 
       {open &&
@@ -191,7 +197,7 @@ function UserMenu() {
               ) : (
                 <div className="settings-group">
                   <div className="settings-row">
-                    <span>🔔 通知</span>
+                    <span>通知</span>
                     <button
                       className={`switch${pushOn ? ' is-on' : ''}`}
                       role="switch"
@@ -204,11 +210,11 @@ function UserMenu() {
                   {pushOn &&
                     prefs &&
                     [
-                      { key: 'notify_miss', label: '🫶 想你' },
-                      { key: 'notify_notes', label: '💌 小纸条' },
-                      { key: 'notify_question', label: '💬 每日一问' },
-                      { key: 'notify_dates', label: '💌 约会' },
-                      { key: 'notify_fitness', label: '💪 健身' },
+                      { key: 'notify_miss', label: '想你' },
+                      { key: 'notify_notes', label: '小纸条' },
+                      { key: 'notify_question', label: '每日一问' },
+                      { key: 'notify_dates', label: '约会' },
+                      { key: 'notify_fitness', label: '健身' },
                       { key: 'notify_reminders', label: '⏰ 纪念日、约会当天提醒' },
                     ].map((p) => (
                       <div key={p.key} className="settings-row">

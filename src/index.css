@@ -1,62 +1,69 @@
-/* 设计规则来自 DESIGN.md。颜色、圆角、间距只在这里定义,其他文件用 var(--名字) 引用 */
+/* 设计规则来自 DESIGN.md(暮色 Dusk)。颜色、圆角、间距只在这里定义,其他文件用 var(--名字) 引用 */
 :root {
-  /* 颜色 */
-  --primary: #ff385c;
-  --primary-active: #e00b41;
-  --primary-disabled: #ffd1da;
-  --primary-soft: #fff0f3; /* 选中按钮的淡粉底 */
-  --error: #c13515;
-  --ink: #222222;
-  --body: #3f3f3f;
-  --muted: #6a6a6a;
-  --muted-soft: #929292;
-  --hairline: #dddddd;
-  --hairline-soft: #ebebeb;
-  --border-strong: #c1c1c1;
-  --canvas: #ffffff;
-  --surface-soft: #f7f7f7;
-  --surface-strong: #f2f2f2;
-  /* 骨架屏的灰块(数据还没回来时占位用)。放在卡片上、卡片里的白色小块上都要看得见 */
-  --skeleton: #e6e6e6;
-  /* 浮在卡片上面的小块(今天的状态两个格子、选中的分段按钮…)。浅色是白的,深色要比卡片亮一层 */
+  /* 颜色:米白的纸 + 深棕的字 + 一点胭脂红 */
+  --primary: #a8434f;
+  --primary-active: #8e3540;
+  --primary-disabled: #e4c3c6;
+  --primary-soft: #f2e1df; /* 主色的淡底:选中态、"我"的头像 */
+  --primary-ink: #8e3540; /* 写在淡底上 / 小标签用的主色文字 */
+  --error: #b42318;
+  --error-soft: #fbe4df;
+  --ink: #1f1a17;
+  --body: #4a423d;
+  --muted: #6f655f;
+  /* 比 muted 再淡一点:只给图标、占位、不重要的提示 */
+  --muted-soft: #8c8178;
+  --hairline: #e5dcd1;
+  --hairline-soft: #eee7de;
+  --border-strong: #cfc4b7;
+  --canvas: #f6f2ec; /* 纸 */
+  --surface-soft: #fffdf9; /* 卡片 */
+  --surface-strong: #eee7de; /* 输入框底、分段控件底、进度条轨道 */
+  /* 骨架屏的灰块(数据还没回来时占位用) */
+  --skeleton: #e9e2d8;
+  /* 浮在卡片上面的小块(今天的状态两个格子、选中的分段按钮…) */
   --surface-raised: #ffffff;
   /* 从底部升起的面板 */
-  --surface-sheet: #ffffff;
+  --surface-sheet: #fffdf9;
   --on-primary: #ffffff;
-  /* 放在 --ink 底色上的文字(浅色模式 ink 是深色,所以用白;深色模式 ink 是浅色,所以用黑) */
-  --on-ink: #ffffff;
+  /* 放在 --ink 底色上的文字 */
+  --on-ink: #f6f2ec;
 
-  /* 记账分类图标的底色(浅色模式:淡淡的彩色) */
-  --cat-food: #ffe8d6;
-  --cat-transport: #dbeafe;
-  --cat-shopping: #fde2ea;
-  --cat-fun: #ece3fb;
-  --cat-home: #dcf2e3;
-  --cat-drink: #f3e6d8;
-  --cat-gift: #fff1c7;
-  --cat-travel: #d6f2f5;
-  --cat-study: #e8f5d0;
-  --cat-health: #fde0dc;
-  --cat-bills: #efece4;
-  --cat-other: #eeeeee;
+  /* 两个人各自的颜色 */
+  --me: var(--primary);
+  --her: #6e7c4f;
 
-  /* 分析页图表的分类颜色(来自 dataviz skill 的调色板,已用验证脚本检查过:
-     色盲也分得开、浅色/深色各一套)。颜色跟着"分类"走,不跟着排名走 */
-  --chart-food: #2a78d6;
-  --chart-transport: #eb6834;
-  --chart-shopping: #1baf7a;
-  --chart-fun: #eda100;
-  --chart-home: #e87ba4;
-  --chart-drink: #008300;
-  --chart-gift: #6250d6;
-  --chart-travel: #e34948;
-  /* 第 9 个分类起不再给新颜色(会和前面的分不清),合成一块灰色的"其他" */
-  --chart-rest: #898781;
+  /* 记账分类图标的底色(浅色模式:淡淡的暖色) */
+  --cat-food: #f4e1e3;
+  --cat-transport: #e1eaf4;
+  --cat-shopping: #f5e9d3;
+  --cat-fun: #ece4f4;
+  --cat-home: #e2eddd;
+  --cat-drink: #f7e4d6;
+  --cat-gift: #d9efec;
+  --cat-travel: #f0dfeb;
+  --cat-study: #e9eeda;
+  --cat-health: #f6e0dc;
+  --cat-bills: #ece6dc;
+  --cat-other: #eae5df;
 
-  /* 页面左右留白(手机上 16px) */
-  --gutter: 16px;
+  /* 分析页图表的分类颜色(用 dataviz skill 的验证脚本检查过:浅色/深色各一套,
+     色弱也分得开;生活和饮料比较接近,所以图表一定要有文字标签)。颜色跟着"分类"走 */
+  --chart-food: #b8455a;
+  --chart-transport: #3a78c0;
+  --chart-shopping: #b87f1e;
+  --chart-fun: #7e55b0;
+  --chart-home: #2e7a2c;
+  --chart-drink: #d8743c;
+  --chart-gift: #00968c;
+  --chart-travel: #8f3a78;
+  /* 第 9 个分类起不再给新颜色,合成一块"其他" */
+  --chart-rest: #8a8078;
 
-  /* 底部胶囊 Tab 栏占的高度:64px 本体 + 上下空隙(不含 iPhone 底部横杠) */
+  /* 页面左右留白 */
+  --gutter: 20px;
+
+  /* 底部悬浮毛玻璃 Tab 栏占的高度:64px 本体 + 上下空隙(不含 iPhone 底部横杠) */
   --tabbar-height: 80px;
 
   /* 动画曲线(来自 emil-design-eng):先快后慢,点下去马上有反应 */
@@ -67,19 +74,17 @@
 
   /* 圆角 */
   --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
   --radius-full: 9999px;
 
-  /* 整个设计里唯一的一种阴影 */
-  --shadow:
-    rgba(0, 0, 0, 0.02) 0 0 0 1px, rgba(0, 0, 0, 0.04) 0 2px 6px,
-    rgba(0, 0, 0, 0.1) 0 4px 8px;
+  /* 整个设计里唯一的一种阴影:只给浮起来的东西(+ 按钮、面板),卡片不用 */
+  --shadow: 0 8px 24px rgba(31, 26, 23, 0.1), 0 1px 2px rgba(31, 26, 23, 0.06);
 
-  /* 字体:DESIGN.md 用的 Airbnb Cereal 是付费字体,这里用系统字体代替 */
-  --font:
-    'Airbnb Cereal VF', Circular, -apple-system, system-ui, Roboto,
-    'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  /* 字体:文字都用系统黑体(iPhone 上是苹方);大数字用圆体(iPhone 自带 SF 圆体,不用下载) */
+  --font: -apple-system, 'PingFang SC', 'Noto Sans SC', system-ui, 'Microsoft YaHei', sans-serif;
+  --font-display: ui-rounded, 'SF Pro Rounded', -apple-system, 'PingFang SC', system-ui, sans-serif;
 
   font: 400 16px/1.5 var(--font);
   color: var(--ink);
@@ -169,46 +174,54 @@ input {
   :root {
     /* 深色模式的层次(和 iPhone 一样):越上层越亮。
        页面最暗 → 卡片亮一层 → 面板再亮一点 → 卡片里浮起来的小块最亮。
-       灰色都带一点点暖色,和粉色主题比较搭 */
-    --primary-soft: #4a1c2b;
-    --ink: #f5f3f5;
-    --on-ink: #0f0e0f;
-    --body: #d2cfd2;
-    --muted: #a39fa3;
-    --muted-soft: #807c80;
-    --hairline: #3a363a;
-    --hairline-soft: #292629;
-    --border-strong: #5a555a;
-    --canvas: #0f0e0f;
-    --surface-soft: #1c1a1c;
-    --surface-sheet: #222022;
-    --surface-raised: #2b282b;
-    --surface-strong: #333033;
-    --skeleton: #3a363a;
-    --shadow: rgba(0, 0, 0, 0.4) 0 4px 12px;
-    /* 图表分类颜色(深色模式:同样的八个色相,按深色底重新选过的深浅) */
-    --chart-food: #3987e5;
-    --chart-transport: #d95926;
-    --chart-shopping: #199e70;
-    --chart-fun: #c98500;
-    --chart-home: #d55181;
-    --chart-drink: #008300;
-    --chart-gift: #9085e9;
-    --chart-travel: #e66767;
-    --chart-rest: #898781;
+       灰色都带一点暖棕色,不用纯灰 */
+    --primary: #e58a92;
+    --primary-active: #d27880;
+    --primary-disabled: #4a2e31;
+    --primary-soft: #3a2327;
+    --primary-ink: #f0a6ac;
+    --on-primary: #2a0f13;
+    --error: #f08a70;
+    --error-soft: #3d1f18;
+    --ink: #f2ece4;
+    --on-ink: #14110e;
+    --body: #cec5ba;
+    --muted: #9c9187;
+    --muted-soft: #7a7068;
+    --hairline: #2f2924;
+    --hairline-soft: #28231e;
+    --border-strong: #4a423b;
+    --canvas: #14110e;
+    --surface-soft: #1e1a16;
+    --surface-sheet: #221d19;
+    --surface-raised: #28231e;
+    --surface-strong: #2a2520;
+    --skeleton: #2a2520;
+    --her: #a9b784;
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    /* 图表分类颜色(深色模式:同样的八个色相,按深色底重新挑过深浅) */
+    --chart-food: #c9566a;
+    --chart-transport: #4a88d0;
+    --chart-shopping: #b98420;
+    --chart-fun: #9068c4;
+    --chart-home: #3d7a2a;
+    --chart-drink: #d47a44;
+    --chart-gift: #00a196;
+    --chart-travel: #a54a8c;
+    --chart-rest: #7d746c;
     /* 分类图标底色(深色模式:暗一点的同色系) */
-    --cat-food: #4a3020;
-    --cat-transport: #1f3350;
-    --cat-shopping: #4a2230;
-    --cat-fun: #35294f;
-    --cat-home: #1f4030;
-    --cat-drink: #3d2f22;
-    --cat-gift: #4a3d14;
-    --cat-travel: #173f45;
-    --cat-study: #33421a;
-    --cat-health: #4a2420;
-    --cat-bills: #38352c;
-    --cat-other: #2e2e2e;
+    --cat-food: #3a2227;
+    --cat-transport: #1f2a38;
+    --cat-shopping: #382c17;
+    --cat-fun: #2c2438;
+    --cat-home: #1f2e1c;
+    --cat-drink: #3a2719;
+    --cat-gift: #14302d;
+    --cat-travel: #33202e;
+    --cat-study: #2a301c;
+    --cat-health: #3a221f;
+    --cat-bills: #2c2721;
+    --cat-other: #29241f;
   }
 }
 

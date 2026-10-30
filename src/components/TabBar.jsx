@@ -6,10 +6,24 @@ import './TabBar.css'
 // 底部的按钮们。soon: true 的是还没做的,按了没反应(现在没有)
 // also:这个按钮"管辖"的其他页面。比如在购物清单页,"更多"也要亮着
 const TABS = [
-  { to: '/', icon: '🏠', label: '首页' },
-  { to: '/expenses', icon: '💰', label: '记账', also: ['/analysis'] },
-  { to: '/notes', icon: '💌', label: '小纸条' },
-  { to: '/more', icon: '➕', label: '更多', also: ['/shopping', '/anniversary', '/feedback', '/wishlist', '/memories'] },
+  { to: '/', icon: 'M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z', label: '首页' },
+  {
+    to: '/expenses',
+    icon: 'M6 5h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM3 10h18M15.5 15H18',
+    label: '记账',
+    also: ['/analysis'],
+  },
+  {
+    to: '/notes',
+    icon: 'M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM3.5 7.5 12 13l8.5-5.5',
+    label: '小纸条',
+  },
+  {
+    to: '/more',
+    icon: 'M5 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM15 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM5 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM15 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z',
+    label: '更多',
+    also: ['/shopping', '/anniversary', '/feedback', '/wishlist', '/wishes', '/memories'],
+  },
 ]
 
 const TAP_SLOP = 6 // 手指移动不超过 6px,就当成普通点击
@@ -353,7 +367,20 @@ function TabBar() {
         const content = (
           <>
             <span className="tab-bar-icon">
-              {tab.icon}
+              {/* 线性图标(DESIGN.md:不用 emoji 当图标),颜色跟着文字走 */}
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={index === shownIndex ? 2 : 1.8}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d={tab.icon} />
+              </svg>
               {tab.to === '/notes' && unread > 0 && pathname !== '/notes' && (
                 <span className="tab-bar-dot" aria-label={`${unread} 张未读`}>
                   {unread > 99 ? '99+' : unread}

@@ -5,11 +5,13 @@ import { useProfile } from '../lib/ProfileContext'
 import { toDateStr, today } from '../lib/dates'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
+import { Icon, Knot } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
 import { InviteDetails, InviteRespond } from '../components/DateInvite'
 // 空状态、页面的留白沿用购物清单的样式
 import './Shopping.css'
 import './Dates.css'
+import { vanish } from '../lib/vanish'
 
 const emptyStep = () => ({ time: '', text: '' })
 
@@ -118,10 +120,13 @@ function Dates() {
       setConfirmDelete(true)
       return
     }
-    const { error } = await supabase.from('date_invites').delete().eq('id', editing.id)
+    const id = editing.id
+    const { error } = await supabase.from('date_invites').delete().eq('id', id)
     if (error) setFormError(error.message)
     else {
       setEditing(null)
+      // 删掉的那张慢慢模糊、消失,下面的滑上来
+      await vanish(`date-${id}`, () => setItems((list) => list.filter((x) => x.id !== id)))
       loadItems()
     }
   }
@@ -146,7 +151,7 @@ function Dates() {
     const status = statusLabel(item)
 
     return (
-      <li key={item.id}>
+      <li key={item.id} data-vanish={`date-${item.id}`}>
         {/* 自己发的点开是修改;对方发的点开是回应 */}
         <button className="dates-card" onClick={() => (mine ? openEdit(item) : setViewingId(item.id))}>
           <span className="dates-card-top">
@@ -154,7 +159,9 @@ function Dates() {
             <span className={`dates-status${status.on ? ' is-on' : ''}`}>{status.text}</span>
           </span>
           <InviteDetails invite={item} linkPlace={false} />
-          {item.status === 'change' && item.reply && <span className="dates-reply">💬 {item.reply}</span>}
+          {item.status === 'change' && item.reply && <span className="dates-reply">
+                <Icon name="chat" size={14} /> {item.reply}
+              </span>}
         </button>
       </li>
     )
@@ -176,7 +183,7 @@ function Dates() {
 
       {loaded && items.length === 0 && !error && (
         <div className="shopping-empty">
-          <span className="shopping-empty-heart">♥</span>
+          <Knot width={96} className="shopping-empty-heart" />
           点右下角的 + 约 {partnerName ?? 'ta'} 出去吧
         </div>
       )}
@@ -196,7 +203,7 @@ function Dates() {
           <div className="sheet-scrim" onClick={() => setViewingId(null)}>
             <div className="sheet" role="dialog" aria-modal="true" aria-label="约会邀请" onClick={(e) => e.stopPropagation()}>
               <div className="sheet-header">
-                <h2 className="sheet-title">💌 {partnerName ?? '对方'} 约你出去</h2>
+                <h2 className="sheet-title">{partnerName ?? '对方'} 约你出去</h2>
                 <button className="sheet-close" onClick={() => setViewingId(null)} aria-label="关闭">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <path d="M2 2l10 10M12 2L2 12" />
@@ -298,7 +305,7 @@ function Dates() {
                 </button>
 
                 <button className="sheet-primary" type="submit" disabled={!date || !time || saving}>
-                  {saving ? '送出中...' : editing.isNew ? '发出邀请 💌' : '保存'}
+                  {saving ? '送出中...' : editing.isNew ? '发出邀请' : '保存'}
                 </button>
                 {/* 改了内容,对方要重新回应一次 */}
                 {!editing.isNew && editing.status !== 'pending' && (

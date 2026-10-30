@@ -4,7 +4,9 @@ import { useProfile } from '../lib/ProfileContext'
 import { dayKey, dayLabel, timeLabel } from '../lib/dates'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
+import { Envelope } from '../components/Graphics'
 import './Notes.css'
+import { vanish } from '../lib/vanish'
 
 function Notes() {
   const { user, getProfile } = useProfile()
@@ -71,6 +73,8 @@ function Notes() {
     const { error } = await supabase.from('notes').delete().eq('id', note.id)
     if (error) setError(error.message)
     setSelectedId(null)
+    // 删掉的那张纸条慢慢模糊、消失,下面的滑上来
+    if (!error) await vanish(`note-${note.id}`, () => setNotes((list) => list.filter((x) => x.id !== note.id)))
     loadNotes()
   }
 
@@ -90,7 +94,7 @@ function Notes() {
 
         {loaded && notes.length === 0 && (
           <p className="notes-empty">
-            <span className="notes-empty-heart">💌</span>
+            <Envelope className="notes-empty-heart" />
             还没有小纸条,写下第一张吧
           </p>
         )}
@@ -102,7 +106,7 @@ function Notes() {
           const newDay = i === 0 || dayKey(notes[i - 1].created_at) !== dayKey(note.created_at)
 
           return (
-            <div key={note.id}>
+            <div key={note.id} data-vanish={`note-${note.id}`}>
               {newDay && <p className="notes-day">{dayLabel(note.created_at)}</p>}
 
               <div className={`note-row${mine ? ' is-mine' : ''}`}>

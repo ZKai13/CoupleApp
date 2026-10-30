@@ -83,41 +83,46 @@ button.status-main {
 
 .status-who {
   display: flex;
-  align-items: center;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 8px;
   min-width: 0;
+}
+
+/* 右上角:几分钟前更新的 */
+.status-ago {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .status-name {
   overflow: hidden;
   font-size: 14px;
-  color: var(--muted);
+  font-weight: 600;
+  color: var(--ink);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
+/* 心情:卡片里最大的字(只放字,不放图) */
 .status-mood {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
 }
 
-.status-emoji {
-  font-size: 32px;
-  line-height: 1;
-}
-
-/* 还在加载:灰块和"表情 + 心情名"一样高(32px),加载完卡片不会变高 */
+/* 还在加载:灰块和心情那行字一样高,加载完卡片不会变高 */
 .status-skeleton {
-  width: 88px;
-  height: 32px;
+  display: block;
+  width: 64px;
+  height: 27px;
 }
 
 .status-mood.is-empty {
   /* 没选的时候不要太抢眼,但高度和选了的一样,卡片不会跳 */
-  min-height: 32px;
+  font-size: 16px;
+  line-height: 27px;
   font-weight: 400;
   color: var(--muted-soft);
 }
@@ -145,7 +150,7 @@ button.status-main {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  height: 80px;
+  height: 52px;
   padding: 0 4px;
   font-size: 14px;
   font-weight: 500;
@@ -162,11 +167,6 @@ button.status-main {
   border-color: var(--primary);
 }
 
-.status-mood-icon {
-  font-size: 28px;
-  line-height: 1;
-}
-
 .status-note-input {
   display: block;
   width: 100%;
@@ -178,3 +178,30 @@ button.status-main {
   margin-top: 16px;
 }
 
+/* 卡片标题一行:左边"今天",右边"日历 ›" */
+.status-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.status-header .home-card-title {
+  margin-bottom: 0;
+}
+
+.status-calendar-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding-left: 12px; /* 点的范围大一点 */
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--primary-ink);
+  text-decoration: none;
+}
+
+/* 「自己写」:虚线边,看得出是"空白的,自己填" */
+.status-mood-option.is-custom {
+  border-style: dashed;
+}

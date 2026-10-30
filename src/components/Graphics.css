@@ -1,0 +1,143 @@
+/* 图形元素的颜色:默认都是胭脂色,外面可以改 color 覆盖 */
+.gfx-thread,
+.gfx-knot,
+.gfx-wavy,
+.gfx-doodle {
+  display: block;
+  flex: none;
+  color: var(--primary);
+}
+
+.gfx-thread {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+}
+
+.gfx-wavy {
+  width: 100%;
+  height: 14px;
+}
+
+.gfx-envelope,
+.gfx-footprints {
+  display: block;
+  flex: none;
+}
+
+/* 印章:两圈细线(外圈 + 留一点空 + 内圈),歪 10 度 */
+.gfx-seal {
+  flex: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+  color: var(--primary);
+  border-radius: var(--radius-full);
+  box-shadow:
+    inset 0 0 0 1.6px currentColor,
+    inset 0 0 0 5px var(--seal-bg, var(--canvas)),
+    inset 0 0 0 6px currentColor;
+  transform: rotate(-10deg);
+}
+
+.gfx-seal-number {
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+.gfx-seal-unit {
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  margin-left: 0.2em; /* 字间距会在最后多一格,补回来才居中 */
+}
+
+/* 拍立得:白边、下面留宽一点、微微歪;上面贴一条半透明的胭脂色纸胶带 */
+.gfx-polaroid {
+  position: relative;
+  flex: none;
+  display: block;
+  padding: 4px 4px 12px;
+  background: var(--surface-raised);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+  transform: rotate(-4deg);
+}
+
+.gfx-polaroid > img,
+.gfx-polaroid-blank {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: var(--surface-strong);
+}
+
+.gfx-polaroid::after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 44%;
+  height: 12px;
+  background: color-mix(in srgb, var(--primary) 30%, transparent);
+  transform: translateX(-50%) rotate(6deg);
+}
+
+/* 空状态:图形 + 一句话 + 按钮,上下排好居中 */
+.gfx-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 16px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* 红线一笔画出来:用虚线"只露出一段"的技巧,露出的那段从 0 慢慢变成整条。
+   一天只播第一次(Home.jsx 决定),所以可以慢一点 */
+.gfx-thread.is-drawing path {
+  stroke-dasharray: 1;
+  animation: gfx-thread-draw 900ms var(--ease-in-out) 150ms both;
+}
+
+@keyframes gfx-thread-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* 印章盖下去:从稍大、透明,"啪"地落到原位 */
+.gfx-seal.is-stamping {
+  animation: gfx-stamp 300ms var(--ease-out) 200ms both;
+}
+
+@keyframes gfx-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-10deg) scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gfx-thread.is-drawing path {
+    animation: none;
+  }
+
+  .gfx-seal.is-stamping {
+    animation: gfx-stamp-fade 200ms ease both;
+  }
+
+  @keyframes gfx-stamp-fade {
+    from { opacity: 0; }
+  }
+}
+
+/* 文字前面的小线条图标:和文字对齐,不要被挤扁 */
+.gfx-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.15em;
+}

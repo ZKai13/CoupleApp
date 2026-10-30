@@ -7,6 +7,8 @@ import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import SkeletonRows from '../components/SkeletonRows'
 import './Feedback.css'
+import { Envelope } from '../components/Graphics'
+import { vanish } from '../lib/vanish'
 
 function Feedback() {
   const { user, getProfile } = useProfile()
@@ -66,6 +68,8 @@ function Feedback() {
   async function deleteItem(item) {
     const { error } = await supabase.from('feedback').delete().eq('id', item.id)
     if (error) setError(error.message)
+    // 删掉的那一条慢慢模糊、消失,下面的滑上来
+    else await vanish(`fb-${item.id}`, () => setItems((list) => list.filter((x) => x.id !== item.id)))
     loadItems()
   }
 
@@ -77,7 +81,7 @@ function Feedback() {
     const mine = item.added_by === user.id
 
     return (
-      <li key={item.id} className={`fb-item${item.is_done ? ' is-done' : ''}`}>
+      <li key={item.id} className={`fb-item${item.is_done ? ' is-done' : ''}`} data-vanish={`fb-${item.id}`}>
         <input
           className="fb-check"
           type="checkbox"
@@ -122,7 +126,7 @@ function Feedback() {
 
       {loaded && items.length === 0 && (
         <p className="fb-empty">
-          <span className="fb-empty-icon">📮</span>
+          <Envelope className="fb-empty-icon" />
           点右下角的 + 写下第一条吧
         </p>
       )}

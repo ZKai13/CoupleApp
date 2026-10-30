@@ -293,3 +293,8 @@
   height: 130px;
   border-radius: var(--radius-lg);
 }
+
+/* 还没有回忆:一张空白的拍立得 */
+.memories-empty-polaroid {
+  width: 72px;
+}

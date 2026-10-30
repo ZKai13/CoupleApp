@@ -1,0 +1,308 @@
+.wishes-page {
+  min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 104px; /* 底部多留一截,不被右下角的 + 挡住 */
+}
+
+/* 我的 / ta 的:一条灰色轨道,选中的那一格浮起来 */
+.wishes-tabs {
+  display: flex;
+  gap: 2px;
+  margin-top: 8px;
+  padding: 4px;
+  background: var(--surface-strong);
+  border-radius: var(--radius-full);
+}
+
+.wishes-tab {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+
+.wishes-tab.is-on {
+  color: var(--primary-ink);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow);
+}
+
+@media (prefers-color-scheme: dark) {
+  .wishes-tab.is-on {
+    color: var(--ink);
+    background: var(--border-strong);
+    box-shadow: none;
+  }
+}
+
+.wishes-error {
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--error);
+}
+
+/* 心愿列表:一张张细线边框的卡片 */
+.wishes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wishes-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+}
+
+/* 实现了的:淡一点,退到后面 */
+.wishes-item.is-done {
+  background: transparent;
+}
+
+.wishes-item.is-done .wishes-title {
+  color: var(--muted);
+}
+
+/* 左边文字那一块(自己的心愿是按钮,要把按钮样式清掉) */
+.wishes-main {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+}
+
+button.wishes-main {
+  cursor: pointer;
+}
+
+.wishes-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wishes-title {
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.wishes-note {
+  font-size: 14px;
+  color: var(--body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 谁帮忙实现的 · 哪天 */
+.wishes-done-by {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--primary-ink);
+}
+
+/* 帮 ta 实现:淡胭脂色底的小胶囊 */
+.wishes-grant {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.wishes-undo {
+  flex: none;
+  min-height: 36px;
+  padding: 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.wishes-section {
+  margin-top: 28px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.wishes-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wishes-note-input {
+  resize: none;
+  font: inherit;
+  font-size: 16px;
+}
+
+.wishes-delete {
+  min-height: 48px;
+  font-size: 14px;
+  color: var(--error);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+/* 卡片上的"N 条留言" */
+.wishes-comment-count {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---- 看一个心愿 + 留言的面板 ---- */
+.wishes-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wishes-view-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.wishes-edit-link {
+  min-height: 32px;
+  padding: 0 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--primary-ink);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.wishes-comments {
+  display: flex;
+  flex-direction: column;
+  max-height: 45vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border-top: 1px solid var(--hairline-soft);
+}
+
+.wishes-comment {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hairline-soft);
+}
+
+.wishes-comment-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wishes-comment-who {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.wishes-comment-time {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.wishes-comment-body {
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.wishes-comment-delete {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.wishes-no-comment {
+  padding: 12px 0;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+  border-top: 1px solid var(--hairline-soft);
+}
+
+/* 留言框 + 圆形发送按钮 */
+.wishes-comment-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wishes-comment-form .sheet-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.wishes-send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--on-primary);
+  background: var(--primary);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.wishes-send:disabled {
+  background: var(--primary-disabled);
+}

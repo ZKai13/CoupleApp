@@ -6,6 +6,8 @@ import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import SkeletonRows from '../components/SkeletonRows'
 import './Shopping.css'
+import { Doodle } from '../components/Graphics'
+import { vanish } from '../lib/vanish'
 
 function Shopping() {
   const { getProfile } = useProfile()
@@ -67,6 +69,8 @@ function Shopping() {
   async function deleteItem(item) {
     const { error } = await supabase.from('shopping_items').delete().eq('id', item.id)
     if (error) setError(error.message)
+    // 删掉的那一样慢慢模糊、消失,下面的滑上来
+    else await vanish(`shop-${item.id}`, () => setItems((list) => list.filter((x) => x.id !== item.id)))
     loadItems()
   }
 
@@ -78,7 +82,7 @@ function Shopping() {
     const adder = getProfile(item.added_by)
 
     return (
-      <li key={item.id} className={`shopping-item${item.is_bought ? ' is-bought' : ''}`}>
+      <li key={item.id} className={`shopping-item${item.is_bought ? ' is-bought' : ''}`} data-vanish={`shop-${item.id}`}>
         <input
           className="shopping-check"
           type="checkbox"
@@ -121,7 +125,7 @@ function Shopping() {
 
       {loaded && items.length === 0 && (
         <div className="shopping-empty">
-          <span className="shopping-empty-heart">♥</span>
+          <Doodle kind="check" size={40} className="shopping-empty-heart" />
           点右下角的 + 加一样吧
         </div>
       )}

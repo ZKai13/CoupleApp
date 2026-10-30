@@ -4,6 +4,7 @@
   min-height: 260px;
   overflow: hidden;
   background: var(--surface-soft);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
   /* Leaflet 自己的图层 z-index 很高,包一层让它不会盖到面板、Tab 栏上面 */
   isolation: isolate;

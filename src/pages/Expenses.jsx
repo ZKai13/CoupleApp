@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -8,8 +8,11 @@ import { CATEGORIES, countCategoryUse, getCategory, topCategories } from '../lib
 import { PAYMENTS, getPayment, loadLastPayment, saveLastPayment } from '../lib/payments'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
+import CategoryIcon from '../components/CategoryIcon'
+import { Knot } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
 import './Expenses.css'
+import { vanish } from '../lib/vanish'
 
 // 三种分法,站在"我付钱"的角度。value 对应数据库 split 字段
 const SPLITS = [
@@ -37,6 +40,11 @@ function dateChipLabel(dateStr) {
 // 分(整数)变成 "12.50" 这样给人看的元
 function yuan(cents) {
   return (cents / 100).toFixed(2)
+}
+
+// 大数字用:加上千分位,比如 128640 分 → "1,286.40"
+function money(cents) {
+  return (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 // 月份加减:'2026-10' 加 -1 变成 '2026-09'(跨年也对)
@@ -69,6 +77,11 @@ function Expenses() {
   const isMine = tab === 'mine'
 
   async function loadItems() {
+    // 纸片正在飞:先别换列表(换了那一行会重新画,飞到一半目标就不见了),飞完再拿
+    if (flyingRef.current) {
+      reloadLaterRef.current = true
+      return
+    }
     const { data, error } = await supabase
       .from('expenses')
       .select('*')
@@ -108,6 +121,18 @@ function Expenses() {
       .eq('id', record.id)
     if (error) setError(error.message)
     setToDelete(null)
+    // 删掉的那一行慢慢模糊、消失,下面的滑上来
+    if (!error) {
+      const rowKey = kind === 'settlement' ? `pay-${record.id}` : `item-${record.id}`
+      // 这一天只剩这一笔:整天(日期标题 + 卡片)一起模糊消失,不然标题会一下子不见
+      const group = days.find((g) => g.rows.some((row) => (row.item ?? row.pay).id === record.id))
+      const key = group?.rows.length === 1 ? `day-${group.day}` : rowKey
+      await vanish(key, () =>
+        kind === 'settlement'
+          ? setSettlements((list) => list.filter((x) => x.id !== record.id))
+          : setAllItems((list) => list.filter((x) => x.id !== record.id)),
+      )
+    }
     loadItems()
   }
 
@@ -119,6 +144,26 @@ function Expenses() {
   const isCurrentMonth = month === currentMonth
   const monthItems = items.filter((item) => item.spent_on.startsWith(month))
   const monthTotal = monthItems.reduce((sum, item) => sum + item.amount_cents, 0)
+
+  // 这个月谁付了多少(只有"我们的"才显示)
+  const paidByMe = monthItems.filter((item) => item.paid_by === user.id).reduce((sum, item) => sum + item.amount_cents, 0)
+  const paidByOther = monthTotal - paidByMe
+
+  // 分类色条:每个分类占这个月的几成。有图表色的分类各一段,其余合成一段灰色"其他"(和分析页一样)
+  const catSums = {}
+  for (const item of monthItems) {
+    const c = getCategory(item.category)
+    const key = c.slot ? c.value : 'rest'
+    catSums[key] = (catSums[key] ?? 0) + item.amount_cents
+  }
+  const catBar = Object.entries(catSums)
+    .sort((a, b) => b[1] - a[1])
+    .map(([key, cents]) => ({
+      key,
+      label: key === 'rest' ? '其他' : getCategory(key).label,
+      pct: (cents / monthTotal) * 100,
+      color: key === 'rest' ? 'var(--chart-rest)' : `var(--chart-${key})`,
+    }))
 
   // 谁欠谁:每一笔里,"对方欠付钱的人"多少钱
   //   我付的:对方欠我 → 加;对方付的:我欠对方 → 减
@@ -136,7 +181,7 @@ function Expenses() {
 
   const other = partnerName || '对方'
   const balanceText =
-    balance === 0 ? '两清了 ✨' : balance > 0 ? `${other}欠我 RM${yuan(balance)}` : `我欠${other} RM${yuan(-balance)}`
+    balance === 0 ? '两清了' : balance > 0 ? `${other}欠我 RM${yuan(balance)}` : `我欠${other} RM${yuan(-balance)}`
 
   // 打开结清弹窗:金额默认填"全部欠款",可以改成只还一部分
   function openSettle() {
@@ -222,6 +267,100 @@ function Expenses() {
     setOpen(true)
   }
 
+  // ---- 记完一笔:金额从面板"飞"进列表里它的那一行 ----
+  const submitRef = useRef(null) // 面板里的"记下来"按钮(飞的起点:手指刚按的地方)
+  const flyRef = useRef(null) // 等着飞的那一笔:{ id, from: 起点位置, text: 金额文字, before: 其他行原来的位置 }
+  const flyingRef = useRef(false) // 正在飞 + 落地亮一下的那段时间
+  const reloadLaterRef = useRef(false) // 飞的时候有人要重新拿列表:飞完再拿
+
+  useEffect(() => {
+    const fly = flyRef.current
+    if (!fly) return
+    const row = document.querySelector(`[data-expense-id="${fly.id}"]`)
+    // 列表里还没出现这一笔(比如记的是别的月份):等下一次列表更新;记在别的月份就永远不会出现,直接算了
+    if (!row) {
+      if (!allItems.some((item) => item.id === fly.id)) return
+      flyRef.current = null
+      return
+    }
+    flyRef.current = null
+    const target = row.querySelector('.expenses-item-amount')
+
+    // 飞完、亮完:如果中间有人要重新拿列表,现在拿
+    function done() {
+      flyingRef.current = false
+      if (reloadLaterRef.current) {
+        reloadLaterRef.current = false
+        loadItems()
+      }
+    }
+
+    // 落地:那一行轻轻亮一下(淡胭脂色底,慢慢褪掉),亮完才算结束
+    function land() {
+      target.style.visibility = ''
+      row.classList.remove('is-landed')
+      void row.offsetWidth // 让浏览器先忘掉上一次的动画,才能再播一次
+      row.classList.add('is-landed')
+      setTimeout(done, 900)
+    }
+
+    flyingRef.current = true
+
+    // 开了"减少动态效果":不飞,只亮一下
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      land()
+      return
+    }
+
+    // 本来就在列表里的行和日期标题:新的一行插进来把它们挤下去了,
+    // 让它们从原来的位置滑下来,而不是一下子跳过去(FLIP:先记位置、再算差多少、最后补动画)
+    document.querySelectorAll('[data-flip]').forEach((el) => {
+      const old = fly.before[el.dataset.flip]
+      if (old === undefined) return
+      const delta = old - el.getBoundingClientRect().top
+      if (Math.abs(delta) < 1) return
+      el.animate([{ transform: `translateY(${delta}px)` }, { transform: 'none' }], {
+        duration: 350,
+        easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+      })
+    })
+
+    row.scrollIntoView({ block: 'nearest' })
+    const to = target.getBoundingClientRect()
+
+    // 一张写着金额的小纸片,从"记下来"按钮(手指刚按的地方)飞到那一行的金额上
+    const ghost = document.createElement('span')
+    ghost.className = 'expenses-fly'
+    ghost.textContent = fly.text
+    document.body.appendChild(ghost)
+    const size = ghost.getBoundingClientRect()
+    ghost.style.left = `${fly.from.left + fly.from.width / 2 - size.width / 2}px`
+    ghost.style.top = `${fly.from.top + fly.from.height / 2 - size.height / 2}px`
+    const start = ghost.getBoundingClientRect()
+    const dx = to.right - start.right
+    const dy = to.top + to.height / 2 - (start.top + start.height / 2)
+
+    target.style.visibility = 'hidden' // 飞到之前,那一行的金额先藏起来
+    const anim = ghost.animate(
+      [
+        { transform: 'translate(0, 0) scale(1)' },
+        { transform: `translate(${dx}px, ${dy}px) scale(0.6)` },
+      ],
+      // 在屏幕上移动:用 ease-in-out(DESIGN.md / emil-design-eng)
+      { duration: 520, easing: 'cubic-bezier(0.77, 0, 0.175, 1)', fill: 'forwards' },
+    )
+    anim.onfinish = () => {
+      ghost.remove()
+      land()
+    }
+    return () => {
+      // 飞到一半离开了这一页:把纸片收掉
+      anim.cancel()
+      ghost.remove()
+      flyingRef.current = false
+    }
+  }, [allItems])
+
   async function addExpense(e) {
     e.preventDefault()
     if (!canSave) return
@@ -236,16 +375,43 @@ function Expenses() {
       spent_on: date,
     }
 
-    // 改旧的:update 这一笔;记新的:insert(paid_by 不用写,数据库会自动填成当前登入的人)
-    const { error } = editing
-      ? await supabase.from('expenses').update(fields).eq('id', editing.id)
-      : await supabase.from('expenses').insert({ ...fields, is_private: isMine })
+    // 记新的一笔:不等网络,先把它放进列表、马上开始飞(和面板收起同时发生)。
+    // 数据库在后面慢慢存;存失败了再把这一行拿掉、面板打开,填的内容都还在
+    if (!editing) {
+      const from = submitRef.current?.getBoundingClientRect()
+      // 记下列表里每一行、每个日期标题现在在哪,新的一行插进来以后,它们从这里"滑"到新位置
+      const before = {}
+      document.querySelectorAll('[data-flip]').forEach((el) => {
+        before[el.dataset.flip] = el.getBoundingClientRect().top
+      })
+      const tempId = `temp-${Date.now()}`
+      const temp = { ...fields, id: tempId, is_private: isMine, paid_by: user.id, created_at: new Date().toISOString() }
+      if (from) flyRef.current = { id: tempId, from, text: `RM${yuan(cents)}`, before }
+      setAllItems((list) => [temp, ...list])
+      setOpen(false)
 
+      // paid_by 不用写,数据库会自动填成当前登入的人
+      const { error } = await supabase.from('expenses').insert({ ...fields, is_private: isMine })
+      if (error) {
+        flyRef.current = null
+        setAllItems((list) => list.filter((item) => item.id !== tempId))
+        setError(error.message)
+        setOpen(true)
+        return
+      }
+      saveLastPayment(payment)
+      countCategoryUse(category)
+      resetForm()
+      loadItems() // 换成数据库里真的那一笔(正在飞的话会等飞完)
+      return
+    }
+
+    // 改旧的:update 这一笔
+    const { error } = await supabase.from('expenses').update(fields).eq('id', editing.id)
     if (error) {
       setError(error.message)
     } else {
       saveLastPayment(payment)
-      if (!editing) countCategoryUse(category)
       setOpen(false)
       resetForm()
       setEditing(null)
@@ -309,16 +475,38 @@ function Expenses() {
         ))}
       </div>
 
+      {/* 本月一共花了多少:大圆体数字;下面是谁付了多少、分类色条、谁欠谁(DESIGN.md 记账页) */}
       <section className="expenses-summary">
-        <div>
-          <p className="expenses-summary-label">{isCurrentMonth ? '本月' : '这个月'}一共花了</p>
-          {/* 还在加载:总额先用灰块占位(里面一个空格,高度和真数字一样),不然会先闪一下 RM0.00 */}
-          {loaded ? (
-            <p className="expenses-summary-total">RM{yuan(monthTotal)}</p>
-          ) : (
-            <p className="expenses-summary-total skeleton expenses-total-skeleton" aria-hidden="true">&nbsp;</p>
-          )}
-        </div>
+        <p className="expenses-summary-label">{isCurrentMonth ? '本月' : '这个月'}一共花了</p>
+        {/* 还在加载:总额先用灰块占位(里面一个空格,高度和真数字一样),不然会先闪一下 RM0.00 */}
+        {loaded ? (
+          <p className="expenses-summary-total">
+            <span className="expenses-summary-currency">RM</span>
+            {money(monthTotal)}
+          </p>
+        ) : (
+          <p className="expenses-summary-total skeleton expenses-total-skeleton" aria-hidden="true">&nbsp;</p>
+        )}
+
+        {loaded && !isMine && monthTotal > 0 && (
+          <p className="expenses-summary-split">
+            <span>我 RM{yuan(paidByMe)}</span>
+            <span className="expenses-summary-split-bar" aria-hidden="true" />
+            <span>
+              {other} RM{yuan(paidByOther)}
+            </span>
+          </p>
+        )}
+
+        {/* 分类色条:点一下去分析页看详细 */}
+        {loaded && monthTotal > 0 && (
+          <Link to="/analysis" className="expenses-catbar" aria-label={catBar.map((c) => `${c.label} ${Math.round(c.pct)}%`).join('、')}>
+            {catBar.map((c) => (
+              <span key={c.key} style={{ width: `${c.pct}%`, background: c.color }} />
+            ))}
+          </Link>
+        )}
+
         {!isMine && !loaded && <span className="skeleton expenses-balance-skeleton" aria-hidden="true" />}
         {/* 私人账不和对方算账,所以只有"我们的"才显示谁欠谁 */}
         {!isMine && loaded && (
@@ -347,14 +535,14 @@ function Expenses() {
         </div>
       ) : rows.length === 0 ? (
         <p className="expenses-empty">
-          <span className="expenses-empty-icon">💰</span>
+          <Knot width={96} className="expenses-empty-icon" />
           这个月还没有账单
         </p>
       ) : (
         <div className="expenses-days">
           {days.map((group) => (
-            <section key={group.day} className="expenses-day">
-              <div className="expenses-day-header">
+            <section key={group.day} className="expenses-day" data-vanish={`day-${group.day}`}>
+              <div className="expenses-day-header" data-flip={`day-${group.day}`}>
                 <span>{dayHeading(group.day)}</span>
                 <span>花了 RM{yuan(group.total)}</span>
               </div>
@@ -364,7 +552,7 @@ function Expenses() {
               const pay = row.pay
               const payerIsMe = pay.payer === user.id
               return (
-                <li key={pay.id} className="expenses-item is-settled">
+                <li key={pay.id} className="expenses-item is-settled" data-flip={`pay-${pay.id}`} data-vanish={`pay-${pay.id}`}>
                   {/* 自己记的还款,点一下可以删除(还款没有"修改") */}
                   <div
                     className={`expenses-item-text${pay.recorded_by === user.id ? ' is-editable' : ''}`}
@@ -378,7 +566,11 @@ function Expenses() {
                         setToDelete({ kind: 'settlement', record: pay, name: payerIsMe ? `我还了${other}` : `${other}还了我` }),
                     })}
                   >
-                    <span className="expenses-item-icon cat-settle">💸</span>
+                    <span className="expenses-item-icon cat-settle">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--body)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M4 9h14l-3-3M20 15H6l3 3" />
+                      </svg>
+                    </span>
                     <div className="expenses-item-body">
                       <p className="expenses-item-title">还款</p>
                       <p className="expenses-item-meta">
@@ -394,7 +586,7 @@ function Expenses() {
             const item = row.item
             const payer = getProfile(item.paid_by)
             return (
-              <li key={item.id} className="expenses-item">
+              <li key={item.id} className="expenses-item" data-expense-id={item.id} data-flip={`item-${item.id}`} data-vanish={`item-${item.id}`}>
                 {/* 自己记的,点一下可以修改 */}
                 <div
                   className={`expenses-item-text${item.paid_by === user.id ? ' is-editable' : ''}`}
@@ -407,7 +599,9 @@ function Expenses() {
                   })}
                 >
                   {/* 分类图标单独占一列,名字和日期在它右边上下对齐 */}
-                  <span className={`expenses-item-icon cat-${item.category}`}>{getCategory(item.category).icon}</span>
+                  <span className={`expenses-item-icon cat-${item.category}`}>
+                    <CategoryIcon value={item.category} />
+                  </span>
                   <div className="expenses-item-body">
                     <p className="expenses-item-title">{item.title}</p>
                     <p className="expenses-item-meta">
@@ -569,7 +763,8 @@ function Expenses() {
                   className={`expenses-split expenses-category${category === c.value ? ' is-on' : ''}`}
                   onClick={() => setCategory(c.value)}
                 >
-                  {c.icon} {c.label}
+                  <CategoryIcon value={c.value} size={16} />
+                  {c.label}
                 </button>
               ))}
               <button
@@ -618,7 +813,7 @@ function Expenses() {
 
             {error &&<p className="expenses-error">{error}</p>}
     
-            <button className="expenses-add" type="submit" disabled={!canSave}>
+            <button ref={submitRef} className="expenses-add" type="submit" disabled={!canSave}>
               {editing ? '保存修改' : '记下来'}
             </button>
 

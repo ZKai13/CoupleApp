@@ -6,7 +6,9 @@ import { dayHeading, parseDate, toDateStr, todayStr } from '../lib/dates'
 import { builtinQuestion } from '../lib/questions'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
+import { Doodle, Knot, WavyDivider } from '../components/Graphics'
 import './Question.css'
+import { vanish } from '../lib/vanish'
 
 // 每日一问:每天一道题,两个人各自回答,自己答完才能看到对方的答案(这条规则在数据库里,见 supabase/daily_questions.sql)
 function Question() {
@@ -82,6 +84,8 @@ function Question() {
 
   const loading = loadedDay !== day
   const mine = answers.find((a) => a.user_id === user.id)
+  // 刚刚答完、正在揭晓对方答案的那一下(只在这一刻播一次动画)
+  const [revealing, setRevealing] = useState(false)
   const theirs = answers.find((a) => a.user_id !== user.id)
   const answeredOn = (d, mineOnly) => status.some((s) => s.day === d && (s.user_id === user.id) === mineOnly)
   const theyAnswered = answeredOn(day, false)
@@ -121,6 +125,8 @@ function Question() {
     }
     setDraft('')
     setEditingAnswer(false)
+    // 对方早就答好了:这次一答完,对方的答案会从模糊变清楚(揭晓动画)
+    if (theyAnswered) setRevealing(true)
     load()
   }
 
@@ -159,6 +165,8 @@ function Question() {
   async function removeQuestion(id) {
     const { error } = await supabase.from('question_pool').delete().eq('id', id)
     if (error) setAskError(error.message)
+    // 删掉的那道题慢慢模糊、消失,下面的滑上来
+    else await vanish(`q-${id}`, () => setQueue((list) => list.filter((x) => x.id !== id)))
     loadQueue()
   }
 
@@ -187,9 +195,15 @@ function Question() {
     <div className="q-page">
       <TopNav title="每日一问" backTo="/more" />
 
+      {/* 题目:不放卡片,上面一小段带结的红线,下面是大大的题目 */}
       <section className="q-card">
+        <Knot />
         <div className="q-card-top">
-          <span className="q-date">{day === today ? '今天' : dayHeading(day)}</span>
+          <span className="q-date">
+            {day === today ? '今天' : dayHeading(day)}
+            {/* 两个人都答好了:旁边画一颗小爱心 */}
+            {mine && theirs && <Doodle kind="heart" size={18} />}
+          </span>
           {day !== today && (
             <button className="q-today" onClick={() => openDay(today)}>
               回到今天
@@ -262,9 +276,23 @@ function Question() {
           loading ? (
             answerSkeleton
           ) : theirs ? (
-            <p className="q-answer-text">{theirs.answer}</p>
+            <p className={`q-answer-text${revealing ? ' is-revealing' : ''}`} onAnimationEnd={() => setRevealing(false)}>
+              {theirs.answer}
+            </p>
           ) : theyAnswered ? (
-            <p className="q-locked">🔒 答好了,你答完就能看到</p>
+            // 对方答好了但我还没答:模糊的两条代替文字,答完才揭晓
+            <div className="q-locked">
+              <span className="q-locked-lines" aria-hidden="true">
+                <span />
+                <span />
+              </span>
+              <span className="q-locked-hint">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" />
+                </svg>
+                答好了,你答完就能看到
+              </span>
+            </div>
           ) : (
             <p className="q-waiting">还没答</p>
           ),
@@ -272,7 +300,9 @@ function Question() {
 
       {history.length > 0 && (
         <>
-          <h2 className="q-section-title">以前的问题</h2>
+          {/* 今天和以前之间:一条软软的红色波浪线 */}
+          <WavyDivider className="q-divider" />
+          <h2 className="q-section-title">往期</h2>
           <ul className="q-history">
             {history.map((h) => (
               <li key={h.day}>
@@ -341,7 +371,7 @@ function Question() {
                   <h3 className="q-queue-title">排队中</h3>
                   <ul className="q-queue">
                     {queue.map((item) => (
-                      <li key={item.id} className="q-queue-item">
+                      <li key={item.id} className="q-queue-item" data-vanish={`q-${item.id}`}>
                         <span className="q-queue-text">{item.text}</span>
                         <button className="q-queue-remove" onClick={() => removeQuestion(item.id)} aria-label={`删除 ${item.text}`}>
                           <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
