@@ -177,3 +177,26 @@ button.status-main {
   width: 100%;
   margin-top: 16px;
 }
+
+/* 卡片标题一行:左边"今天",右边"日历 ›" */
+.status-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.status-header .home-card-title {
+  margin-bottom: 0;
+}
+
+.status-calendar-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding-left: 12px; /* 点的范围大一点 */
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--primary-ink);
+  text-decoration: none;
+}
