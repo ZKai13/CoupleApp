@@ -62,8 +62,9 @@
 }
 
 .home-days-number {
+  font-family: var(--font-serif);
   font-size: 48px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.02em; /* 大数字字距收紧一点(apple-design) */
   color: var(--primary);
