@@ -92,6 +92,9 @@
 }
 
 .mood-cell-emoji {
+  display: grid;
+  place-items: center;
+  min-height: 20px;
   font-size: 18px;
   line-height: 1.2;
 }
@@ -130,6 +133,9 @@
 }
 
 .mood-detail-mood {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 16px;
   font-weight: 500;
 }
@@ -166,6 +172,9 @@
 }
 
 .mood-stats-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 4px 10px;
   font-size: 13px;
   white-space: nowrap;

@@ -140,7 +140,7 @@
 }
 
 .expenses-split.is-on {
-  color: var(--primary);
+  color: var(--primary-ink);
   background: var(--primary-soft);
   border-color: var(--primary);
 }
@@ -178,9 +178,9 @@
 }
 
 .expenses-empty-icon {
+  /* 空状态的图形(Graphics.jsx):居中,和下面的字隔开一点 */
   display: block;
-  margin-bottom: 8px;
-  font-size: 32px;
+  margin: 0 auto 16px;
 }
 
 /* 按天分组:一天一个小标题 + 一张卡片 */
@@ -201,10 +201,10 @@
 
 .expenses-day-card {
   margin: 0;
-  /* 左右 20px:和最上面总结卡里的字对齐 */
-  padding: 0 20px;
+  padding: 0 16px;
   list-style: none;
   background: var(--surface-soft);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
 }
 
@@ -236,10 +236,8 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  font-size: 20px;
-  line-height: 1;
   background: var(--cat-other);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-md); /* 圆角方块(DESIGN.md 列表行) */
 }
 
 .expenses-item-icon.cat-food { background: var(--cat-food); }
@@ -278,42 +276,74 @@
 
 .expenses-item-amount {
   flex: none;
+  font-family: var(--font-display);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 800;
 }
 
 
-/* 最上面的总结卡:本月花了多少、现在谁欠谁 */
+/* 最上面:本月花了多少(不放卡片,直接写在纸上)、谁付了多少、分类色条、谁欠谁 */
 .expenses-summary {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 16px;
-  padding: 20px;
-  background: var(--surface-soft);
-  border-radius: var(--radius-lg);
+  gap: 8px;
+  margin-top: 20px;
 }
 
 .expenses-summary-label {
   font-size: 14px;
+  font-weight: 500;
   color: var(--muted);
 }
 
 .expenses-summary-total {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   font-family: var(--font-display);
-  font-size: 40px;
+  font-size: 48px;
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.expenses-summary-currency {
+  font-size: 22px;
+  letter-spacing: 0;
+}
+
+/* 我 RM.. | 她 RM.. */
+.expenses-summary-split {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--body);
+}
+
+.expenses-summary-split-bar {
+  width: 1px;
+  height: 12px;
+  background: var(--hairline);
+}
+
+/* 分类色条:每段之间留 3px 空隙,圆角 3px(DESIGN.md 图表配色) */
+.expenses-catbar {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  margin: 8px 0 4px;
+}
+
+.expenses-catbar > span {
+  min-width: 4px;
+  border-radius: 3px;
 }
 
 .expenses-summary-balance {
-  align-self: flex-start;
-  padding: 6px 14px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--primary);
-  background: var(--surface-raised);
-  border-radius: var(--radius-full);
+  color: var(--primary-ink);
 }
 
 /* 顶部"我们的 / 我的"两个标签 */
@@ -336,9 +366,9 @@
 }
 
 .expenses-tab.is-on {
-  color: var(--primary);
-  background: var(--primary-soft);
-  border-color: var(--primary);
+  color: var(--on-ink);
+  background: var(--ink);
+  border-color: var(--ink);
 }
 
 /* 谁欠谁那一行:左边文字,右边"结清"按钮 */
@@ -397,6 +427,10 @@
 
 /* 分类名字长一点(饮料零食、话费账单)也不换行 */
 .expenses-category {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   white-space: nowrap;
 }
 

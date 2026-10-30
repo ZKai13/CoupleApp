@@ -5,6 +5,7 @@ import { daysTogether, daysUntilNext, formatDate, nextMilestone } from '../lib/d
 import { useProfile } from '../lib/ProfileContext'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
+import { Knot, Seal } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
 import './Anniversary.css'
 
@@ -112,9 +113,11 @@ function Anniversary() {
           <span className="anniv-hero-unit">天</span>
         </p>
         {main && <p className="anniv-hero-date">从 {formatDate(main.date)} 开始</p>}
+        {/* 下一个里程碑:盖一个"第 N 天"的印章,旁边写还差几天 */}
         {milestone && (
           <p className="anniv-hero-milestone">
-            再过 {milestone.left} 天,就是第 {milestone.target} 天
+            <Seal number={milestone.target} size={64} />
+            <span>再过 {milestone.left} 天</span>
           </p>
         )}
       </section>
@@ -125,7 +128,12 @@ function Anniversary() {
 
       {!loaded && <SkeletonRows count={3} height={64} lines={2} />}
 
-      {loaded && others.length === 0 && <p className="anniv-empty">点右下角的 + 加一个生日或者重要的日子吧</p>}
+      {loaded && others.length === 0 && (
+        <p className="anniv-empty">
+          <Knot width={96} className="anniv-empty-knot" />
+          点右下角的 + 加一个生日或者重要的日子吧
+        </p>
+      )}
 
       <ul className="anniv-list">
         {others.map((item) => {

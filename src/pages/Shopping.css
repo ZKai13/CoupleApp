@@ -93,10 +93,9 @@
 }
 
 .shopping-empty-heart {
+  /* 空状态的图形(Graphics.jsx):居中,和下面的字隔开一点 */
   display: block;
-  margin-bottom: 8px;
-  font-size: 32px;
-  color: var(--primary);
+  margin: 0 auto 16px;
 }
 
 @media (prefers-color-scheme: dark) {

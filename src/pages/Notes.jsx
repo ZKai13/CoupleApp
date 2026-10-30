@@ -4,6 +4,7 @@ import { useProfile } from '../lib/ProfileContext'
 import { dayKey, dayLabel, timeLabel } from '../lib/dates'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
+import { Envelope } from '../components/Graphics'
 import './Notes.css'
 
 function Notes() {
@@ -90,7 +91,7 @@ function Notes() {
 
         {loaded && notes.length === 0 && (
           <p className="notes-empty">
-            <span className="notes-empty-heart">💌</span>
+            <Envelope className="notes-empty-heart" />
             还没有小纸条,写下第一张吧
           </p>
         )}

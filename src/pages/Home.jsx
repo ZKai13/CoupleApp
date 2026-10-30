@@ -10,6 +10,7 @@ import { getMood } from '../lib/moods'
 import { useMissYou } from '../lib/missYou'
 import { dismissPushPrompt, shouldPromptPush, subscribe } from '../lib/push'
 import Avatar from '../components/Avatar'
+import { Doodle, Moon, RedThread } from '../components/Graphics'
 import TopNav from '../components/TopNav'
 import StatusCard from '../components/StatusCard'
 import DateInvitePopup from '../components/DateInvitePopup'
@@ -237,11 +238,16 @@ function Home() {
         </section>
       )}
 
-      {/* 最上面:两个人的头像、"在一起 N 天"的大数字、在一起那天的日期,居中排,不放卡片 */}
+      {/* 最上面:两个人的头像被一根红线连起来,下面是"在一起 N 天"的大数字和那天的日期,居中排,不放卡片 */}
       <section className="home-hero">
-        <span className="home-couple-avatars" aria-label={partner ? `${displayName} & ${partnerName}` : displayName}>
+        <span className="home-couple" aria-label={partner ? `${displayName} & ${partnerName}` : displayName}>
           <Avatar url={profile.avatar_url} name={displayName} size={36} />
-          {partner && <Avatar url={partner.avatar_url} name={partnerName} size={36} />}
+          {partner && (
+            <>
+              <RedThread />
+              <Avatar url={partner.avatar_url} name={partnerName} size={36} />
+            </>
+          )}
         </span>
         <p className="home-together">在一起</p>
         <p className="home-days">
@@ -302,7 +308,17 @@ function Home() {
           events.map((e) => (
             <Link key={e.key} to={e.to} className={`home-event${e.left <= SOON ? ' is-soon' : ''}`}>
               <span className="home-event-title">{e.title}</span>
-              <span className="home-event-left">{e.left === 0 ? '就是今天' : `${e.left} 天`}</span>
+              <span className="home-event-left">
+                {/* 就是今天:旁边画一个手绘小闪光 */}
+                {e.left === 0 ? (
+                  <>
+                    <Doodle kind="sparkle" size={16} />
+                    就是今天
+                  </>
+                ) : (
+                  `${e.left} 天`
+                )}
+              </span>
             </Link>
           ))
         ) : (
@@ -342,7 +358,12 @@ function Home() {
           <h2 className="home-card-title">那年今天</h2>
           {onThisDay.map((m) => (
             <Link key={m.id} to={`/memories?open=${m.id}`} className="home-memory">
-              {m.photos.length > 0 && <img className="home-memory-cover" src={coverUrls[m.photos[0]]} alt="" loading="lazy" />}
+              {m.photos.length > 0 && (
+                // 拍立得:白边 + 纸胶带(Graphics.css 的 gfx-polaroid)
+                <span className="gfx-polaroid home-memory-cover">
+                  <img src={coverUrls[m.photos[0]]} alt="" loading="lazy" />
+                </span>
+              )}
               <span className="home-memory-text">
                 <span className="home-next-title">{m.title}</span>
                 <span className="home-muted">
@@ -416,7 +437,7 @@ function Home() {
                     const mood = getMood(recentMoods.find((row) => row.day === day && row.user_id === p.id)?.mood)
                     return (
                       <span key={day} className="home-mood">
-                        {mood ? mood.icon : <span className="home-mood-dot" />}
+                        {mood ? <Moon phase={mood.phase} size={18} /> : <span className="home-mood-dot" />}
                       </span>
                     )
                   })}

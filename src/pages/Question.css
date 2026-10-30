@@ -5,15 +5,13 @@
   padding: 0 var(--gutter) 104px; /* 底部多留一截,不被右下角的 + 挡住 */
 }
 
-/* 题目卡:淡粉底,题目字大一点,是这一页的主角 */
+/* 题目:不放卡片,直接写在纸上;上面一小段红线(Graphics.jsx 的 Knot) */
 .q-card {
-  margin-top: 16px;
+  margin-top: 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 20px;
-  background: var(--primary-soft);
-  border-radius: var(--radius-lg);
+  gap: 10px;
+  padding: 8px 0 12px;
 }
 
 .q-card-top {
@@ -25,9 +23,12 @@
 }
 
 .q-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 14px;
   font-weight: 500;
-  color: var(--primary);
+  color: var(--muted);
 }
 
 .q-today {
@@ -43,10 +44,10 @@
 }
 
 .q-text {
-  font-size: 22px;
+  font-size: 25px;
   font-weight: 700;
-  letter-spacing: -0.2px;
-  line-height: 1.35;
+  letter-spacing: -0.01em;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
@@ -64,14 +65,17 @@
   color: var(--error);
 }
 
-/* 每个人的回答 */
+/* 每个人的回答:一人一张卡片(细线边框,没有阴影) */
 .q-answer {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  padding: 20px 0;
-  border-bottom: 1px solid var(--hairline-soft);
+  gap: 10px;
+  margin-top: 12px;
+  padding: 16px 18px;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
 }
 
 .q-who {
@@ -92,9 +96,43 @@
   overflow-wrap: anywhere;
 }
 
-.q-locked,
 .q-waiting {
   font-size: 14px;
+  color: var(--muted);
+}
+
+/* 锁住的答案:两条模糊的灰条假装是字 + 一行小提示 */
+.q-locked {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.q-locked-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  filter: blur(5px);
+  opacity: 0.7;
+}
+
+.q-locked-lines > span {
+  height: 10px;
+  width: 92%;
+  background: var(--body);
+  border-radius: var(--radius-sm);
+}
+
+.q-locked-lines > span + span {
+  width: 64%;
+}
+
+.q-locked-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -105,29 +143,28 @@
   width: 100%;
 }
 
+/* 卡片本身就是输入框的边界,所以 textarea 不要边框、透明底(DESIGN.md 输入框) */
 .q-input {
   width: 100%;
-  padding: 14px 20px;
+  padding: 0;
   /* iPhone 上输入框小于 16px 会自动放大页面 */
   font: inherit;
   font-size: 16px;
   line-height: 1.5;
   color: var(--ink);
-  background: var(--surface-soft);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
+  background: transparent;
+  border: none;
   outline: none;
-  resize: vertical;
+  resize: none;
 }
 
 .q-input::placeholder {
   color: var(--muted);
 }
 
-.q-input:focus {
-  background: var(--canvas);
+/* 正在写:整张卡片的边框变成墨色 */
+.q-answer:has(.q-input:focus) {
   border-color: var(--ink);
-  box-shadow: 0 0 0 1px var(--ink);
 }
 
 /* "取消"在左,"回答"按钮靠右 */
@@ -155,13 +192,16 @@
 }
 
 /* 以前的问题 */
+.q-divider {
+  margin-top: 28px;
+}
+
 .q-section-title {
-  margin-top: 32px;
+  margin-top: 16px;
   padding-bottom: 4px;
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.18px;
-  line-height: 1.2;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
 }
 
 .q-history {

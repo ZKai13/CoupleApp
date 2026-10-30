@@ -5,6 +5,7 @@ import { useProfile } from '../lib/ProfileContext'
 import { toDateStr, today } from '../lib/dates'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
+import { Knot } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
 import { InviteDetails, InviteRespond } from '../components/DateInvite'
 // 空状态、页面的留白沿用购物清单的样式
@@ -176,7 +177,7 @@ function Dates() {
 
       {loaded && items.length === 0 && !error && (
         <div className="shopping-empty">
-          <span className="shopping-empty-heart">♥</span>
+          <Knot width={96} className="shopping-empty-heart" />
           点右下角的 + 约 {partnerName ?? 'ta'} 出去吧
         </div>
       )}

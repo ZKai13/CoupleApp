@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { resizeToFit } from '../lib/image'
 import { useSignedUrls } from '../lib/storage'
 import TopNav from '../components/TopNav'
+import '../components/Graphics.css'
 // 空状态、页面留白沿用购物清单;面板里的按钮、全屏看图沿用心愿清单
 import './Shopping.css'
 import './Wishlist.css'
@@ -222,7 +223,9 @@ function Memories() {
 
       {loaded && items.length === 0 && !error && (
         <div className="shopping-empty">
-          <span className="shopping-empty-heart">♥</span>
+          <span className="gfx-polaroid shopping-empty-heart memories-empty-polaroid">
+            <span className="gfx-polaroid-blank" />
+          </span>
           点右下角的 + 记下第一件事吧
         </div>
       )}

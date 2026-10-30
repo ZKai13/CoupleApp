@@ -88,7 +88,7 @@ function Analysis() {
   const restCents = sum(spent.filter((c) => !c.slot))
   const slices = [
     ...spent.filter((c) => c.slot).sort((a, b) => a.slot - b.slot),
-    ...(restCents > 0 ? [{ value: 'rest', icon: '📦', label: '其他', cents: restCents, color: 'var(--chart-rest)' }] : []),
+    ...(restCents > 0 ? [{ value: 'rest', label: '其他', cents: restCents, color: 'var(--chart-rest)' }] : []),
   ]
   let offset = 0
   slices.forEach((s) => {
@@ -216,7 +216,7 @@ function Analysis() {
               {focus && (
                 <div className="analysis-donut-center">
                   <span className="analysis-donut-name">
-                    {focus.icon} {focus.label}
+                    {focus.label}
                   </span>
                   <span className="analysis-donut-percent">{Math.round((focus.cents / total) * 100)}%</span>
                 </div>

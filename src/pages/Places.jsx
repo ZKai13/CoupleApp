@@ -6,6 +6,7 @@ import { useSignedUrls } from '../lib/storage'
 import { TIP_KINDS, placeMapsUrl, rm, searchPlaces, tipsTotal } from '../lib/places'
 import { PickMap, PlacesMap } from '../components/PlaceMaps'
 import TopNav from '../components/TopNav'
+import { Footprints } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
 // 空状态沿用购物清单;分段条、照片、面板里的按钮、全屏看图沿用心愿清单
 import './Shopping.css'
@@ -286,7 +287,7 @@ function Places() {
 
       {loaded && items.length === 0 && !error && (
         <div className="shopping-empty">
-          <span className="shopping-empty-heart">♥</span>
+          <Footprints className="shopping-empty-heart" />
           点右下角的 + 放上第一个想一起去的地方
         </div>
       )}

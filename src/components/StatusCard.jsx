@@ -7,6 +7,7 @@ import { LEFT_USER_ID } from '../lib/config'
 import { MOODS, getMood } from '../lib/moods'
 import { partsLabel } from '../lib/workouts'
 import Avatar from './Avatar'
+import { Moon } from './Graphics'
 import './StatusCard.css'
 
 // 今天的日期,格式 2026-10-26(按手机的本地时间算,所以马来西亚的午夜才会换新的一天)
@@ -127,7 +128,7 @@ function StatusCard() {
           </span>
         ) : m ? (
           <span className="status-mood">
-            <span className="status-emoji">{m.icon}</span>
+            <Moon phase={m.phase} size={30} className="status-emoji" />
             {m.label}
           </span>
         ) : (
@@ -204,7 +205,7 @@ function StatusCard() {
                       className={`status-mood-option${mood === m.value ? ' is-on' : ''}`}
                       onClick={() => setMood(m.value)}
                     >
-                      <span className="status-mood-icon">{m.icon}</span>
+                      <Moon phase={m.phase} size={28} className="status-mood-icon" />
                       {m.label}
                     </button>
                   ))}

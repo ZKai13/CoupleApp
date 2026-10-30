@@ -6,6 +6,7 @@ import { dayHeading, parseDate, toDateStr, todayStr } from '../lib/dates'
 import { builtinQuestion } from '../lib/questions'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
+import { Doodle, Knot, WavyDivider } from '../components/Graphics'
 import './Question.css'
 
 // 每日一问:每天一道题,两个人各自回答,自己答完才能看到对方的答案(这条规则在数据库里,见 supabase/daily_questions.sql)
@@ -187,9 +188,15 @@ function Question() {
     <div className="q-page">
       <TopNav title="每日一问" backTo="/more" />
 
+      {/* 题目:不放卡片,上面一小段带结的红线,下面是大大的题目 */}
       <section className="q-card">
+        <Knot />
         <div className="q-card-top">
-          <span className="q-date">{day === today ? '今天' : dayHeading(day)}</span>
+          <span className="q-date">
+            {day === today ? '今天' : dayHeading(day)}
+            {/* 两个人都答好了:旁边画一颗小爱心 */}
+            {mine && theirs && <Doodle kind="heart" size={18} />}
+          </span>
           {day !== today && (
             <button className="q-today" onClick={() => openDay(today)}>
               回到今天
@@ -264,7 +271,19 @@ function Question() {
           ) : theirs ? (
             <p className="q-answer-text">{theirs.answer}</p>
           ) : theyAnswered ? (
-            <p className="q-locked">🔒 答好了,你答完就能看到</p>
+            // 对方答好了但我还没答:模糊的两条代替文字,答完才揭晓
+            <div className="q-locked">
+              <span className="q-locked-lines" aria-hidden="true">
+                <span />
+                <span />
+              </span>
+              <span className="q-locked-hint">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" />
+                </svg>
+                答好了,你答完就能看到
+              </span>
+            </div>
           ) : (
             <p className="q-waiting">还没答</p>
           ),
@@ -272,7 +291,9 @@ function Question() {
 
       {history.length > 0 && (
         <>
-          <h2 className="q-section-title">以前的问题</h2>
+          {/* 今天和以前之间:一条软软的红色波浪线 */}
+          <WavyDivider className="q-divider" />
+          <h2 className="q-section-title">往期</h2>
           <ul className="q-history">
             {history.map((h) => (
               <li key={h.day}>

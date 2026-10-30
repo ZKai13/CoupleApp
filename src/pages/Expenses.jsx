@@ -8,6 +8,8 @@ import { CATEGORIES, countCategoryUse, getCategory, topCategories } from '../lib
 import { PAYMENTS, getPayment, loadLastPayment, saveLastPayment } from '../lib/payments'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
+import CategoryIcon from '../components/CategoryIcon'
+import { Knot } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
 import './Expenses.css'
 
@@ -37,6 +39,11 @@ function dateChipLabel(dateStr) {
 // 分(整数)变成 "12.50" 这样给人看的元
 function yuan(cents) {
   return (cents / 100).toFixed(2)
+}
+
+// 大数字用:加上千分位,比如 128640 分 → "1,286.40"
+function money(cents) {
+  return (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 // 月份加减:'2026-10' 加 -1 变成 '2026-09'(跨年也对)
@@ -120,6 +127,26 @@ function Expenses() {
   const monthItems = items.filter((item) => item.spent_on.startsWith(month))
   const monthTotal = monthItems.reduce((sum, item) => sum + item.amount_cents, 0)
 
+  // 这个月谁付了多少(只有"我们的"才显示)
+  const paidByMe = monthItems.filter((item) => item.paid_by === user.id).reduce((sum, item) => sum + item.amount_cents, 0)
+  const paidByOther = monthTotal - paidByMe
+
+  // 分类色条:每个分类占这个月的几成。有图表色的分类各一段,其余合成一段灰色"其他"(和分析页一样)
+  const catSums = {}
+  for (const item of monthItems) {
+    const c = getCategory(item.category)
+    const key = c.slot ? c.value : 'rest'
+    catSums[key] = (catSums[key] ?? 0) + item.amount_cents
+  }
+  const catBar = Object.entries(catSums)
+    .sort((a, b) => b[1] - a[1])
+    .map(([key, cents]) => ({
+      key,
+      label: key === 'rest' ? '其他' : getCategory(key).label,
+      pct: (cents / monthTotal) * 100,
+      color: key === 'rest' ? 'var(--chart-rest)' : `var(--chart-${key})`,
+    }))
+
   // 谁欠谁:每一笔里,"对方欠付钱的人"多少钱
   //   我付的:对方欠我 → 加;对方付的:我欠对方 → 减
   // 结果 balance > 0 是对方欠我,< 0 是我欠对方
@@ -136,7 +163,7 @@ function Expenses() {
 
   const other = partnerName || '对方'
   const balanceText =
-    balance === 0 ? '两清了 ✨' : balance > 0 ? `${other}欠我 RM${yuan(balance)}` : `我欠${other} RM${yuan(-balance)}`
+    balance === 0 ? '两清了' : balance > 0 ? `${other}欠我 RM${yuan(balance)}` : `我欠${other} RM${yuan(-balance)}`
 
   // 打开结清弹窗:金额默认填"全部欠款",可以改成只还一部分
   function openSettle() {
@@ -309,16 +336,38 @@ function Expenses() {
         ))}
       </div>
 
+      {/* 本月一共花了多少:大圆体数字;下面是谁付了多少、分类色条、谁欠谁(DESIGN.md 记账页) */}
       <section className="expenses-summary">
-        <div>
-          <p className="expenses-summary-label">{isCurrentMonth ? '本月' : '这个月'}一共花了</p>
-          {/* 还在加载:总额先用灰块占位(里面一个空格,高度和真数字一样),不然会先闪一下 RM0.00 */}
-          {loaded ? (
-            <p className="expenses-summary-total">RM{yuan(monthTotal)}</p>
-          ) : (
-            <p className="expenses-summary-total skeleton expenses-total-skeleton" aria-hidden="true">&nbsp;</p>
-          )}
-        </div>
+        <p className="expenses-summary-label">{isCurrentMonth ? '本月' : '这个月'}一共花了</p>
+        {/* 还在加载:总额先用灰块占位(里面一个空格,高度和真数字一样),不然会先闪一下 RM0.00 */}
+        {loaded ? (
+          <p className="expenses-summary-total">
+            <span className="expenses-summary-currency">RM</span>
+            {money(monthTotal)}
+          </p>
+        ) : (
+          <p className="expenses-summary-total skeleton expenses-total-skeleton" aria-hidden="true">&nbsp;</p>
+        )}
+
+        {loaded && !isMine && monthTotal > 0 && (
+          <p className="expenses-summary-split">
+            <span>我 RM{yuan(paidByMe)}</span>
+            <span className="expenses-summary-split-bar" aria-hidden="true" />
+            <span>
+              {other} RM{yuan(paidByOther)}
+            </span>
+          </p>
+        )}
+
+        {/* 分类色条:点一下去分析页看详细 */}
+        {loaded && monthTotal > 0 && (
+          <Link to="/analysis" className="expenses-catbar" aria-label={catBar.map((c) => `${c.label} ${Math.round(c.pct)}%`).join('、')}>
+            {catBar.map((c) => (
+              <span key={c.key} style={{ width: `${c.pct}%`, background: c.color }} />
+            ))}
+          </Link>
+        )}
+
         {!isMine && !loaded && <span className="skeleton expenses-balance-skeleton" aria-hidden="true" />}
         {/* 私人账不和对方算账,所以只有"我们的"才显示谁欠谁 */}
         {!isMine && loaded && (
@@ -347,7 +396,7 @@ function Expenses() {
         </div>
       ) : rows.length === 0 ? (
         <p className="expenses-empty">
-          <span className="expenses-empty-icon">💰</span>
+          <Knot width={96} className="expenses-empty-icon" />
           这个月还没有账单
         </p>
       ) : (
@@ -378,7 +427,11 @@ function Expenses() {
                         setToDelete({ kind: 'settlement', record: pay, name: payerIsMe ? `我还了${other}` : `${other}还了我` }),
                     })}
                   >
-                    <span className="expenses-item-icon cat-settle">💸</span>
+                    <span className="expenses-item-icon cat-settle">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--body)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M4 9h14l-3-3M20 15H6l3 3" />
+                      </svg>
+                    </span>
                     <div className="expenses-item-body">
                       <p className="expenses-item-title">还款</p>
                       <p className="expenses-item-meta">
@@ -407,7 +460,9 @@ function Expenses() {
                   })}
                 >
                   {/* 分类图标单独占一列,名字和日期在它右边上下对齐 */}
-                  <span className={`expenses-item-icon cat-${item.category}`}>{getCategory(item.category).icon}</span>
+                  <span className={`expenses-item-icon cat-${item.category}`}>
+                    <CategoryIcon value={item.category} />
+                  </span>
                   <div className="expenses-item-body">
                     <p className="expenses-item-title">{item.title}</p>
                     <p className="expenses-item-meta">
@@ -569,7 +624,8 @@ function Expenses() {
                   className={`expenses-split expenses-category${category === c.value ? ' is-on' : ''}`}
                   onClick={() => setCategory(c.value)}
                 >
-                  {c.icon} {c.label}
+                  <CategoryIcon value={c.value} size={16} />
+                  {c.label}
                 </button>
               ))}
               <button

@@ -5,6 +5,7 @@ import { LEFT_USER_ID } from '../lib/config'
 import { MOODS, getMood } from '../lib/moods'
 import { dayHeading, todayStr } from '../lib/dates'
 import Avatar from '../components/Avatar'
+import { Moon } from '../components/Graphics'
 import TopNav from '../components/TopNav'
 import SkeletonRows from '../components/SkeletonRows'
 import './Moods.css'
@@ -138,7 +139,7 @@ function Moods() {
                   </span>
                 ) : (
                   <span key={i} className={`mood-cell-emoji${v ? '' : ' is-empty'}`}>
-                    {getMood(v)?.icon ?? '·'}
+                    {v ? <Moon phase={getMood(v)?.phase} size={18} /> : '·'}
                   </span>
                 ),
               )}
@@ -161,7 +162,15 @@ function Moods() {
                 <div key={p.id} className="mood-detail-row">
                   <Avatar url={p.avatarUrl} name={p.name} size={32} />
                   <span className="mood-detail-text">
-                    <span className="mood-detail-mood">{mood ? `${mood.icon} ${mood.label}` : '没选'}</span>
+                    <span className="mood-detail-mood">
+                      {mood ? (
+                        <>
+                          <Moon phase={mood.phase} size={18} /> {mood.label}
+                        </>
+                      ) : (
+                        '没选'
+                      )}
+                    </span>
                     {status?.note && <span className="mood-detail-note">{status.note}</span>}
                   </span>
                 </div>
@@ -182,7 +191,7 @@ function Moods() {
               <span className="mood-stats-chips">
                 {topMoods(p.id).map((mood) => (
                   <span key={mood.value} className="mood-stats-chip">
-                    {mood.icon} {mood.label} {mood.count} 天
+                    <Moon phase={mood.phase} size={16} /> {mood.label} {mood.count} 天
                   </span>
                 ))}
               </span>
