@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
-import { dayHeading, timeLabel, parseDate, today, daysBetween } from '../lib/dates'
+import { dayHeading, timeLabel, parseDate, today, daysBetween, toDateStr } from '../lib/dates'
 import { CATEGORIES, countCategoryUse, getCategory, topCategories } from '../lib/categories'
 import { PAYMENTS, getPayment, loadLastPayment, saveLastPayment } from '../lib/payments'
 import Avatar from '../components/Avatar'
@@ -75,6 +75,10 @@ function Expenses() {
   const [editing, setEditing] = useState(null) // 正在改哪一笔(null = 是在记新的一笔)
   const [tab, setTab] = useState('shared') // 'shared' = 我们的,'mine' = 我的(私人)
   const isMine = tab === 'mine'
+  // 快捷指令送进来、还没确认的账(只有自己的,数据库的 RLS 挡住了对方的)
+  const [pending, setPending] = useState([])
+  const pendingIdRef = useRef(null) // 现在面板里正在确认的是哪一笔待确认(记好了就把它删掉)
+  const [searchParams, setSearchParams] = useSearchParams() // 通知点进来会带 ?inbox=1
 
   async function loadItems() {
     // 纸片正在飞:先别换列表(换了那一行会重新画,飞到一半目标就不见了),飞完再拿
@@ -96,6 +100,10 @@ function Expenses() {
       .select('*')
       .order('created_at', { ascending: false })
     if (paid) setSettlements(paid)
+
+    // 待确认:还没运行 quick_expense.sql 时会出错,当作没有就好
+    const { data: inbox } = await supabase.from('pending_expenses').select('*').order('created_at', { ascending: false })
+    setPending(inbox ?? [])
     setLoaded(true)
   }
 
@@ -107,6 +115,7 @@ function Expenses() {
       .channel('expenses_changes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, loadItems)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'settlements' }, loadItems)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pending_expenses' }, loadItems)
       .subscribe()
 
     return () => supabase.removeChannel(channel)
@@ -249,8 +258,36 @@ function Expenses() {
   function openAdd() {
     resetForm()
     setEditing(null)
+    pendingIdRef.current = null
     setOpen(true)
   }
+
+  // 点一笔"待确认":把快捷指令送来的金额、商家、日期填进"记一笔",补分类、怎么分再按记下来
+  function openPending(p) {
+    resetForm()
+    setEditing(null)
+    if (p.amount_cents) setAmount(yuan(p.amount_cents))
+    setTitle(p.merchant ?? (p.source === 'tng' ? 'TNG' : ''))
+    setDate(toDateStr(new Date(p.created_at)))
+    if (p.source === 'tng') setPayment('tng')
+    pendingIdRef.current = p.id
+    setOpen(true)
+  }
+
+  // 这笔不记了(比如是转账、重复了)
+  async function dismissPending(p) {
+    const { error } = await supabase.from('pending_expenses').delete().eq('id', p.id)
+    if (error) return setError(error.message)
+    await vanish(`pending-${p.id}`, () => setPending((list) => list.filter((x) => x.id !== p.id)))
+  }
+
+  // 从通知点进来(?inbox=1):直接打开最新的那一笔待确认
+  useEffect(() => {
+    if (searchParams.get('inbox') && loaded) {
+      if (pending.length > 0) openPending(pending[0])
+      setSearchParams({}, { replace: true })
+    }
+  }, [searchParams, loaded])
 
   // 点自己记的某一笔:把原来的内容填进表单,存的时候改掉这一笔
   function openEdit(item) {
@@ -402,6 +439,13 @@ function Expenses() {
       saveLastPayment(payment)
       countCategoryUse(category)
       resetForm()
+      // 这一笔是从"待确认"来的:记好了,待确认那条就删掉
+      if (pendingIdRef.current) {
+        const pendingId = pendingIdRef.current
+        pendingIdRef.current = null
+        setPending((list) => list.filter((x) => x.id !== pendingId))
+        await supabase.from('pending_expenses').delete().eq('id', pendingId)
+      }
       loadItems() // 换成数据库里真的那一笔(正在飞的话会等飞完)
       return
     }
@@ -520,6 +564,33 @@ function Expenses() {
           </div>
         )}
       </section>
+
+      {/* 待确认:快捷指令(Apple Pay / TNG 截图 / 敲手机背面)送进来的,点一下补完再记 */}
+      {pending.length > 0 && (
+        <section className="expenses-inbox">
+          <h2 className="expenses-inbox-title">待确认 · {pending.length}</h2>
+          <ul className="expenses-day-card">
+            {pending.map((p) => (
+              <li key={p.id} className="expenses-item" data-vanish={`pending-${p.id}`}>
+                <button type="button" className="expenses-inbox-main" onClick={() => openPending(p)}>
+                  <span className="expenses-item-body">
+                    <span className="expenses-item-title">{p.merchant ?? (p.source === 'tng' ? 'TNG' : '快捷记账')}</span>
+                    <span className="expenses-item-meta">
+                      {p.source === 'applepay' ? 'Apple Pay' : p.source === 'tng' ? 'TNG 截图' : '快捷记账'} · {timeLabel(p.created_at)}
+                    </span>
+                  </span>
+                  <span className="expenses-item-amount">{p.amount_cents ? `RM${yuan(p.amount_cents)}` : '金额?'}</span>
+                </button>
+                <button type="button" className="expenses-inbox-dismiss" onClick={() => dismissPending(p)} aria-label="这笔不记了">
+                  <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M2 2l10 10M12 2L2 12" />
+                  </svg>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* 还在加载:两天的样子,每天一个小标题 + 一张卡片里几行账 */}
       {!loaded ? (

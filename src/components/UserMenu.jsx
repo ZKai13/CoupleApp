@@ -20,6 +20,9 @@ function UserMenu() {
   const [pushOn, setPushOn] = useState(null)
   const [prefs, setPrefs] = useState(null)
   const [pushBusy, setPushBusy] = useState(false)
+  // 快捷指令记账的钥匙(null = 还在拿);copied = 刚复制好,按钮显示"已复制"
+  const [token, setToken] = useState(null)
+  const [copied, setCopied] = useState(false)
 
   function openMenu() {
     setName(displayName)
@@ -27,6 +30,34 @@ function UserMenu() {
     setSaved(false)
     setOpen(true)
     loadNotify()
+    loadToken()
+  }
+
+  // 拿自己的记账钥匙;还没有就做一把(数据库会自动生成一串随机的字)。
+  // 还没运行 quick_expense.sql 时拿不到,这一块就不显示,其他设置照常能用
+  async function loadToken() {
+    setCopied(false)
+    const { data, error } = await supabase.from('shortcut_tokens').select('token').eq('user_id', user.id).maybeSingle()
+    if (error) return setToken(false)
+    if (data) return setToken(data.token)
+    const { data: made } = await supabase.from('shortcut_tokens').insert({}).select('token').single()
+    setToken(made?.token ?? false)
+  }
+
+  async function copyToken() {
+    try {
+      await navigator.clipboard.writeText(token)
+      setCopied(true)
+    } catch {
+      setError('复制不了,长按下面那串字自己复制')
+    }
+  }
+
+  // 换一把新钥匙:旧的马上失效(手机掉了、不小心给别人看到时用),快捷指令里要贴新的
+  async function resetToken() {
+    await supabase.from('shortcut_tokens').delete().eq('user_id', user.id)
+    setToken(null)
+    loadToken()
   }
 
   // 打开面板时查一下通知的状态。单独查,就算还没运行 push.sql,头像和名字也照常能用
@@ -215,7 +246,7 @@ function UserMenu() {
                       { key: 'notify_question', label: '每日一问' },
                       { key: 'notify_dates', label: '约会' },
                       { key: 'notify_fitness', label: '健身' },
-                      { key: 'notify_reminders', label: '⏰ 纪念日、约会当天提醒' },
+                      { key: 'notify_reminders', label: '纪念日、约会当天提醒' },
                     ].map((p) => (
                       <div key={p.key} className="settings-row">
                         <span>{p.label}</span>
@@ -229,6 +260,27 @@ function UserMenu() {
                       </div>
                     ))}
                 </div>
+              )}
+
+              {/* 快捷指令记账:Apple Pay / TNG 截图 / 敲手机背面自动记一笔。设定步骤在 SHORTCUTS_SETUP.md */}
+              {token !== false && (
+                <>
+                  <h3 className="settings-label">快捷指令记账</h3>
+                  <div className="settings-group">
+                    <div className="settings-row">
+                      <span className="settings-token">{token ?? '…'}</span>
+                      <button className="settings-action" onClick={copyToken} disabled={!token}>
+                        {copied ? '已复制' : '复制'}
+                      </button>
+                    </div>
+                    <div className="settings-row">
+                      <span>换一把新钥匙</span>
+                      <button className="settings-action" onClick={resetToken} disabled={!token}>
+                        换
+                      </button>
+                    </div>
+                  </div>
+                </>
               )}
 
               {error && <p className="sheet-error" role="alert">{error}</p>}
