@@ -224,7 +224,7 @@ function Home() {
       {/* 还没开通知:提示一下,按"开启"就开;按 ✕ 以后就不再出现(头像菜单里随时可以再开) */}
       {pushPrompt && (
         <section className="home-push">
-          <span className="home-push-text">🔔 开启通知,{partnerName ?? '对方'} 想你的时候马上知道</span>
+          <span className="home-push-text">开启通知,{partnerName ?? '对方'} 想你的时候马上知道</span>
           <button className="home-push-on" onClick={enablePush}>
             开启
           </button>
@@ -237,93 +237,92 @@ function Home() {
         </section>
       )}
 
-      {/* 情侣卡:头像、名字、在一起多少天;最下面是接下来的日子(7 天内的会变红) */}
-      <section className="home-card home-hero">
-        <div className="home-couple">
-          <span className="home-couple-avatars">
-            <Avatar url={profile.avatar_url} name={displayName} size={48} />
-            {partner && <Avatar url={partner.avatar_url} name={partnerName} size={48} />}
-          </span>
-          <p className="home-couple-names">
-            {partner ? `${displayName} & ${partnerName}` : displayName}
-          </p>
-          {partner && (
-            <button className="home-miss" onClick={sendMiss}>
-              🫶 想你
-              {/* 每颗心各自飘一次,飘完(animationend)就从列表拿掉 */}
-              {hearts.map((id) => (
-                <span
-                  key={id}
-                  className="home-miss-heart"
-                  aria-hidden="true"
-                  onAnimationEnd={() => setHearts((list) => list.filter((h) => h !== id))}
-                >
-                  ♥
-                </span>
-              ))}
-            </button>
-          )}
-        </div>
-
-        <p className="home-muted">在一起</p>
+      {/* 最上面:两个人的头像、"在一起 N 天"的大数字、在一起那天的日期,居中排,不放卡片 */}
+      <section className="home-hero">
+        <span className="home-couple-avatars" aria-label={partner ? `${displayName} & ${partnerName}` : displayName}>
+          <Avatar url={profile.avatar_url} name={displayName} size={36} />
+          {partner && <Avatar url={partner.avatar_url} name={partnerName} size={36} />}
+        </span>
+        <p className="home-together">在一起</p>
         <p className="home-days">
           {/* 还在加载:数字的位置先放一块灰;加载完了还是没有"在一起那天"才显示 – */}
           {items === null ? (
             // 里面放一个空格,灰块就和真数字一样高、站在同一条线上,换成数字时不会跳
             <span className="home-days-number skeleton home-days-skeleton" aria-hidden="true">&nbsp;</span>
           ) : (
-            <span className="home-days-number">{main ? daysTogether(main.date) : '–'}</span>
-          )}{' '}
-          天
+            <span className="home-days-number">{main ? daysTogether(main.date).toLocaleString('en-US') : '–'}</span>
+          )}
+          <span className="home-days-unit">天</span>
         </p>
-
-        {/* 今天互相想了几次:对方想你的放前面(红色),自己的跟在后面 */}
-        {(missYou.theirs > 0 || missYou.mine > 0) && (
-          <p className="home-miss-count">
-            {missYou.theirs > 0 && <span className="home-miss-theirs">{partnerName} 今天想了你 {missYou.theirs} 次</span>}
-            {missYou.mine > 0 && <span>今天你想了 {partnerName} {missYou.mine} 次</span>}
-          </p>
-        )}
-
-        {items === null ? (
-          <span className="home-events" aria-hidden="true">
-            <span className="skeleton home-event-skeleton" />
-          </span>
-        ) : (
-          // 一行一个链接:纪念日去纪念日页,约会去约会页
-          <div className="home-events">
-            {events.length > 0 ? (
-              events.map((e) => (
-                <Link key={e.key} to={e.to} className={`home-event${e.left <= SOON ? ' is-soon' : ''}`}>
-                  <span className="home-event-title">
-                    {e.isDate ? '💌' : e.left <= SOON ? '🎉' : '📅'} {e.title}
-                  </span>
-                  <span className="home-event-left">{e.left === 0 ? '就是今天!' : `还有 ${e.left} 天`}</span>
-                </Link>
-              ))
-            ) : (
-              <Link to="/anniversary" className="home-event">
-                <span className="home-event-title home-muted">📅 加一个纪念日</span>
-              </Link>
-            )}
-          </div>
-        )}
+        {main && <p className="home-since">{main.date.replaceAll('-', '.')}</p>}
       </section>
 
       {/* 今天的状态:我和对方各选了什么 */}
       <StatusCard />
 
+      {/* 想你:一整条大按钮,右边是今天自己点了几次;对方想你的次数写在下面 */}
+      {partner && (
+        <section className="home-miss-row">
+          <button className="home-miss" onClick={sendMiss}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" />
+            </svg>
+            想你
+            {/* 每颗心各自飘一次,飘完(animationend)就从列表拿掉 */}
+            {hearts.map((id) => (
+              <span
+                key={id}
+                className="home-miss-heart"
+                aria-hidden="true"
+                onAnimationEnd={() => setHearts((list) => list.filter((h) => h !== id))}
+              >
+                ♥
+              </span>
+            ))}
+          </button>
+          <p className="home-miss-mine">
+            <span className="home-miss-mine-number">{missYou.mine}</span>
+            今天
+          </p>
+          {missYou.theirs > 0 && (
+            <p className="home-miss-theirs">
+              {partnerName} 今天想了你 {missYou.theirs} 次
+            </p>
+          )}
+        </section>
+      )}
+
+      {/* 接下来的日子:纪念日、"在一起第 N 天"、答应了的约会(7 天内的变成胭脂色) */}
+      <section className="home-card">
+        <h2 className="home-card-title">接下来</h2>
+        {items === null ? (
+          <span className="skeleton home-event-skeleton" aria-hidden="true" />
+        ) : events.length > 0 ? (
+          // 一行一个链接:纪念日去纪念日页,约会去约会页
+          events.map((e) => (
+            <Link key={e.key} to={e.to} className={`home-event${e.left <= SOON ? ' is-soon' : ''}`}>
+              <span className="home-event-title">{e.title}</span>
+              <span className="home-event-left">{e.left === 0 ? '就是今天' : `${e.left} 天`}</span>
+            </Link>
+          ))
+        ) : (
+          <Link to="/anniversary" className="home-event">
+            <span className="home-event-title home-muted">加一个纪念日</span>
+          </Link>
+        )}
+      </section>
+
       {/* 今日一问:一眼看到题目,下面一句说现在轮到谁。还在加载时标题照常显示,题目和提示先用灰块占位 */}
       {question === null && (
         <section className="home-card" aria-hidden="true">
-          <h2 className="home-card-title">💬 今日一问</h2>
+          <h2 className="home-card-title">今日一问</h2>
           <span className="skeleton home-question-skeleton" />
           <span className="skeleton home-hint-skeleton" />
         </section>
       )}
       {question && (
         <Link to="/question" className="home-card home-question">
-          <h2 className="home-card-title">💬 今日一问</h2>
+          <h2 className="home-card-title">今日一问</h2>
           <p className="home-next-title">{question.text}</p>
           <p className="home-question-hint">
             {question.answered.includes(user.id)
@@ -340,7 +339,7 @@ function Home() {
       {/* 那年今天:往年今天有回忆才出现,点一下直接打开那条 */}
       {onThisDay.length > 0 && (
         <section className="home-card">
-          <h2 className="home-card-title">🕰️ 那年今天</h2>
+          <h2 className="home-card-title">那年今天</h2>
           {onThisDay.map((m) => (
             <Link key={m.id} to={`/memories?open=${m.id}`} className="home-memory">
               {m.photos.length > 0 && <img className="home-memory-cover" src={coverUrls[m.photos[0]]} alt="" loading="lazy" />}
@@ -359,7 +358,7 @@ function Home() {
       <div className="home-tiles">
         {/* 本月花了:点数字去记账页,下面切换"我们的 / 我的" */}
         <section className="home-tile">
-          <h2 className="home-tile-title">💰 本月花了</h2>
+          <h2 className="home-tile-title">本月花了</h2>
           <Link to="/expenses" className="home-spent-link">
             {spent ? (
               <p className="home-spent">RM{yuan(spent[spentTab])}</p>
@@ -387,7 +386,7 @@ function Home() {
 
         {/* 心情日历:最近 5 天的小表情,点进去看整个月 */}
         <Link to="/moods" className="home-tile">
-          <h2 className="home-tile-title">😊 心情日历</h2>
+          <h2 className="home-tile-title">心情日历</h2>
           <span className="home-mood-rows">
             {/* 最上面一排是日期(几号),前面空出头像的宽度,和下面的表情一列一列对齐;今天是红色 */}
             <span className="home-mood-row">

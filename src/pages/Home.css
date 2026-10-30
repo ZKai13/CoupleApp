@@ -11,15 +11,18 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 20px;
+  padding: 18px;
   background: var(--surface-soft);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
 }
 
+/* 卡片顶上的小标题:小字、淡色,让卡片里的内容当主角 */
 .home-card-title {
-  margin-bottom: 8px;
-  font-size: 16px;
-  font-weight: 600;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
 }
 
 .home-muted {
@@ -27,17 +30,20 @@
   color: var(--muted);
 }
 
-/* 头像在左,名字和日期在右 */
-.home-couple {
+/* 最上面:头像、"在一起"、大数字、日期,全部居中,不放卡片(DESIGN.md 首页) */
+.home-hero {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 6px;
+  padding: 8px 0 12px;
+  text-align: center;
 }
 
 /* 两个头像并排,第二个压住第一个一点点 */
 .home-couple-avatars {
   display: flex;
+  margin-bottom: 6px;
 }
 
 .home-couple-avatars .avatar {
@@ -45,29 +51,40 @@
 }
 
 .home-couple-avatars .avatar + .avatar {
-  margin-left: -12px;
+  margin-left: -8px;
 }
 
-.home-couple-names {
-  min-width: 0; /* 名字太长就换行,不会把右边的"想你"按钮挤出去 */
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--ink);
-  overflow-wrap: anywhere;
+.home-together {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
 }
 
 .home-days {
-  font-size: 16px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.home-days-unit {
+  font-size: 20px;
   font-weight: 600;
+}
+
+.home-since {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
 }
 
 .home-days-number {
   font-family: var(--font-display);
-  font-size: 48px;
+  font-size: 76px;
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1;
   letter-spacing: -0.02em; /* 大数字字距收紧一点(apple-design) */
-  color: var(--primary);
+  color: var(--ink);
 }
 
 /* 骨架屏的灰块:大小照着真内容来,数据到了换上去,卡片高度不变 */
@@ -104,22 +121,59 @@
   border-radius: var(--radius-full);
 }
 
-/* "想你"按钮:在名字那一行的最右边 */
+/* 想你:一整条大按钮 + 右边"今天点了几次";对方想你的次数在下面一行 */
+.home-miss-row {
+  display: grid;
+  grid-template-columns: 1fr 64px;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 16px;
+}
+
 .home-miss {
   position: relative; /* 让小心心从按钮的位置飘出去 */
-  flex: none;
-  margin-left: auto;
-  min-height: 36px;
-  padding: 0 14px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--primary);
-  background: var(--primary-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 56px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--on-primary);
+  background: var(--primary);
   border: none;
   border-radius: var(--radius-full);
   cursor: pointer;
   user-select: none;
   touch-action: manipulation;
+}
+
+.home-miss:active {
+  background: var(--primary-active);
+}
+
+.home-miss-mine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.home-miss-mine-number {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.home-miss-theirs {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary-ink);
 }
 
 /* 点一下飘出的小心心:从按钮中间往上飘、放大一点、淡掉。
@@ -129,7 +183,7 @@
   left: 50%;
   top: 0;
   font-size: 16px;
-  color: var(--primary);
+  color: var(--on-primary);
   pointer-events: none;
   animation: home-miss-float 500ms var(--ease-out) forwards;
 }
@@ -157,44 +211,19 @@
   }
 }
 
-.home-miss-count {
-  display: flex;
-  flex-direction: column; /* 对方想你的、你想对方的,各占一行 */
-  margin-top: 4px;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.home-miss-theirs {
-  font-weight: 600;
-  color: var(--primary);
-}
-
-/* 情侣卡最下面:接下来的日子。一行一个,白底小条;7 天内的变成淡粉底、红字 */
-.home-events {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 16px;
-  color: inherit;
-  text-decoration: none;
-}
-
+/* 接下来的日子:一行一个,细线隔开;7 天内的天数变成胭脂色 */
 .home-event {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   min-height: 44px;
-  padding: 0 14px;
   color: inherit;
   text-decoration: none;
-  background: var(--surface-raised);
-  border-radius: var(--radius-md);
 }
 
-.home-event.is-soon {
-  background: var(--primary-soft);
+.home-event + .home-event {
+  border-top: 1px solid var(--hairline-soft);
 }
 
 .home-event-title {
@@ -208,18 +237,19 @@
 
 .home-event-left {
   flex: none;
-  font-size: 14px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
   color: var(--muted);
 }
 
 .home-event.is-soon .home-event-left {
-  color: var(--primary);
+  color: var(--primary-ink);
 }
 
 .home-next-title {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
 }
 
 .home-toggle {
@@ -255,6 +285,7 @@
 }
 
 .home-spent {
+  font-family: var(--font-display);
   font-size: 22px;
   font-weight: 700;
   line-height: 1.2;
@@ -301,7 +332,7 @@
   margin-top: 4px;
   font-size: 14px;
   font-weight: 500;
-  color: var(--primary);
+  color: var(--primary-ink);
 }
 
 /* 最下面"看看就好的":两个小方块并排 */
@@ -322,12 +353,13 @@
   color: var(--ink);
   text-decoration: none;
   background: var(--surface-soft);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
 }
 
 .home-tile-title {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
 }
 
@@ -402,6 +434,7 @@
   gap: 8px 12px;
   padding: 12px 12px 12px 16px;
   background: var(--surface-soft);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
 }
 

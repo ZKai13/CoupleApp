@@ -173,7 +173,7 @@ function StatusCard() {
 
   return (
     <section className="home-card">
-      <h2 className="home-card-title">💭 今天</h2>
+      <h2 className="home-card-title">今天</h2>
       <div className="status-row">
         {people.map((person) => (
           <Fragment key={person.key}>{renderPerson(person)}</Fragment>
