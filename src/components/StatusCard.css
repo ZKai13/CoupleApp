@@ -200,3 +200,8 @@ button.status-main {
   color: var(--primary-ink);
   text-decoration: none;
 }
+
+/* 「自己写」:虚线边,看得出是"空白的,自己填" */
+.status-mood-option.is-custom {
+  border-style: dashed;
+}

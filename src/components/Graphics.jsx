@@ -97,18 +97,6 @@ export function Doodle({ kind = 'heart', size = 24, className = '' }) {
   )
 }
 
-// 心情小圆点:心情日历用。心情越好颜色越深(深胭脂色),低落是一个空心的灰圈
-export function MoodDot({ level, label, className = '' }) {
-  return (
-    <span
-      className={`gfx-mood-dot is-l${level} ${className}`}
-      role={label ? 'img' : undefined}
-      aria-label={label}
-      aria-hidden={label ? undefined : 'true'}
-    />
-  )
-}
-
 // 小线条图标:代替原来放在文字前面的 emoji(📍🕑📷💪…)。颜色跟着文字走
 const ICONS = {
   clock: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 7v5l3 2',

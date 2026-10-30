@@ -141,17 +141,3 @@
   flex: none;
   vertical-align: -0.15em;
 }
-
-/* 心情小圆点:4 = 很好(胭脂色)、3、2 一级比一级淡,1 = 低落(空心灰圈)。深浅不同,不只靠颜色分 */
-.gfx-mood-dot {
-  display: inline-block;
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: var(--radius-full);
-}
-
-.gfx-mood-dot.is-l4 { background: var(--primary); }
-.gfx-mood-dot.is-l3 { background: color-mix(in srgb, var(--primary) 55%, var(--surface-soft)); }
-.gfx-mood-dot.is-l2 { background: color-mix(in srgb, var(--primary) 25%, var(--surface-soft)); }
-.gfx-mood-dot.is-l1 { box-shadow: inset 0 0 0 1.5px var(--muted-soft); }
