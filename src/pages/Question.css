@@ -43,9 +43,8 @@
 }
 
 .q-text {
-  font-family: var(--font-serif);
   font-size: 22px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.2px;
   line-height: 1.35;
   overflow-wrap: anywhere;

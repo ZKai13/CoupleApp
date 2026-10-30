@@ -300,9 +300,9 @@
 }
 
 .expenses-summary-total {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   font-size: 40px;
-  font-weight: 600;
+  font-weight: 800;
   line-height: 1.1;
 }
 

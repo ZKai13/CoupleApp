@@ -18,10 +18,9 @@
 }
 
 .top-nav-title {
-  font-family: var(--font-serif);
   margin: 0;
   font-size: 24px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.3;
 }
 

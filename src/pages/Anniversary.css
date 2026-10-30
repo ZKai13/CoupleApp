@@ -17,10 +17,10 @@
 }
 
 .anniv-hero-number {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   margin: 4px 0;
   font-size: 64px;
-  font-weight: 600;
+  font-weight: 800;
   line-height: 1.1;
   letter-spacing: -1px;
 }

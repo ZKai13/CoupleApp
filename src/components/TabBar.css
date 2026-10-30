@@ -1,16 +1,24 @@
-/* 平铺在屏幕最底部的按钮条:纸色底 + 顶上一条细线(DESIGN.md 暮色) */
+/* 悬浮在屏幕下方的胶囊形按钮条 */
 .tab-bar {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: var(--gutter);
+  right: var(--gutter);
+  /* 离屏幕底部留一点空隙,iPhone 的小横杠也算在里面 */
+  bottom: calc(4px + env(safe-area-inset-bottom));
   z-index: 2;
   display: flex;
-  height: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
-  /* 下面留出 iPhone 小横杠的位置 */
-  padding: 0 8px env(safe-area-inset-bottom);
-  background: var(--canvas);
-  border-top: 1px solid var(--hairline);
+  gap: 4px;
+  height: 64px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 6px;
+  /* 半透明毛玻璃(apple-design):后面的内容会隐约透出来 */
+  background: color-mix(in srgb, var(--canvas) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-radius: var(--radius-full);
+  /* 一圈很淡的边 + 唯一的那种阴影,让它浮在纸上 */
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent), var(--shadow);
   /* 手指在导航栏上拖动时,不让浏览器抢去当"滚动页面"(滑动手势要靠它) */
   touch-action: none;
   /* 关掉长按选字、长按弹出的系统菜单、点按时的灰色闪一下 */
@@ -23,10 +31,10 @@
   transition: transform 380ms var(--ease-drawer), opacity 200ms var(--ease-out);
 }
 
-/* 收起:整条往下滑出屏幕并淡出。
+/* 收起:整条往下滑出屏幕(自己的高度 + 离底部的空隙 + 阴影的余量)并淡出。
    留白(body 的 padding-bottom)不变,所以内容不会跳 */
 .tab-bar[data-hidden='true'] {
-  transform: translateY(100%);
+  transform: translateY(calc(100% + 12px + env(safe-area-inset-bottom)));
   opacity: 0;
   /* 看不见的时候也不能被点到 */
   pointer-events: none;
@@ -45,27 +53,18 @@
   }
 }
 
-/* 会跟着手指滑动的"选中标记":一格那么宽的透明块,中间画一条墨色短线贴在最上面。
-   位置和缩放全部由 TabBar.jsx 用 transform 控制 */
+/* 会跟着手指滑动的那块"选中底色"。位置和缩放全部由 TabBar.jsx 用 transform 控制 */
 .tab-bar-pill {
   position: absolute;
-  top: -1px; /* 盖在顶部细线上 */
-  left: 8px;
-  /* 宽度 = 一格的宽度:(总宽 - 左右 padding) ÷ 按钮数量 */
-  width: calc((100% - 16px) / var(--tab-count));
-  height: 2px;
+  top: 6px;
+  bottom: 6px;
+  left: 6px;
+  /* 宽度 = 一颗按钮的宽度:(总宽 - 左右 padding - 按钮之间的空隙) ÷ 按钮数量 */
+  width: calc((100% - 12px - (var(--tab-count) - 1) * 4px) / var(--tab-count));
+  background: var(--primary-soft);
+  border-radius: var(--radius-full);
   pointer-events: none;
   will-change: transform;
-}
-
-.tab-bar-pill::before {
-  content: '';
-  display: block;
-  width: 24px;
-  height: 2px;
-  margin: 0 auto;
-  background: var(--ink);
-  border-radius: var(--radius-full);
 }
 
 /* 当前页面不在任何一个 tab 里时,不显示底色 */
@@ -81,20 +80,21 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   color: var(--muted);
   text-decoration: none;
+  border-radius: var(--radius-full);
 }
 
-/* 当前所在的页面:图标和字变成墨色(Tab 栏不用主色,主色留给页面里重要的按钮) */
+/* 当前所在的页面:淡胭脂色的小胶囊(底色是上面的 .tab-bar-pill)+ 深一点的胭脂色图标和字 */
 .tab-bar-item.active {
-  color: var(--ink);
+  color: var(--primary-ink);
 }
 
 .tab-bar-icon {
   position: relative;
   display: block;
-  height: 24px;
+  height: 22px;
 }
 
 .tab-bar-icon svg {
@@ -103,11 +103,12 @@
 
 .tab-bar-label {
   font-size: 10px;
+  font-weight: 500;
   line-height: 1.2;
 }
 
 .tab-bar-item.active .tab-bar-label {
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .tab-bar-dot {

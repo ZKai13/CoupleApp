@@ -63,8 +63,8 @@
   /* 页面左右留白 */
   --gutter: 20px;
 
-  /* 底部 Tab 栏的高度(不含 iPhone 底部横杠) */
-  --tabbar-height: 56px;
+  /* 底部悬浮毛玻璃 Tab 栏占的高度:64px 本体 + 上下空隙(不含 iPhone 底部横杠) */
+  --tabbar-height: 80px;
 
   /* 动画曲线(来自 emil-design-eng):先快后慢,点下去马上有反应 */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -82,9 +82,9 @@
   /* 整个设计里唯一的一种阴影:只给浮起来的东西(+ 按钮、面板),卡片不用 */
   --shadow: 0 8px 24px rgba(31, 26, 23, 0.1), 0 1px 2px rgba(31, 26, 23, 0.06);
 
-  /* 字体:正文用黑体;大数字、标题用衬线体(iPhone 自带宋体,不用下载) */
+  /* 字体:文字都用系统黑体(iPhone 上是苹方);大数字用圆体(iPhone 自带 SF 圆体,不用下载) */
   --font: -apple-system, 'PingFang SC', 'Noto Sans SC', system-ui, 'Microsoft YaHei', sans-serif;
-  --font-serif: 'Songti SC', 'Noto Serif SC', 'STSong', 'SimSun', serif;
+  --font-display: ui-rounded, 'SF Pro Rounded', -apple-system, 'PingFang SC', system-ui, sans-serif;
 
   font: 400 16px/1.5 var(--font);
   color: var(--ink);

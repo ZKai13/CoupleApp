@@ -369,12 +369,12 @@ function TabBar() {
             <span className="tab-bar-icon">
               {/* 线性图标(DESIGN.md:不用 emoji 当图标),颜色跟着文字走 */}
               <svg
-                width="24"
-                height="24"
+                width="22"
+                height="22"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.6"
+                strokeWidth={index === shownIndex ? 2 : 1.8}
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
