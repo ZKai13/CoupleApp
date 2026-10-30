@@ -8,10 +8,11 @@ import TopNav from '../components/TopNav'
 import './More.css'
 
 function More() {
-  const { user } = useProfile()
+  const { user, partner, partnerName } = useProfile()
   const [todoCount, setTodoCount] = useState(null)
   const [feedbackCount, setFeedbackCount] = useState(null)
-  const [wishCount, setWishCount] = useState(null)
+  const [wishCount, setWishCount] = useState(null) // 想吃想看里还没做的
+  const [herWishes, setHerWishes] = useState(null) // ta 还没实现的心愿有几个
   const [nextDate, setNextDate] = useState(undefined) // 下一个约会的时间;undefined = 还在查,null = 没有
   const [gymDays, setGymDays] = useState(null) // 我这个月练了几天
   const [wantPlaces, setWantPlaces] = useState(null) // 恋爱地图里还想去的有几个
@@ -40,6 +41,17 @@ function More() {
       .eq('is_done', false)
       .then(({ count }) => setWishCount(count))
   }, [])
+
+  // ta 还没实现的心愿:提醒一下可以帮 ta 实现
+  useEffect(() => {
+    if (!partner) return
+    supabase
+      .from('wishes')
+      .select('*', { count: 'exact', head: true })
+      .eq('added_by', partner.id)
+      .eq('is_done', false)
+      .then(({ count }) => setHerWishes(count ?? 0))
+  }, [partner])
 
   // 只拿最近的一个还没过的约会(今天的也算)
   useEffect(() => {
@@ -73,8 +85,10 @@ function More() {
   const mapHint = wantPlaces === null ? null : wantPlaces === 0 ? '放上想去的地方' : `${wantPlaces} 个想去`
   const gymHint = gymDays === null ? null : gymDays === 0 ? '这个月还没练' : `这个月练了 ${gymDays} 天`
   const dateHint = nextDate === undefined ? null : nextDate ? `下次:${inviteCountdown(nextDate)}` : '还没有约会'
+  const wishesHint =
+    herWishes === null ? (partner ? null : undefined) : herWishes === 0 ? undefined : `${partnerName ?? 'ta'} 有 ${herWishes} 个心愿`
   const wishHint =
-    wishCount === null ? null : wishCount === 0 ? '没有待实现的' : `${wishCount} 个待实现`
+    wishCount === null ? null : wishCount === 0 ? '都吃过看过了' : `${wishCount} 个还没去`
   const shoppingHint =
     todoCount === null ? null : todoCount === 0 ? '没有要买的啦' : `还有 ${todoCount} 样没买`
   const feedbackHint =
@@ -94,13 +108,14 @@ function More() {
         { to: '/memories', icon: 'M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM21 15l-5-5-11 10M9 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z', title: '回忆' },
         { to: '/moods', icon: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01', title: '状态日历' },
         { to: '/question', icon: 'M5 5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-4 3v-3H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', title: '每日一问' },
+        { to: '/wishes', icon: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z', title: '心愿清单', hint: wishesHint },
       ],
     },
     {
       title: '生活',
       items: [
         { to: '/fitness', icon: 'M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12', title: '健身', hint: gymHint },
-        { to: '/wishlist', icon: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z', title: '心愿清单', hint: wishHint },
+        { to: '/wishlist', icon: 'M4 11h16a8 8 0 0 1-16 0zM9 4.5c0 1-1 1.5-1 2.5M13 4.5c0 1-1 1.5-1 2.5M17 4.5c0 1-1 1.5-1 2.5', title: '想吃想看', hint: wishHint },
         { to: '/shopping', icon: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2', title: '购物清单', hint: shoppingHint },
       ],
     },
