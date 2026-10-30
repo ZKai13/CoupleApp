@@ -14,12 +14,14 @@ import SkeletonRows from '../components/SkeletonRows'
 import './Expenses.css'
 import { vanish } from '../lib/vanish'
 
-// 三种分法,站在"我付钱"的角度。value 对应数据库 split 字段
+// 两种分法,站在"我付钱"的角度。value 对应数据库 split 字段
 const SPLITS = [
-  { value: 'half', label: '对半分' },
-  { value: 'other', label: '全算对方的' },
-  { value: 'self', label: '全算自己的' },
+  { value: 'half', label: '平分' },
+  { value: 'self', label: '我请客' },
 ]
+// 以前还有"全算对方的"(替对方付,对方欠全部)。新的一笔不能选了,
+// 但改以前那样记的账时,还要显示出来让它保持选中
+const OLD_SPLIT_OTHER = { value: 'other', label: '算对方的' }
 
 // 今天的日期,格式 2026-10-26(日期输入框要这种格式)
 function todayStr() {
@@ -785,7 +787,7 @@ function Expenses() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="sheet-header">
-                <h2 className="sheet-title">{editing ? '改一笔' : isMine ? '记一笔(只有我能看)' : '记一笔(我付的)'}</h2>
+                <h2 className="sheet-title">{editing ? '改一笔' : '记一笔'}</h2>
                 <button className="sheet-close" onClick={() => setOpen(false)} aria-label="关闭">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <path d="M2 2l10 10M12 2L2 12" />
@@ -794,6 +796,28 @@ function Expenses() {
               </div>
 
       <form className="expenses-form" onSubmit={addExpense}>
+            {/* 记到哪一本:我们的(一起算谁欠谁)还是我的(只有我看得到)。
+                直接切换页面的分页,记好后纸片就飞进那一本(从"待确认"点进来时最常用到) */}
+            {!editing && (
+              <div className="expenses-segmented" role="radiogroup" aria-label="记到哪一本">
+                {[
+                  { value: 'shared', label: '我们的' },
+                  { value: 'mine', label: '只有我' },
+                ].map((t) => (
+                  <button
+                    key={t.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={tab === t.value}
+                    className={`expenses-segment${tab === t.value ? ' is-on' : ''}`}
+                    onClick={() => setTab(t.value)}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* 金额最大、放最上面:每次记账最先、也一定要填的就是它 */}
             <input
               className="expenses-input is-amount"
@@ -851,7 +875,7 @@ function Expenses() {
             {/* 私人账不用选怎么分 */}
             {!isMine && (
             <div className="expenses-segmented" role="radiogroup" aria-label="怎么分">
-              {SPLITS.map((s) => (
+              {(split === 'other' ? [...SPLITS, OLD_SPLIT_OTHER] : SPLITS).map((s) => (
                 <button
                   key={s.value}
                   type="button"

@@ -9,7 +9,7 @@ import { useSignedUrls } from '../lib/storage'
 import { useMissYou } from '../lib/missYou'
 import { dismissPushPrompt, shouldPromptPush, subscribe } from '../lib/push'
 import Avatar from '../components/Avatar'
-import { Doodle, RedThread } from '../components/Graphics'
+import { Doodle, Icon, RedThread } from '../components/Graphics'
 import TopNav from '../components/TopNav'
 import StatusCard from '../components/StatusCard'
 import DateInvitePopup from '../components/DateInvitePopup'
@@ -27,6 +27,7 @@ function Home() {
   const [hearts, setHearts] = useState([]) // 正在飞的小心心(每点一下多一颗,飞到右边的次数上就拿掉)
   const missButtonRef = useRef(null)
   const missCountRef = useRef(null)
+  const [pendingCount, setPendingCount] = useState(0) // 快捷指令送进来、还没确认的账有几笔
   const [pushPrompt, setPushPrompt] = useState(shouldPromptPush) // 首页要不要出现"开启通知"
   const [pushError, setPushError] = useState('')
   // 红线一天只"画"一次:今天第一次打开首页才播动画,之后直接显示整条
@@ -112,6 +113,24 @@ function Home() {
 
   // 画面上的次数 = 真的次数 - 还在半路上的心(心飞到了才算进去)
   const shownMine = Math.max(0, missYou.mine - hearts.length)
+
+  // 待确认的账有几笔(只数自己的,数据库的 RLS 挡住了对方的;还没运行 quick_expense.sql 时当作 0)
+  useEffect(() => {
+    function loadPending() {
+      supabase
+        .from('pending_expenses')
+        .select('*', { count: 'exact', head: true })
+        .then(({ count }) => setPendingCount(count ?? 0))
+    }
+    loadPending()
+
+    // 实时同步:快捷指令一送进来、在记账页确认完,这里的数字马上跟着变
+    const channel = supabase
+      .channel('home_pending')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pending_expenses' }, loadPending)
+      .subscribe()
+    return () => supabase.removeChannel(channel)
+  }, [])
 
   // 拿下所有纪念日:其中 is_main 的是"在一起那天",其余的找出最近的一个
   useEffect(() => {
@@ -263,6 +282,17 @@ function Home() {
           </Link>
         )}
       </section>
+
+      {/* 还有账待确认:点一下直接去记账页确认最新那一笔;都确认完就不出现 */}
+      {pendingCount > 0 && (
+        <Link to="/expenses?inbox=1" className="home-pending">
+          <Icon name="wallet" size={20} />
+          <span className="home-pending-text">还有 {pendingCount} 笔账待确认</span>
+          <svg width="7" height="12" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M1 1l6 6-6 6" />
+          </svg>
+        </Link>
+      )}
 
       {/* 今天的状态:我和对方各选了什么 */}
       <StatusCard />

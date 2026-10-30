@@ -292,3 +292,24 @@
   background: var(--primary-soft);
   border-color: transparent;
 }
+
+/* 还有账待确认:一条淡胭脂色的提醒,整条可以点 */
+.home-pending {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  min-height: 52px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--primary-ink);
+  text-decoration: none;
+  background: var(--primary-soft);
+  border-radius: var(--radius-lg);
+}
+
+.home-pending-text {
+  flex: 1;
+  min-width: 0;
+}
