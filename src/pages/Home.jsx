@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { daysBetween, daysTogether, daysUntilNext, milestoneSoon, toDateStr, today, todayStr } from '../lib/dates'
@@ -24,7 +24,10 @@ function Home() {
   const [question, setQuestion] = useState(null) // 今日一问:{ text, answered: 今天答了的人 };null = 还在加载,false = 没拿到
   const [recentMoods, setRecentMoods] = useState(null) // 最近 5 天两个人的心情(状态卡里的一排小月亮);null = 还在加载
   const missYou = useMissYou(user.id) // 想你按钮:今天各点了几次
-  const [hearts, setHearts] = useState([]) // 正在往上飘的小心心(每点一下多一颗,飘完就拿掉)
+  const [hearts, setHearts] = useState([]) // 正在飞的小心心(每点一下多一颗,飞到右边的次数上就拿掉)
+  const [bump, setBump] = useState(0) // 每落地一颗就 +1,用来让次数"弹"一下
+  const missButtonRef = useRef(null)
+  const missCountRef = useRef(null)
   const [pushPrompt, setPushPrompt] = useState(shouldPromptPush) // 首页要不要出现"开启通知"
   const [pushError, setPushError] = useState('')
   // 红线一天只"画"一次:今天第一次打开首页才播动画,之后直接显示整条
@@ -59,12 +62,45 @@ function Home() {
     setPushPrompt(false)
   }
 
-  // 点"想你":记一次,同时从按钮上飘出一颗心
+  // 点"想你":记一次,同时从按钮上飞出一颗心,飞到右边的次数上
   function sendMiss() {
     missYou.send()
     const id = Date.now() + Math.random()
     setHearts((list) => [...list, id])
   }
+
+  // 一颗心出现时开始飞:先往上冒,再划一道弧线落到次数上;落地那一刻次数才 +1、弹一下
+  function flyHeart(el, id) {
+    if (el.dataset.started) return
+    el.dataset.started = '1'
+    function land() {
+      setHearts((list) => list.filter((h) => h !== id))
+      setBump((n) => n + 1)
+    }
+    // 开了"减少动态效果":不飞,原地淡出就算到了
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, easing: 'ease' }).onfinish = land
+      return
+    }
+    const btn = missButtonRef.current.getBoundingClientRect()
+    const num = missCountRef.current.getBoundingClientRect()
+    const heart = el.getBoundingClientRect()
+    const dx = num.left + num.width / 2 - (heart.left + heart.width / 2)
+    const dy = num.top + num.height / 2 - (heart.top + heart.height / 2)
+    const lift = -Math.max(56, btn.height) // 弧线最高点:先往上冒这么多
+    el.animate(
+      [
+        { transform: 'translate(-50%, 0) scale(0.8)' },
+        { transform: `translate(-50%, 0) translate(${dx * 0.45}px, ${lift}px) scale(1.2)`, offset: 0.45 },
+        { transform: `translate(-50%, 0) translate(${dx}px, ${dy}px) scale(0.5)` },
+      ],
+      // 在屏幕上移动:ease-in-out
+      { duration: 650, easing: 'cubic-bezier(0.77, 0, 0.175, 1)', fill: 'forwards' },
+    ).onfinish = land
+  }
+
+  // 画面上的次数 = 真的次数 - 还在半路上的心(心飞到了才算进去)
+  const shownMine = Math.max(0, missYou.mine - hearts.length)
 
   // 拿下所有纪念日:其中 is_main 的是"在一起那天",其余的找出最近的一个
   useEffect(() => {
@@ -245,19 +281,14 @@ function Home() {
       {/* 想你:一整条大按钮,右边是今天自己点了几次;对方想你的次数写在下面 */}
       {partner && (
         <section className="home-miss-row">
-          <button className="home-miss" onClick={sendMiss}>
+          <button ref={missButtonRef} className="home-miss" onClick={sendMiss}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" />
             </svg>
             想你
-            {/* 每颗心各自飘一次,飘完(animationend)就从列表拿掉 */}
+            {/* 每颗心各自飞一次,飞到次数上就从列表拿掉 */}
             {hearts.map((id) => (
-              <span
-                key={id}
-                className="home-miss-heart"
-                aria-hidden="true"
-                onAnimationEnd={() => setHearts((list) => list.filter((h) => h !== id))}
-              >
+              <span key={id} ref={(el) => el && flyHeart(el, id)} className="home-miss-heart" aria-hidden="true">
                 {/* 胭脂色的心 + 一圈纸色的边:在胭脂色按钮上、米白色纸上都看得清楚 */}
                 <svg width="30" height="30" viewBox="0 0 24 24">
                   <path
@@ -272,7 +303,10 @@ function Home() {
             ))}
           </button>
           <p className="home-miss-mine">
-            <span className="home-miss-mine-number">{missYou.mine}</span>
+            {/* key 每次落地都换一个,数字就会重新"弹"一下 */}
+            <span ref={missCountRef} key={bump} className={`home-miss-mine-number${bump ? ' is-bump' : ''}`}>
+              {shownMine}
+            </span>
             今天
           </p>
           {missYou.theirs > 0 && (
