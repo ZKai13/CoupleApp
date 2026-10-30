@@ -258,7 +258,16 @@ function Home() {
                 aria-hidden="true"
                 onAnimationEnd={() => setHearts((list) => list.filter((h) => h !== id))}
               >
-                ♥
+                {/* 胭脂色的心 + 一圈纸色的边:在胭脂色按钮上、米白色纸上都看得清楚 */}
+                <svg width="30" height="30" viewBox="0 0 24 24">
+                  <path
+                    d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"
+                    fill="var(--primary)"
+                    stroke="var(--canvas)"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </span>
             ))}
           </button>

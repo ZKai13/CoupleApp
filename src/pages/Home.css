@@ -162,21 +162,24 @@
 .home-miss-heart {
   position: absolute;
   left: 50%;
-  top: 0;
-  font-size: 16px;
-  color: var(--on-primary);
+  top: -4px;
+  line-height: 0;
   pointer-events: none;
-  animation: home-miss-float 500ms var(--ease-out) forwards;
+  animation: home-miss-float 700ms var(--ease-out) forwards;
 }
 
+/* 先放大冒出来、往上飘,飘到一半多才开始淡掉,看得清楚 */
 @keyframes home-miss-float {
   from {
     opacity: 1;
-    transform: translate(-50%, 0) scale(0.9);
+    transform: translate(-50%, 0) scale(0.8);
+  }
+  60% {
+    opacity: 1;
   }
   to {
     opacity: 0;
-    transform: translate(-50%, -36px) scale(1.2);
+    transform: translate(-50%, -56px) scale(1.25);
   }
 }
 
@@ -187,8 +190,8 @@
   }
 
   @keyframes home-miss-fade {
-    from { opacity: 1; transform: translate(-50%, -12px); }
-    to { opacity: 0; transform: translate(-50%, -12px); }
+    from { opacity: 1; transform: translate(-50%, -20px); }
+    to { opacity: 0; transform: translate(-50%, -20px); }
   }
 }
 
