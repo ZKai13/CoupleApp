@@ -2,23 +2,29 @@
 
 只给两个人用的情侣 app:每日一问、小纸条、回忆、心愿清单、记账……可以加到 iPhone 主屏幕,像原生 app 一样用,还能收通知。
 
+界面风格叫「暮色」:米白的纸、深棕的字、一点胭脂红,一根红线把两个人连在一起。
+
 ## 功能
 
 | 功能 | 说明 |
 | --- | --- |
-| 首页 | 在一起第几天 + 接下来的纪念日(7 天内变红)、🫶 想你按钮、今天的状态、今日一问、那年今天、本月花了、心情日历小方块 |
-| 💬 每日一问 | 每天一道题(内置 150 道,也能自己出题),自己答完才看得到对方的答案;以前的题可以翻回去看 |
-| 😊 今天的状态 / 心情日历 | 每人每天一个表情 + 一句话;排成月历,两个人心情一样的那天有淡粉底 |
-| 🫶 想你 | 点一下飘出一颗心,首页显示今天互相想了几次 |
+| 首页 | 两个人的头像被一根红线连起来、在一起第几天、最近的纪念日 / 约会;今天的状态;想你按钮;今日一问(还没答完才出现);那年今天 |
+| 💬 每日一问 | 每天一道题(内置 150 道,也能自己出题),自己答完才看得到对方的答案(答完那一刻有揭晓动画);以前的题可以翻回去看 |
+| 📝 今天的状态 / 状态日历 | 每人每天选"在做什么"(上课中、复习中…或自己写)+ 一句话;排成月历 |
+| 🫶 想你 | 点一下,爱心飞到今天的次数上;首页显示对方今天想了你几次 |
 | 💌 小纸条 | 聊天样式,实时同步,未读红点 |
 | 🎞️ 回忆 | 时间线,每条最多 9 张照片,标签筛选,全屏左右滑看图 |
-| 🌟 心愿清单 | 想去 / 想吃 / 想看;价位、地区筛选;🎲 今天吃什么;照片和地图位置 |
+| 🌟 心愿清单 | 我的 / ta 的心愿;只能写自己的,可以"帮 ta 实现";每个心愿下面可以留言 |
+| 🍜 想吃想看 | 想吃 / 想看;价位、地区筛选;🎲 今天吃什么;照片和地图位置 |
 | 💰 记账 | "我们的"和"我的"两本账;对半分 / 替对方付 / 自己花;结清;12 个分类;付款方式;分析页(分类环形图、付款方式、最近 6 个月) |
-| 💝 纪念日 | 倒数日、里程碑(第 100 天…)、显示是谁加的 |
+| 💝 纪念日 | 倒数日、里程碑印章(第 1000 天…)、显示是谁加的 |
+| 💌 约会 | 发起约会邀请(时间、地点、行程),对方答应或想改 |
+| 🗺️ 恋爱地图 | 想去 / 去过的地方,攻略和参考价格 |
+| 💪 健身 | 打卡练了哪些部位、照片,对方可以加油 |
 | 🛒 购物清单 | 两个人一起加、一起打勾 |
 | 📮 意见单 | 想要的新功能写在这里 |
-| 🔔 通知 | 对方点想你、写小纸条、回答每日一问时通知你;每种都能单独开关 |
-| 个人资料 | 改名字、换头像、通知设置、退出登录 |
+| 🔔 通知 | 对方点想你、写小纸条、回答每日一问、约会、健身时通知你;每种都能单独开关 |
+| ⚙️ 设置 | 「更多」页最下面:改名字、换头像、通知设置、退出登录 |
 
 两个人的数据实时同步,对方改了,这边马上看到。"我的"私人账只有自己看得到。
 
@@ -57,10 +63,11 @@
 | 小纸条和未读红点 | `notes.sql` → `unread.sql` |
 | 意见单 | `feedback.sql` |
 | 记账 | `expenses.sql` → `expenses_private.sql` → `settlements.sql` → `expenses_category.sql` → `expenses_update.sql` → `expenses_payment.sql` → `expenses_category_more.sql` |
-| 心愿清单 | `wishlist.sql` → `wishlist_price_area.sql` → `wishlist_release_date.sql` → `wishlist_photo_location.sql` |
+| 想吃想看(以前叫心愿清单) | `wishlist.sql` → `wishlist_price_area.sql` → `wishlist_release_date.sql` → `wishlist_photo_location.sql` |
+| 心愿清单 + 留言 | `wishes.sql`(重复跑也没关系) |
 | 回忆 | `memories.sql` → `memories_tag.sql` |
 | 照片改成私人 | `private_photos.sql`(要在心愿清单和回忆之后) |
-| 今天的状态 | `daily_status.sql` |
+| 今天的状态 | `daily_status.sql` → `daily_status_custom.sql` |
 | 每日一问 | `daily_questions.sql` |
 | 想你 | `miss_you.sql` |
 | 通知 | `push.sql`,然后照 [supabase/PUSH_SETUP.md](supabase/PUSH_SETUP.md) 设置 Edge Function 和 Webhook |
@@ -78,8 +85,8 @@
 ```
 src/
   pages/        每个页面一对 .jsx 和 .css(Home、Expenses、Question……)
-  components/   公用的小零件(底部 Tab 栏、顶部栏、头像、今天的状态)
-  lib/          工具和设置(supabase 连接、日期、分类、题库、通知、照片网址)
+  components/   公用的小零件(底部 Tab 栏、顶部栏、头像、今天的状态、Graphics 图形元素)
+  lib/          工具和设置(supabase 连接、日期、分类、题库、通知、照片网址、删除动画 vanish)
 supabase/
   *.sql         数据库的 SQL 文件
   functions/    Edge Function(寄通知)
@@ -88,7 +95,7 @@ public/         图标、PWA 设置(manifest)、Service Worker(sw.js)
 
 ## 设计规则
 
-界面风格写在 [DESIGN.md](DESIGN.md),最后一节 "Mobile & Motion" 管手机体验和动效,冲突时以那一节为准。给 AI 助手看的项目说明在 [CLAUDE.md](CLAUDE.md),后续想做的功能在 [TODOLIST.md](TODOLIST.md)。
+界面风格「暮色」写在 [DESIGN.md](DESIGN.md):颜色、字号、圆角、组件、图形元素(红线、印章…),最后一节 "Mobile & Motion" 管手机体验和动效,冲突时以那一节为准。给 AI 助手看的项目说明在 [CLAUDE.md](CLAUDE.md),后续想做的功能在 [TODOLIST.md](TODOLIST.md)。
 
 ## 加到 iPhone 主屏幕
 

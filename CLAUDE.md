@@ -9,9 +9,12 @@
 - 支持深色模式(跟随手机设置),所以颜色一定要用变量。
 - 动效和手机体验的规则:DESIGN.md 最后的 "Mobile & Motion" 一节。如果它和 DESIGN.md 前面的内容冲突,以那一节(来自 skills)为准。
 - 写手机界面时可以用 mobile-native、emil-design-eng、apple-design 这几个 skills;做动画前用 animate。
+- 图形元素(红线、小结、印章、信封、涂鸦…)和小线条图标都在 src/components/Graphics.jsx,用现成的;装饰不要用 emoji。
+- 列表里删除东西,用 src/lib/vanish.js(慢慢模糊消失,下面的滑上来补位),不要直接不见。
 - Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.
   避免不必要的次要标签和描述。让布局自己说话。
 - 记账的钱用马来西亚令吉,符号写 RM(不是 ¥)。
+- 新的 SQL 文件要能重复跑(create table if not exists、drop policy if exists 再 create),写清楚要我去 Supabase 的 SQL Editor 运行。
 - 电脑上 npm 在 ~/.local/node/bin,跑命令前要先 export PATH="$HOME/.local/node/bin:$PATH"。
 
 关于我:
