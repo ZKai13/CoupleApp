@@ -5,6 +5,7 @@ import { useProfile } from '../lib/ProfileContext'
 import { today, todayStr } from '../lib/dates'
 import { inviteCountdown } from '../lib/dateInvites'
 import TopNav from '../components/TopNav'
+import UserMenu from '../components/UserMenu'
 import './More.css'
 
 function More() {
@@ -154,6 +155,14 @@ function More() {
           </div>
         </section>
       ))}
+
+      {/* 设置:我的头像、名字、通知开关、退出登录(以前在首页右上角的头像里) */}
+      <section className="more-group">
+        <h2 className="more-group-title">设置</h2>
+        <div className="more-list">
+          <UserMenu />
+        </div>
+      </section>
     </div>
   )
 }

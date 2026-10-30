@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { daysBetween, daysTogether, daysUntilNext, milestoneSoon, today, todayStr } from '../lib/dates'
 import { builtinQuestion } from '../lib/questions'
 import { useProfile } from '../lib/ProfileContext'
+import { LEFT_USER_ID } from '../lib/config'
 import { useSignedUrls } from '../lib/storage'
 import { useMissYou } from '../lib/missYou'
 import { dismissPushPrompt, shouldPromptPush, subscribe } from '../lib/push'
@@ -170,6 +171,13 @@ function Home() {
 
   const main = items?.find((item) => item.is_main)
 
+  // 红线两端的两个人:位置固定,LEFT_USER_ID(lib/config.js)那个人永远在左边,两个人的手机上看都一样
+  const couple = [
+    { id: user.id, name: displayName, avatarUrl: profile.avatar_url },
+    partner && { id: partner.id, name: partnerName, avatarUrl: partner.avatar_url },
+  ].filter(Boolean)
+  if (partner && LEFT_USER_ID === partner.id) couple.reverse()
+
   // 接下来的日子:其他纪念日 + "在一起第 100 天"这种里程碑,按"还有几天"排好
   const SOON = 7
   const soonMilestone = main && milestoneSoon(daysTogether(main.date), SOON)
@@ -192,7 +200,7 @@ function Home() {
 
   return (
     <div className="home-page">
-      <TopNav title="首页" showProfile />
+      <TopNav title="首页" />
 
       {/* 对方发来、还没回应的约会邀请:一进首页就跳出来 */}
       <DateInvitePopup />
@@ -215,12 +223,12 @@ function Home() {
 
       {/* 最上面:两个人的头像被一根红线连起来,下面是"在一起 N 天"的大数字和那天的日期,居中排,不放卡片 */}
       <section className="home-hero">
-        <span className="home-couple" aria-label={partner ? `${displayName} & ${partnerName}` : displayName}>
-          <Avatar url={profile.avatar_url} name={displayName} size={36} />
-          {partner && (
+        <span className="home-couple" aria-label={couple.map((p) => p.name).join(' & ')}>
+          <Avatar url={couple[0].avatarUrl} name={couple[0].name} size={36} />
+          {couple[1] && (
             <>
               <RedThread draw={drawThread} />
-              <Avatar url={partner.avatar_url} name={partnerName} size={36} />
+              <Avatar url={couple[1].avatarUrl} name={couple[1].name} size={36} />
             </>
           )}
         </span>

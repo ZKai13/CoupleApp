@@ -5,7 +5,9 @@ import { useProfile } from '../lib/ProfileContext'
 import { vanish } from '../lib/vanish'
 import TopNav from '../components/TopNav'
 import SkeletonRows from '../components/SkeletonRows'
-import { Doodle, Knot } from '../components/Graphics'
+import { Doodle, Icon, Knot } from '../components/Graphics'
+import Avatar from '../components/Avatar'
+import { dayLabel, timeLabel } from '../lib/dates'
 import './Wishes.css'
 
 // 10/30 这样的短日期(实现的那天)
@@ -16,7 +18,7 @@ function shortDate(iso) {
 
 // 心愿清单:我和 ta 各自的心愿。只能写自己的;对方的心愿可以按"帮 ta 实现"
 function Wishes() {
-  const { user, partner, partnerName } = useProfile()
+  const { user, partner, partnerName, getProfile } = useProfile()
   const [items, setItems] = useState([])
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState('')
@@ -27,14 +29,22 @@ function Wishes() {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [saving, setSaving] = useState(false)
   const [sheetError, setSheetError] = useState('')
+  const [comments, setComments] = useState([]) // 所有心愿的留言(按时间先后)
+  const [viewingId, setViewingId] = useState(null) // 正在看哪一个心愿(打开留言面板)
+  const [draft, setDraft] = useState('') // 正在写的留言
+  const [sending, setSending] = useState(false)
 
   async function loadItems() {
-    const { data, error } = await supabase.from('wishes').select('*').order('created_at', { ascending: false })
-    if (error) setError(error.message)
+    const [wishRes, commentRes] = await Promise.all([
+      supabase.from('wishes').select('*').order('created_at', { ascending: false }),
+      supabase.from('wish_comments').select('*').order('created_at', { ascending: true }),
+    ])
+    if (wishRes.error) setError(wishRes.error.message)
     else {
       setError('')
-      setItems(data)
+      setItems(wishRes.data)
     }
+    if (!commentRes.error) setComments(commentRes.data)
     setLoaded(true)
   }
 
@@ -44,6 +54,7 @@ function Wishes() {
     const channel = supabase
       .channel('wishes_changes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'wishes' }, loadItems)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'wish_comments' }, loadItems)
       .subscribe()
     return () => supabase.removeChannel(channel)
   }, [])
@@ -53,6 +64,9 @@ function Wishes() {
   const list = items.filter((item) => item.added_by === owner)
   const todo = list.filter((item) => !item.is_done)
   const done = list.filter((item) => item.is_done)
+  // 正在看的那一个(被对方删了就是 undefined,面板自然关掉)和它的留言
+  const viewing = items.find((item) => item.id === viewingId)
+  const viewingComments = comments.filter((c) => c.wish_id === viewingId)
 
   function openAdd() {
     setEditing({ isNew: true })
@@ -62,7 +76,38 @@ function Wishes() {
     setSheetError('')
   }
 
+  // 留言
+  async function sendComment(e) {
+    e.preventDefault()
+    const body = draft.trim()
+    if (!body || sending) return
+    setSending(true)
+    const { error } = await supabase.from('wish_comments').insert({ wish_id: viewingId, body })
+    setSending(false)
+    if (error) {
+      setSheetError(error.message)
+      return
+    }
+    setDraft('')
+    setSheetError('')
+    loadItems()
+  }
+
+  async function deleteComment(id) {
+    const { error } = await supabase.from('wish_comments').delete().eq('id', id)
+    if (error) setSheetError(error.message)
+    else await vanish(`comment-${id}`, () => setComments((all) => all.filter((c) => c.id !== id)))
+    loadItems()
+  }
+
+  function openView(item) {
+    setViewingId(item.id)
+    setDraft('')
+    setSheetError('')
+  }
+
   function openEdit(item) {
+    setViewingId(null)
     setEditing(item)
     setTitle(item.title)
     setNote(item.note ?? '')
@@ -126,10 +171,16 @@ function Wishes() {
   function renderItem(item) {
     const mine = item.added_by === user.id
     const helper = item.done_by === user.id ? '我' : other
+    const count = comments.filter((c) => c.wish_id === item.id).length
     const body = (
       <span className="wishes-text">
         <span className="wishes-title">{item.title}</span>
         {item.note && <span className="wishes-note">{item.note}</span>}
+        {count > 0 && (
+          <span className="wishes-comment-count">
+            <Icon name="chat" size={14} /> {count} 条留言
+          </span>
+        )}
         {item.is_done && (
           <span className="wishes-done-by">
             <Doodle kind="check" size={14} />
@@ -140,14 +191,10 @@ function Wishes() {
     )
     return (
       <li key={item.id} className={`wishes-item${item.is_done ? ' is-done' : ''}`} data-vanish={`wish-${item.id}`}>
-        {/* 自己的心愿:点一下可以改;对方的只能看 */}
-        {mine ? (
-          <button type="button" className="wishes-main" onClick={() => openEdit(item)} aria-label={`修改 ${item.title}`}>
-            {body}
-          </button>
-        ) : (
-          <div className="wishes-main">{body}</div>
-        )}
+        {/* 点一下打开:看留言、留言;自己的心愿在里面还可以改 */}
+        <button type="button" className="wishes-main" onClick={() => openView(item)} aria-label={`打开 ${item.title}`}>
+          {body}
+        </button>
         {/* 对方的心愿:帮 ta 实现;实现了的(谁的都一样)可以改回来 */}
         {!mine && !item.is_done && (
           <button type="button" className="wishes-grant" onClick={() => toggleDone(item)}>
@@ -213,6 +260,86 @@ function Wishes() {
           <ul className="wishes-list">{done.map(renderItem)}</ul>
         </>
       )}
+
+      {/* 看一个心愿 + 留言 */}
+      {viewing &&
+        createPortal(
+          <div className="sheet-scrim" onClick={() => setViewingId(null)}>
+            <div className="sheet" role="dialog" aria-modal="true" aria-label={viewing.title} onClick={(e) => e.stopPropagation()}>
+              <div className="sheet-header">
+                <h2 className="sheet-title">{viewing.title}</h2>
+                <button className="sheet-close" onClick={() => setViewingId(null)} aria-label="关闭">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M2 2l10 10M12 2L2 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <div className="wishes-view">
+                {viewing.note && <p className="wishes-note">{viewing.note}</p>}
+                <p className="wishes-view-meta">
+                  {viewing.added_by === user.id ? '我的心愿' : `${other}的心愿`}
+                  {viewing.added_by === user.id && (
+                    <button type="button" className="wishes-edit-link" onClick={() => openEdit(viewing)}>
+                      编辑
+                    </button>
+                  )}
+                </p>
+
+                {/* 留言:一条一条,最新的在最下面 */}
+                {viewingComments.length > 0 ? (
+                  <ul className="wishes-comments">
+                    {viewingComments.map((c) => {
+                      const author = getProfile(c.added_by)
+                      return (
+                        <li key={c.id} className="wishes-comment" data-vanish={`comment-${c.id}`}>
+                          <Avatar url={author?.avatar_url} name={author?.name} size={28} />
+                          <span className="wishes-comment-text">
+                            <span className="wishes-comment-who">
+                              {c.added_by === user.id ? '我' : author?.name}
+                              <span className="wishes-comment-time">
+                                {dayLabel(c.created_at)} {timeLabel(c.created_at)}
+                              </span>
+                            </span>
+                            <span className="wishes-comment-body">{c.body}</span>
+                          </span>
+                          {c.added_by === user.id && (
+                            <button type="button" className="wishes-comment-delete" onClick={() => deleteComment(c.id)} aria-label="删除这条留言">
+                              <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                                <path d="M2 2l10 10M12 2L2 12" />
+                              </svg>
+                            </button>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                ) : (
+                  <p className="wishes-no-comment">还没有留言</p>
+                )}
+
+                {sheetError && <p className="sheet-error" role="alert">{sheetError}</p>}
+
+                <form className="wishes-comment-form" onSubmit={sendComment}>
+                  <input
+                    className="sheet-input"
+                    value={draft}
+                    maxLength={200}
+                    placeholder="留言…"
+                    aria-label="留言"
+                    onChange={(e) => setDraft(e.target.value)}
+                  />
+                  <button className="wishes-send" type="submit" disabled={!draft.trim() || sending} aria-label="发送">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 19V5M6 11l6-6 6 6" />
+                    </svg>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
 
       {/* 写 / 改心愿的面板 */}
       {editing &&
