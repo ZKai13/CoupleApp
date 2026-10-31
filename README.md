@@ -16,7 +16,7 @@
 | 🎞️ 回忆 | 时间线,每条最多 9 张照片,标签筛选,全屏左右滑看图 |
 | 🌟 心愿清单 | 我的 / ta 的心愿;只能写自己的,可以"帮 ta 实现";每个心愿下面可以留言 |
 | 🍜 想吃想看 | 想吃 / 想看;价位、地区筛选;🎲 今天吃什么;照片和地图位置 |
-| 💰 记账 | Apple Pay / TNG 截图 / 敲手机背面自动送进"待确认"(设定见 [SHORTCUTS_SETUP.md](SHORTCUTS_SETUP.md));"我们的"和"我的"两本账;我们的分平分 / 我请客;结清;12 个分类;付款方式;分析页(分类环形图、付款方式、最近 6 个月) |
+| 💰 记账 | Apple Pay / TNG 截图 / 敲手机背面自动送进"待确认"(设定见 [SHORTCUTS_SETUP.md](SHORTCUTS_SETUP.md));"我们的"、"我的"、"ta 的"三本账(ta 的只能看);我们的分平分 / 我请客;结清;12 个分类;付款方式;分析页(分类环形图、付款方式、最近 6 个月) |
 | 💝 纪念日 | 倒数日、里程碑印章(第 1000 天…)、显示是谁加的 |
 | 💌 约会 | 发起约会邀请(时间、地点、行程),对方答应或想改 |
 | 🗺️ 恋爱地图 | 想去 / 去过的地方,攻略和参考价格 |
@@ -26,7 +26,7 @@
 | 🔔 通知 | 对方点想你、写小纸条、回答每日一问、约会、健身时通知你;每种都能单独开关 |
 | ⚙️ 设置 | 「更多」页最下面:改名字、换头像、通知设置、退出登录 |
 
-两个人的数据实时同步,对方改了,这边马上看到。"我的"私人账只有自己看得到。
+两个人的数据实时同步,对方改了,这边马上看到。各自的"我的"账本对方也看得到,但只能改自己记的。
 
 ## 技术
 
@@ -62,7 +62,7 @@
 | 纪念日 | `anniversaries.sql` |
 | 小纸条和未读红点 | `notes.sql` → `unread.sql` |
 | 意见单 | `feedback.sql` |
-| 记账 | `expenses.sql` → `expenses_private.sql` → `settlements.sql` → `expenses_category.sql` → `expenses_update.sql` → `expenses_payment.sql` → `expenses_category_more.sql` |
+| 记账 | `expenses.sql` → `expenses_private.sql` → `settlements.sql` → `expenses_category.sql` → `expenses_update.sql` → `expenses_payment.sql` → `expenses_category_more.sql` → `expenses_private_shared.sql` |
 | 想吃想看(以前叫心愿清单) | `wishlist.sql` → `wishlist_price_area.sql` → `wishlist_release_date.sql` → `wishlist_photo_location.sql` |
 | 心愿清单 + 留言 | `wishes.sql`(重复跑也没关系) |
 | 回忆 | `memories.sql` → `memories_tag.sql` |
