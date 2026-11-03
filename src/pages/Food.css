@@ -1,0 +1,380 @@
+.food-page {
+  min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 32px;
+}
+
+.food-muted {
+  color: var(--muted);
+}
+
+.food-small {
+  font-size: 13px;
+}
+
+.food-center {
+  text-align: center;
+}
+
+.food-error {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--error);
+}
+
+/* 数字用圆体(DESIGN.md) */
+.food-num {
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+/* 标题右边:改目标 */
+.food-goal-link {
+  min-height: 40px;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--primary-ink);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+/* 我 / ta、男 / 女、慢慢来 / 正常:一条灰色轨道,选中的浮起来 */
+.food-tabs {
+  display: flex;
+  gap: 2px;
+  margin-top: 8px;
+  padding: 4px;
+  background: var(--surface-strong);
+  border-radius: var(--radius-full);
+}
+
+.food-tab {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+
+.food-tab.is-on {
+  color: var(--primary-ink);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow);
+}
+
+@media (prefers-color-scheme: dark) {
+  .food-tab.is-on {
+    color: var(--ink);
+    background: var(--border-strong);
+    box-shadow: none;
+  }
+}
+
+/* 今天:大数字直接写在纸上,不放卡片(和记账页一样) */
+.food-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 20px;
+}
+
+.food-big {
+  font-family: var(--font-display);
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.food-big-unit {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.food-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.food-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.food-bar-text {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.food-bar-track {
+  height: 8px;
+  background: var(--surface-strong);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.food-bar-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: var(--radius-full);
+}
+
+.food-bar-fill.is-over {
+  background: var(--error);
+}
+
+.food-set-goal {
+  align-self: flex-start;
+  min-height: 40px;
+  margin-top: 6px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+/* 拍照:一整条主按钮 */
+.food-shoot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 56px;
+  margin-top: 20px;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--on-primary);
+  background: var(--primary);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.food-shoot:active {
+  background: var(--primary-active);
+}
+
+/* 今天吃过的:细线边框的卡片,一行一样 */
+.food-list {
+  margin: 20px 0 0;
+  padding: 0 16px;
+  list-style: none;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+}
+
+.food-list:empty {
+  display: none;
+}
+
+.food-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hairline-soft);
+}
+
+.food-row:last-child {
+  border-bottom: none;
+}
+
+.food-row-time {
+  flex: none;
+  width: 44px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.food-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.food-row-name {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.food-row-kcal {
+  flex: none;
+  font-size: 16px;
+}
+
+.food-x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--muted);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+/* ---- 拍照估算的面板 ---- */
+.food-preview {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+.food-items {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.food-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hairline-soft);
+}
+
+.food-item-top,
+.food-item-bottom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.food-item-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.food-grams {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 112px;
+  font-size: 15px;
+}
+
+.food-grams .sheet-input {
+  min-width: 0;
+}
+
+.food-review-total {
+  margin: 12px 0;
+  font-size: 20px;
+  text-align: right;
+}
+
+/* ---- 设定目标的面板 ---- */
+.food-goal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.food-goal .food-tabs {
+  margin-top: 0;
+}
+
+.food-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.food-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.food-field .sheet-input {
+  width: 100%;
+}
+
+.food-goal-result {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  background: var(--primary-soft);
+  border-radius: var(--radius-md);
+}
+
+/* 面板里的主按钮撑满整行(和其他面板一样) */
+.food-full {
+  width: 100%;
+}
+
+/* 补一句话 */
+.food-note {
+  width: 100%;
+  margin: 12px 0;
+  resize: none;
+  font: inherit;
+  font-size: 16px;
+}
+
+/* 份量:半份 · 少一点 · 正常 · 多一点 · 两份 */
+.food-portions {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.food-portion {
+  flex: 1 0 auto;
+  min-height: 36px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--body);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.food-portion.is-on {
+  color: var(--on-ink);
+  background: var(--ink);
+}

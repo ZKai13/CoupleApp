@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useProfile } from '../lib/ProfileContext'
 import { CATEGORIES } from '../lib/categories'
 import { PAYMENTS } from '../lib/payments'
 import TopNav from '../components/TopNav'
@@ -37,6 +38,7 @@ const CIRCLE = 2 * Math.PI * RADIUS
 const GAP = 2 // 相邻两块之间留 2 的空隙(用页面底色隔开,不画描边)
 
 function Analysis() {
+  const { user } = useProfile()
   const [rows, setRows] = useState([])
   const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
   const [tab, setTab] = useState('shared') // 'shared' = 我们的,'mine' = 我的(私人)
@@ -45,11 +47,11 @@ function Analysis() {
   const isMine = tab === 'mine'
 
   useEffect(() => {
-    // 只拿分析要用的几列;私人账有数据库的 RLS 挡着,对方的私人账本来就读不到
+    // 只拿分析要用的几列。对方的私人账现在也读得到,所以多拿 paid_by,"我的"只算自己记的
     function load() {
       supabase
         .from('expenses')
-        .select('amount_cents, category, payment_method, spent_on, is_private')
+        .select('amount_cents, category, payment_method, spent_on, is_private, paid_by')
         .then(({ data }) => {
           if (data) setRows(data)
           setLoaded(true)
@@ -65,7 +67,7 @@ function Analysis() {
     return () => supabase.removeChannel(channel)
   }, [])
 
-  const scoped = rows.filter((row) => row.is_private === isMine)
+  const scoped = rows.filter((row) => (isMine ? row.is_private && row.paid_by === user.id : !row.is_private))
   const monthOf = (m) => scoped.filter((row) => row.spent_on.startsWith(m))
   const sum = (list) => list.reduce((total, row) => total + row.amount_cents, 0)
 

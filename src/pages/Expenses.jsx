@@ -75,8 +75,10 @@ function Expenses() {
   const [open, setOpen] = useState(false) // 记一笔的弹窗开了没
   const [toDelete, setToDelete] = useState(null) // 等着确认要不要删的那一笔:{ kind, record, name }
   const [editing, setEditing] = useState(null) // 正在改哪一笔(null = 是在记新的一笔)
-  const [tab, setTab] = useState('shared') // 'shared' = 我们的,'mine' = 我的(私人)
+  const [tab, setTab] = useState('shared') // 'shared' = 我们的,'mine' = 我的,'theirs' = 对方的(只能看)
   const isMine = tab === 'mine'
+  const isShared = tab === 'shared'
+  const isTheirs = tab === 'theirs'
   // 快捷指令送进来、还没确认的账(只有自己的,数据库的 RLS 挡住了对方的)
   const [pending, setPending] = useState([])
   const pendingIdRef = useRef(null) // 现在面板里正在确认的是哪一笔待确认(记好了就把它删掉)
@@ -147,8 +149,10 @@ function Expenses() {
     loadItems()
   }
 
-  // 当前标签下要显示的账:私人账只有自己看得到(数据库的 RLS 已经挡住了对方)
-  const items = allItems.filter((item) => item.is_private === isMine)
+  // 当前分页要显示的账:我们的 = 共同账;我的 / 对方的 = 各自的私人账(两个人都看得到,但只能改自己的)
+  const items = allItems.filter((item) =>
+    isShared ? !item.is_private : item.is_private && item.paid_by === (isMine ? user.id : partner?.id),
+  )
 
   // 现在看的这个月:只留日期以 "2026-10" 开头的账
   const currentMonth = todayStr().slice(0, 7)
@@ -224,7 +228,7 @@ function Expenses() {
   // 列表:账单和还款按日期混在一起,新的在上面。私人账里没有还款
   const rows = [
     ...monthItems.map((item) => ({ kind: 'expense', day: item.spent_on, created: item.created_at, item })),
-    ...(isMine
+    ...(!isShared
       ? []
       : settlements.filter((pay) => pay.created_at.startsWith(month)).map((pay) => ({ kind: 'settlement', day: pay.created_at.slice(0, 10), created: pay.created_at, pay }))),
   ].sort((a, b) => (a.day === b.day ? b.created.localeCompare(a.created) : b.day.localeCompare(a.day)))
@@ -258,6 +262,7 @@ function Expenses() {
 
   // 点 + 号:空白的表单,记新的一笔
   function openAdd() {
+    if (isTheirs) setTab('mine') // 对方的账本只能看,记新的一笔默认记到我的
     resetForm()
     setEditing(null)
     pendingIdRef.current = null
@@ -266,6 +271,7 @@ function Expenses() {
 
   // 点一笔"待确认":把快捷指令送来的金额、商家、日期填进"记一笔",补分类、怎么分再按记下来
   function openPending(p) {
+    if (isTheirs) setTab('mine')
     resetForm()
     setEditing(null)
     if (p.amount_cents) setAmount(yuan(p.amount_cents))
@@ -508,6 +514,7 @@ function Expenses() {
         {[
           { value: 'shared', label: '我们的' },
           { value: 'mine', label: '我的' },
+          ...(partner ? [{ value: 'theirs', label: `${partnerName ?? 'ta'}的` }] : []),
         ].map((t) => (
           <button
             key={t.value}
@@ -534,7 +541,7 @@ function Expenses() {
           <p className="expenses-summary-total skeleton expenses-total-skeleton" aria-hidden="true">&nbsp;</p>
         )}
 
-        {loaded && !isMine && monthTotal > 0 && (
+        {loaded && isShared && monthTotal > 0 && (
           <p className="expenses-summary-split">
             <span>我 RM{yuan(paidByMe)}</span>
             <span className="expenses-summary-split-bar" aria-hidden="true" />
@@ -553,9 +560,9 @@ function Expenses() {
           </Link>
         )}
 
-        {!isMine && !loaded && <span className="skeleton expenses-balance-skeleton" aria-hidden="true" />}
+        {isShared && !loaded && <span className="skeleton expenses-balance-skeleton" aria-hidden="true" />}
         {/* 私人账不和对方算账,所以只有"我们的"才显示谁欠谁 */}
-        {!isMine && loaded && (
+        {isShared && loaded && (
           <div className="expenses-summary-row">
             <p className="expenses-summary-balance">{balanceText}</p>
             {balance !== 0 && (

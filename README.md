@@ -16,17 +16,18 @@
 | 🎞️ 回忆 | 时间线,每条最多 9 张照片,标签筛选,全屏左右滑看图 |
 | 🌟 心愿清单 | 我的 / ta 的心愿;只能写自己的,可以"帮 ta 实现";每个心愿下面可以留言 |
 | 🍜 想吃想看 | 想吃 / 想看;价位、地区筛选;🎲 今天吃什么;照片和地图位置 |
-| 💰 记账 | Apple Pay / TNG 截图 / 敲手机背面自动送进"待确认"(设定见 [SHORTCUTS_SETUP.md](SHORTCUTS_SETUP.md));"我们的"和"我的"两本账;我们的分平分 / 我请客;结清;12 个分类;付款方式;分析页(分类环形图、付款方式、最近 6 个月) |
+| 💰 记账 | Apple Pay / TNG 截图 / 敲手机背面自动送进"待确认"(设定见 [SHORTCUTS_SETUP.md](SHORTCUTS_SETUP.md));"我们的"、"我的"、"ta 的"三本账(ta 的只能看);我们的分平分 / 我请客;结清;12 个分类;付款方式;分析页(分类环形图、付款方式、最近 6 个月) |
 | 💝 纪念日 | 倒数日、里程碑印章(第 1000 天…)、显示是谁加的 |
 | 💌 约会 | 发起约会邀请(时间、地点、行程),对方答应或想改 |
 | 🗺️ 恋爱地图 | 想去 / 去过的地方,攻略和参考价格 |
 | 💪 健身 | 打卡练了哪些部位、照片,对方可以加油 |
+| 🍱 饮食 | 拍食物照片(可以补一句"饭只吃了一半"),Gemini 估算每一样的克数、卡路里、蛋白质、碳水、脂肪;不知道几克就点"半份 / 多一点 / 两份",或直接改克数再存;按身体资料算每天该吃多少,看今天的进度;也看得到对方今天吃了什么 |
 | 🛒 购物清单 | 两个人一起加、一起打勾 |
 | 📮 意见单 | 想要的新功能写在这里 |
 | 🔔 通知 | 对方点想你、写小纸条、回答每日一问、约会、健身时通知你;每种都能单独开关 |
 | ⚙️ 设置 | 「更多」页最下面:改名字、换头像、通知设置、退出登录 |
 
-两个人的数据实时同步,对方改了,这边马上看到。"我的"私人账只有自己看得到。
+两个人的数据实时同步,对方改了,这边马上看到。各自的"我的"账本对方也看得到,但只能改自己记的。
 
 ## 技术
 
@@ -49,7 +50,9 @@
 3. 运行 `npm run dev`,打开终端里显示的 `http://localhost:5173`
 4. 想在 iPhone 上看:运行 `npm run dev -- --host`,手机和电脑连同一个 Wi-Fi,在 Safari 里打开 `Network:` 那个地址
 
-其他命令:`npm run build`(打包)、`npm run lint`(代码检查)。
+其他命令:`npm run build`(打包)、`npm run lint`(代码检查)、`npm test`(测试,不用钥匙)。
+
+饮食功能的测试脚本(直接问 Gemini,不经过 app):在 `.env.local` 加 `GEMINI_API_KEY=你的钥匙`,然后 `npm run food:models`(看能用哪些模型)、`npm run food:estimate -- test-photos/照片.jpg`。改了 `src/lib/food.js` 或 `supabase/food-estimate-handler.ts` 后要跑 `npm run build-food-function`(重新产生要贴到 Supabase 的 `supabase/functions/food-estimate/index.ts`)。
 
 ## 数据库(Supabase)
 
@@ -62,7 +65,7 @@
 | 纪念日 | `anniversaries.sql` |
 | 小纸条和未读红点 | `notes.sql` → `unread.sql` |
 | 意见单 | `feedback.sql` |
-| 记账 | `expenses.sql` → `expenses_private.sql` → `settlements.sql` → `expenses_category.sql` → `expenses_update.sql` → `expenses_payment.sql` → `expenses_category_more.sql` |
+| 记账 | `expenses.sql` → `expenses_private.sql` → `settlements.sql` → `expenses_category.sql` → `expenses_update.sql` → `expenses_payment.sql` → `expenses_category_more.sql` → `expenses_private_shared.sql` |
 | 想吃想看(以前叫心愿清单) | `wishlist.sql` → `wishlist_price_area.sql` → `wishlist_release_date.sql` → `wishlist_photo_location.sql` |
 | 心愿清单 + 留言 | `wishes.sql`(重复跑也没关系) |
 | 回忆 | `memories.sql` → `memories_tag.sql` |
@@ -70,6 +73,7 @@
 | 今天的状态 | `daily_status.sql` → `daily_status_custom.sql` |
 | 每日一问 | `daily_questions.sql` |
 | 想你 | `miss_you.sql` |
+| 饮食 | `meals.sql`,然后部署 Edge Function `food-estimate`(Secrets 放 `GEMINI_API_KEY`) |
 | 快捷指令自动记账 | `quick_expense.sql`,然后照 [SHORTCUTS_SETUP.md](SHORTCUTS_SETUP.md) 部署 `quick-expense` |
 | 通知 | `push.sql`,然后照 [supabase/PUSH_SETUP.md](supabase/PUSH_SETUP.md) 设置 Edge Function 和 Webhook |
 
@@ -90,7 +94,7 @@ src/
   lib/          工具和设置(supabase 连接、日期、分类、题库、通知、照片网址、删除动画 vanish)
 supabase/
   *.sql         数据库的 SQL 文件
-  functions/    Edge Function(notify 寄通知、quick-expense 快捷指令记账)
+  functions/    Edge Function(notify 寄通知、quick-expense 快捷指令记账、food-estimate 拍照估算卡路里)
 public/         图标、PWA 设置(manifest)、Service Worker(sw.js)
 ```
 
