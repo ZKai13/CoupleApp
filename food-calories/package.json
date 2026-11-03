@@ -10,6 +10,7 @@
   "scripts": {
     "estimate": "node scripts/estimate.mjs",
     "models": "node scripts/estimate.mjs --models",
+    "targets": "node scripts/targets.mjs",
     "test": "node --test"
   }
 }
