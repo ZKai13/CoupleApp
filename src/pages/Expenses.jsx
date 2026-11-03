@@ -39,6 +39,11 @@ function dateChipLabel(dateStr) {
   return `${d.getMonth() + 1} 月 ${d.getDate()} 日`
 }
 
+// 刚记、还在存的那一笔:先用临时 id("temp-..."),数据库存好、重新拿列表后才换成真的 id
+function isTemp(item) {
+  return String(item.id).startsWith('temp-')
+}
+
 // 分(整数)变成 "12.50" 这样给人看的元
 function yuan(cents) {
   return (cents / 100).toFixed(2)
@@ -66,6 +71,12 @@ function Expenses() {
   const [title, setTitle] = useState('')
   const [amount, setAmount] = useState('') // 输入框里是"元",存进数据库时再换成"分"
   const [split, setSplit] = useState('half')
+  // 帮朋友垫钱:amount 填"总共付了多少",ourPart 填"我们的部分";只有我们的部分算进花费,剩下的是朋友欠的
+  const [fronted, setFronted] = useState(false)
+  const [ourPart, setOurPart] = useState('') // 元
+  const [people, setPeople] = useState(null) // 几个人平分(null = 我们的部分是自己填的)
+  const [repaid, setRepaid] = useState(false) // 改一笔时:朋友还了没
+  const [owedOpen, setOwedOpen] = useState(false) // "朋友还欠"清单开了没
   const [category, setCategory] = useState('food')
   const [allCategories, setAllCategories] = useState(false) // 分类有没有点开"更多"
   const [payment, setPayment] = useState(loadLastPayment)
@@ -247,13 +258,70 @@ function Expenses() {
   }
 
   const cents = Math.round(parseFloat(amount) * 100)
-  const canSave = title.trim() && cents > 0
+  const ourCents = Math.round(parseFloat(ourPart) * 100)
+  // 垫钱时:我们的部分要填,而且要比总共少(剩下的才是朋友欠的);可以是 0(全是帮朋友付的)
+  const frontedOk = !fronted || (ourCents >= 0 && ourCents < cents)
+  const canSave = title.trim() && cents > 0 && frontedOk
+
+  // 我们占几份:我们的账本 = 两个人,我的账本 = 我一个
+  const ourShare = isMine ? 1 : 2
+  const minPeople = ourShare + 1
+
+  // 几个人平分:总共 ÷ 人数 × 我们占几份,算出"我们的部分"
+  function splitAmong(n, total = cents) {
+    setPeople(n)
+    setOurPart(total > 0 ? yuan(Math.round((total * ourShare) / n)) : '')
+  }
+
+  function changeAmount(value) {
+    setAmount(value)
+    // 选了人数又改总额:我们的部分跟着重新算
+    if (fronted && people) splitAmong(people, Math.round(parseFloat(value) * 100))
+  }
+
+  function toggleFronted() {
+    if (fronted) {
+      setFronted(false)
+      setOurPart('')
+      setPeople(null)
+    } else {
+      setFronted(true)
+      splitAmong(Math.max(minPeople, 3))
+    }
+  }
+
+  // 在面板里切换"我们的 / 只有我":我们占的份数变了,平分的金额跟着重新算
+  useEffect(() => {
+    if (fronted && people) splitAmong(Math.max(minPeople, people))
+  }, [isMine])
+
+  // 我垫的、朋友还没还的(我们的账本和我的账本都算,钱是我出的)
+  const owedItems = allItems.filter(
+    (item) => item.paid_by === user.id && !isTemp(item) && item.fronted_cents > 0 && !item.fronted_repaid_at,
+  )
+  const owedTotal = owedItems.reduce((sum, item) => sum + item.fronted_cents, 0)
+
+  // 朋友还了:标记已还,这一行慢慢消失
+  async function markRepaid(item) {
+    const repaidAt = new Date().toISOString()
+    const { error } = await supabase.from('expenses').update({ fronted_repaid_at: repaidAt }).eq('id', item.id)
+    if (error) return setError(error.message)
+    const last = owedItems.length === 1
+    await vanish(`owed-${item.id}`, () =>
+      setAllItems((list) => list.map((x) => (x.id === item.id ? { ...x, fronted_repaid_at: repaidAt } : x))),
+    )
+    if (last) setOwedOpen(false)
+  }
 
   function resetForm() {
     setError('')
     setTitle('')
     setAmount('')
     setSplit('half')
+    setFronted(false)
+    setOurPart('')
+    setPeople(null)
+    setRepaid(false)
     setCategory('food')
     setAllCategories(false)
     setPayment(loadLastPayment())
@@ -301,7 +369,23 @@ function Expenses() {
   function openEdit(item) {
     setError('')
     setTitle(item.title)
-    setAmount(yuan(item.amount_cents))
+    // 垫过钱的:金额框放回"总共付了多少",我们的部分另外放
+    const front = item.fronted_cents ?? 0
+    setAmount(yuan(item.amount_cents + front))
+    setFronted(front > 0)
+    setOurPart(front > 0 ? yuan(item.amount_cents) : '')
+    // 当初是"几个人平分"算出来的:把人数找回来(找不到就是自己填的)
+    const share = item.is_private ? 1 : 2
+    const total = item.amount_cents + front
+    let n = null
+    for (let k = share + 1; front > 0 && k <= 30; k++) {
+      if (Math.round((total * share) / k) === item.amount_cents) {
+        n = k
+        break
+      }
+    }
+    setPeople(n)
+    setRepaid(Boolean(item.fronted_repaid_at))
     setSplit(item.split)
     setCategory(item.category)
     setAllCategories(false)
@@ -412,12 +496,18 @@ function Expenses() {
 
     const fields = {
       title: title.trim(),
-      amount_cents: cents,
+      // 只有"我们的部分"算进花费、算进谁欠谁;帮朋友垫的另外记
+      amount_cents: fronted ? ourCents : cents,
       category,
       payment_method: payment,
       // 私人账没有"分给谁",固定记成自己花的
       split: isMine ? 'self' : split,
       spent_on: date,
+    }
+    // 垫钱的栏位:有用到才送(还没运行 expenses_fronted.sql 时,平常记账不会因此出错)
+    if (fronted || editing?.fronted_cents > 0) {
+      fields.fronted_cents = fronted ? cents - ourCents : 0
+      fields.fronted_repaid_at = fronted && repaid ? (editing?.fronted_repaid_at ?? new Date().toISOString()) : null
     }
 
     // 记新的一笔:不等网络,先把它放进列表、马上开始飞(和面板收起同时发生)。
@@ -431,7 +521,7 @@ function Expenses() {
       })
       const tempId = `temp-${Date.now()}`
       const temp = { ...fields, id: tempId, is_private: isMine, paid_by: user.id, created_at: new Date().toISOString() }
-      if (from) flyRef.current = { id: tempId, from, text: `RM${yuan(cents)}`, before }
+      if (from) flyRef.current = { id: tempId, from, text: `RM${yuan(fields.amount_cents)}`, before }
       setAllItems((list) => [temp, ...list])
       setOpen(false)
 
@@ -459,7 +549,7 @@ function Expenses() {
     }
 
     // 改旧的:update 这一笔
-    const { error } = await supabase.from('expenses').update(fields).eq('id', editing.id)
+    const { error } = await supabase.from('expenses').update({ ...fields, is_private: isMine }).eq('id', editing.id)
     if (error) {
       setError(error.message)
     } else {
@@ -572,6 +662,16 @@ function Expenses() {
             )}
           </div>
         )}
+
+        {/* 帮朋友垫的钱还没还完:一行小字,点开看是哪几笔 */}
+        {loaded && !isTheirs && owedTotal > 0 && (
+          <button className="expenses-owed" onClick={() => setOwedOpen(true)}>
+            朋友还欠 RM{yuan(owedTotal)}
+            <svg width="7" height="12" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M1 1l6 6-6 6" />
+            </svg>
+          </button>
+        )}
       </section>
 
       {/* 待确认:快捷指令(Apple Pay / TNG 截图 / 敲手机背面)送进来的,点一下补完再记 */}
@@ -665,12 +765,14 @@ function Expenses() {
             }
             const item = row.item
             const payer = getProfile(item.paid_by)
+            // 刚记的那一笔还在存(还没有数据库给的 id):先不能点,存好就可以了
+            const editable = item.paid_by === user.id && !isTemp(item)
             return (
               <li key={item.id} className="expenses-item" data-expense-id={item.id} data-flip={`item-${item.id}`} data-vanish={`item-${item.id}`}>
                 {/* 自己记的,点一下可以修改 */}
                 <div
-                  className={`expenses-item-text${item.paid_by === user.id ? ' is-editable' : ''}`}
-                  {...(item.paid_by === user.id && {
+                  className={`expenses-item-text${editable ? ' is-editable' : ''}`}
+                  {...(editable && {
                     role: 'button',
                     tabIndex: 0,
                     'aria-label': `修改${item.title}`,
@@ -686,6 +788,7 @@ function Expenses() {
                     <p className="expenses-item-title">{item.title}</p>
                     <p className="expenses-item-meta">
                       {getPayment(item.payment_method) && `${getPayment(item.payment_method).label} · `}
+                      {item.fronted_cents > 0 && `垫 RM${yuan(item.fronted_cents)}${item.fronted_repaid_at ? ' 已还' : ''} · `}
                       {timeLabel(item.created_at)}
                     </p>
                   </div>
@@ -734,6 +837,39 @@ function Expenses() {
                   先不删
                 </button>
               </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {owedOpen &&
+        createPortal(
+          <div className="sheet-scrim" onClick={() => setOwedOpen(false)}>
+            <div className="sheet" role="dialog" aria-modal="true" aria-label="朋友还欠" onClick={(e) => e.stopPropagation()}>
+              <div className="sheet-header">
+                <h2 className="sheet-title">朋友还欠 RM{yuan(owedTotal)}</h2>
+                <button className="sheet-close" onClick={() => setOwedOpen(false)} aria-label="关闭">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M2 2l10 10M12 2L2 12" />
+                  </svg>
+                </button>
+              </div>
+              <ul className="expenses-owed-list">
+                {owedItems.map((item) => (
+                  <li key={item.id} className="expenses-owed-row" data-vanish={`owed-${item.id}`}>
+                    <span className="expenses-item-body">
+                      <span className="expenses-item-title">{item.title}</span>
+                      <span className="expenses-item-meta">
+                        {dateChipLabel(item.spent_on)} · 付了 RM{yuan(item.amount_cents + item.fronted_cents)}
+                      </span>
+                    </span>
+                    <span className="expenses-item-amount">RM{yuan(item.fronted_cents)}</span>
+                    <button className="expenses-owed-done" onClick={() => markRepaid(item)}>
+                      已还
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>,
           document.body,
@@ -804,8 +940,9 @@ function Expenses() {
 
       <form className="expenses-form" onSubmit={addExpense}>
             {/* 记到哪一本:我们的(一起算谁欠谁)还是我的(只有我看得到)。
-                直接切换页面的分页,记好后纸片就飞进那一本(从"待确认"点进来时最常用到) */}
-            {!editing && (
+                直接切换页面的分页,记好后纸片就飞进那一本(从"待确认"点进来时最常用到)。
+                改一笔时也能换:存好以后它就搬到那一本 */}
+            {(
               <div className="expenses-segmented" role="radiogroup" aria-label="记到哪一本">
                 {[
                   { value: 'shared', label: '我们的' },
@@ -817,7 +954,11 @@ function Expenses() {
                     role="radio"
                     aria-checked={tab === t.value}
                     className={`expenses-segment${tab === t.value ? ' is-on' : ''}`}
-                    onClick={() => setTab(t.value)}
+                    onClick={() => {
+                      // 私人账本来固定是"自己花的",搬到我们的账本时先改回平分
+                      if (editing?.is_private && t.value === 'shared' && split === 'self') setSplit('half')
+                      setTab(t.value)
+                    }}
                   >
                     {t.label}
                   </button>
@@ -835,8 +976,89 @@ function Expenses() {
               placeholder="RM 0.00"
               aria-label="金额"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={(e) => changeAmount(e.target.value)}
             />
+
+            {/* 帮朋友垫钱:金额是总共付的,下面填我们自己的部分 */}
+            <div className="expenses-front">
+              <div className="expenses-front-row">
+                <span>帮别人垫了</span>
+                <button
+                  type="button"
+                  className={`switch${fronted ? ' is-on' : ''}`}
+                  role="switch"
+                  aria-checked={fronted}
+                  aria-label="帮别人垫了"
+                  onClick={toggleFronted}
+                />
+              </div>
+              {fronted && (
+                <>
+                  <div className="expenses-front-row">
+                    <span>几个人平分</span>
+                    <div className="expenses-stepper">
+                      <button
+                        type="button"
+                        aria-label="少一个人"
+                        disabled={people !== null && people <= minPeople}
+                        onClick={() => splitAmong(people === null ? minPeople : Math.max(minPeople, people - 1))}
+                      >
+                        −
+                      </button>
+                      <span className={`expenses-stepper-num${people === null ? ' is-custom' : ''}`}>{people ?? '自定'}</span>
+                      <button
+                        type="button"
+                        aria-label="多一个人"
+                        disabled={people !== null && people >= 30}
+                        onClick={() => splitAmong(people === null ? minPeople : people + 1)}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                  <label className="expenses-front-row">
+                    <span>{isMine ? '我的部分' : '我们的部分'}</span>
+                    <input
+                      className="expenses-input expenses-front-input"
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="0.01"
+                      placeholder="RM 0.00"
+                      value={ourPart}
+                      onChange={(e) => {
+                        setOurPart(e.target.value)
+                        setPeople(null) // 自己填的,就不是平分了
+                      }}
+                    />
+                  </label>
+                  {cents > 0 && ourPart !== '' && (
+                    <p className={`expenses-front-owed${frontedOk ? '' : ' is-bad'}`}>
+                      {frontedOk ? `朋友要还 RM${yuan(cents - ourCents)}` : '要比总共付的少'}
+                    </p>
+                  )}
+                  {editing && (
+                    <div className="expenses-segmented" role="radiogroup" aria-label="朋友还了没">
+                      {[
+                        { value: false, label: '还没还' },
+                        { value: true, label: '已还' },
+                      ].map((r) => (
+                        <button
+                          key={r.label}
+                          type="button"
+                          role="radio"
+                          aria-checked={repaid === r.value}
+                          className={`expenses-segment${repaid === r.value ? ' is-on' : ''}`}
+                          onClick={() => setRepaid(r.value)}
+                        >
+                          {r.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
 
             {/* 名字 + 日期小标签同一行。日期大多是"今天",所以只显示一个小标签,点了才打开日期选择 */}
             <div className="expenses-title-row">

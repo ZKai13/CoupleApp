@@ -21,7 +21,7 @@ try {
 const API = 'https://generativelanguage.googleapis.com/v1beta'
 const apiKey = process.env.GEMINI_API_KEY
 // 用哪个模型:可以在 .env 里改 GEMINI_MODEL。免费方案能用哪些,用 npm run models 查
-const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash'
 
 // 照片格式 → Gemini 要的 MIME 类型(iPhone 默认拍的是 HEIC)
 const MIME_TYPES = {

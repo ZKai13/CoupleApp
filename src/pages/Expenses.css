@@ -628,3 +628,140 @@
   border-radius: var(--radius-full);
   cursor: pointer;
 }
+
+/* ---- 帮朋友垫钱 ---- */
+.expenses-front {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+}
+
+.expenses-front-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.expenses-front-input {
+  width: 140px;
+  height: 44px;
+  padding: 0 14px;
+  text-align: right;
+  background: var(--canvas);
+}
+
+.expenses-front-owed {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: right;
+}
+
+.expenses-front-owed.is-bad {
+  color: var(--error);
+}
+
+/* − 5 + */
+.expenses-stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  background: var(--surface-strong);
+  border-radius: var(--radius-full);
+}
+
+.expenses-stepper button {
+  width: 40px;
+  height: 36px;
+  font: inherit;
+  font-size: 18px;
+  color: var(--ink);
+  background: none;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.expenses-stepper button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.expenses-stepper-num {
+  min-width: 24px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* 摘要下面那一行:朋友还欠 RM… */
+.expenses-owed {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.expenses-owed-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.expenses-owed-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  border-bottom: 1px solid var(--hairline-soft);
+}
+
+.expenses-owed-row:last-child {
+  border-bottom: none;
+}
+
+.expenses-owed-row .expenses-item-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.expenses-owed-done {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.expenses-stepper-num.is-custom {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}

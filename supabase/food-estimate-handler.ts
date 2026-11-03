@@ -6,7 +6,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta'
-const MODEL = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash'
+const MODEL = Deno.env.get('GEMINI_MODEL') || 'gemini-3.5-flash'
 
 // 允许网页从别的网址(Vercel)来叫这个小程序
 const CORS = {
@@ -58,7 +58,13 @@ Deno.serve(async (req) => {
   const data = await res.json().catch(() => null)
   if (!res.ok) {
     console.error('Gemini 出错', res.status, data)
-    const reason = res.status === 429 ? '今天的免费额度用完了,等一下再试' : `Gemini 出错了(${res.status})`
+    // 404 = 这个模型名字 Google 已经停用了(旧模型会定期下架),去 Secrets 的 GEMINI_MODEL 换新的名字
+    const reason =
+      res.status === 429
+        ? '今天的免费额度用完了,等一下再试'
+        : res.status === 404
+          ? `模型 ${MODEL} 停用了,去 Supabase Secrets 把 GEMINI_MODEL 换成新的`
+          : `Gemini 出错了(${res.status})`
     return json({ error: reason }, 502)
   }
 

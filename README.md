@@ -65,7 +65,7 @@
 | 纪念日 | `anniversaries.sql` |
 | 小纸条和未读红点 | `notes.sql` → `unread.sql` |
 | 意见单 | `feedback.sql` |
-| 记账 | `expenses.sql` → `expenses_private.sql` → `settlements.sql` → `expenses_category.sql` → `expenses_update.sql` → `expenses_payment.sql` → `expenses_category_more.sql` → `expenses_private_shared.sql` |
+| 记账 | `expenses.sql` → `expenses_private.sql` → `settlements.sql` → `expenses_category.sql` → `expenses_update.sql` → `expenses_payment.sql` → `expenses_category_more.sql` → `expenses_private_shared.sql` → `expenses_fronted.sql` |
 | 想吃想看(以前叫心愿清单) | `wishlist.sql` → `wishlist_price_area.sql` → `wishlist_release_date.sql` → `wishlist_photo_location.sql` |
 | 心愿清单 + 留言 | `wishes.sql`(重复跑也没关系) |
 | 回忆 | `memories.sql` → `memories_tag.sql` |
