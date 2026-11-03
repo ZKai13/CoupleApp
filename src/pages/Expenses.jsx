@@ -549,7 +549,7 @@ function Expenses() {
     }
 
     // 改旧的:update 这一笔
-    const { error } = await supabase.from('expenses').update(fields).eq('id', editing.id)
+    const { error } = await supabase.from('expenses').update({ ...fields, is_private: isMine }).eq('id', editing.id)
     if (error) {
       setError(error.message)
     } else {
@@ -940,8 +940,9 @@ function Expenses() {
 
       <form className="expenses-form" onSubmit={addExpense}>
             {/* 记到哪一本:我们的(一起算谁欠谁)还是我的(只有我看得到)。
-                直接切换页面的分页,记好后纸片就飞进那一本(从"待确认"点进来时最常用到) */}
-            {!editing && (
+                直接切换页面的分页,记好后纸片就飞进那一本(从"待确认"点进来时最常用到)。
+                改一笔时也能换:存好以后它就搬到那一本 */}
+            {(
               <div className="expenses-segmented" role="radiogroup" aria-label="记到哪一本">
                 {[
                   { value: 'shared', label: '我们的' },
@@ -953,7 +954,11 @@ function Expenses() {
                     role="radio"
                     aria-checked={tab === t.value}
                     className={`expenses-segment${tab === t.value ? ' is-on' : ''}`}
-                    onClick={() => setTab(t.value)}
+                    onClick={() => {
+                      // 私人账本来固定是"自己花的",搬到我们的账本时先改回平分
+                      if (editing?.is_private && t.value === 'shared' && split === 'self') setSplit('half')
+                      setTab(t.value)
+                    }}
                   >
                     {t.label}
                   </button>
