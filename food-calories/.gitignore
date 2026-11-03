@@ -4,3 +4,5 @@
 # 测试照片是私人的,不上传(只留说明文件)
 test-photos/*
 !test-photos/README.md
+node_modules
+dist

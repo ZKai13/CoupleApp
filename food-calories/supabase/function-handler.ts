@@ -1,0 +1,60 @@
+// ===== 下面是云端小程序本身(上面是从 shared/food.js 合并进来的提示词和整理回答) =====
+// 手机传来缩小后的照片 → 带着 Gemini 钥匙去问 → 把整理好的结果传回去。
+// 钥匙放在 Supabase 的 Secrets(GEMINI_API_KEY),网页上永远看不到。
+
+const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta'
+const MODEL = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash'
+
+// 允许网页从别的网址(Vercel)来叫这个小程序
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
+  if (req.method !== 'POST') return json({ error: '只收 POST' }, 405)
+
+  const apiKey = Deno.env.get('GEMINI_API_KEY')
+  if (!apiKey) return json({ error: 'Supabase 的 Secrets 里还没放 GEMINI_API_KEY' }, 500)
+
+  let image = ''
+  let mimeType = 'image/jpeg'
+  try {
+    const body = await req.json()
+    image = String(body.image ?? '')
+    mimeType = String(body.mimeType ?? mimeType)
+  } catch {
+    return json({ error: '看不懂送来的内容' }, 400)
+  }
+  if (!image) return json({ error: '没有照片' }, 400)
+  // 网页会先缩小到 1024px,正常不到 1 MB;太大就是没缩小,挡下来
+  if (image.length > 8_000_000) return json({ error: '照片太大了' }, 413)
+
+  const res = await fetch(`${GEMINI_API}/models/${MODEL}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify({
+      contents: [{ parts: [{ inline_data: { mime_type: mimeType, data: image } }, { text: FOOD_PROMPT }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
+    }),
+  })
+  const data = await res.json().catch(() => null)
+  if (!res.ok) {
+    console.error('Gemini 出错', res.status, data)
+    const reason = res.status === 429 ? '今天的免费额度用完了,等一下再试' : `Gemini 出错了(${res.status})`
+    return json({ error: reason }, 502)
+  }
+
+  const text = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('') ?? ''
+  try {
+    return json(parseFoodResponse(text))
+  } catch (err) {
+    console.error('整理回答失败', text)
+    return json({ error: (err as Error).message }, 502)
+  }
+})

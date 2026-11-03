@@ -8,9 +8,22 @@
     "node": ">=20.12"
   },
   "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
     "estimate": "node scripts/estimate.mjs",
     "models": "node scripts/estimate.mjs --models",
     "targets": "node scripts/targets.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "build-function": "node scripts/build-function.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.118.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.7.0",
+    "vite": "^6.4.5"
   }
 }
