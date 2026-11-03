@@ -39,6 +39,11 @@ function dateChipLabel(dateStr) {
   return `${d.getMonth() + 1} 月 ${d.getDate()} 日`
 }
 
+// 刚记、还在存的那一笔:先用临时 id("temp-..."),数据库存好、重新拿列表后才换成真的 id
+function isTemp(item) {
+  return String(item.id).startsWith('temp-')
+}
+
 // 分(整数)变成 "12.50" 这样给人看的元
 function yuan(cents) {
   return (cents / 100).toFixed(2)
@@ -291,7 +296,9 @@ function Expenses() {
   }, [isMine])
 
   // 我垫的、朋友还没还的(我们的账本和我的账本都算,钱是我出的)
-  const owedItems = allItems.filter((item) => item.paid_by === user.id && item.fronted_cents > 0 && !item.fronted_repaid_at)
+  const owedItems = allItems.filter(
+    (item) => item.paid_by === user.id && !isTemp(item) && item.fronted_cents > 0 && !item.fronted_repaid_at,
+  )
   const owedTotal = owedItems.reduce((sum, item) => sum + item.fronted_cents, 0)
 
   // 朋友还了:标记已还,这一行慢慢消失
@@ -758,12 +765,14 @@ function Expenses() {
             }
             const item = row.item
             const payer = getProfile(item.paid_by)
+            // 刚记的那一笔还在存(还没有数据库给的 id):先不能点,存好就可以了
+            const editable = item.paid_by === user.id && !isTemp(item)
             return (
               <li key={item.id} className="expenses-item" data-expense-id={item.id} data-flip={`item-${item.id}`} data-vanish={`item-${item.id}`}>
                 {/* 自己记的,点一下可以修改 */}
                 <div
-                  className={`expenses-item-text${item.paid_by === user.id ? ' is-editable' : ''}`}
-                  {...(item.paid_by === user.id && {
+                  className={`expenses-item-text${editable ? ' is-editable' : ''}`}
+                  {...(editable && {
                     role: 'button',
                     tabIndex: 0,
                     'aria-label': `修改${item.title}`,
