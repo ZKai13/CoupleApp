@@ -1,6 +1,9 @@
-// ===== 下面是云端小程序本身(上面是从 shared/food.js 合并进来的提示词和整理回答) =====
-// 手机传来缩小后的照片 → 带着 Gemini 钥匙去问 → 把整理好的结果传回去。
+// ===== 下面是云端小程序本身(上面是从 src/lib/food.js 合并进来的提示词和整理回答) =====
+// 饮食页传来缩小后的照片 → 带着 Gemini 钥匙去问 → 把整理好的结果传回去。
 // 钥匙放在 Supabase 的 Secrets(GEMINI_API_KEY),网页上永远看不到。
+// 只有登录了小窝的人才能用(免得别人拿公开钥匙来用掉我们的免费额度)。
+
+import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta'
 const MODEL = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash'
@@ -18,6 +21,13 @@ const json = (data: unknown, status = 200) =>
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (req.method !== 'POST') return json({ error: '只收 POST' }, 405)
+
+  // 确认是登录的人:用请求带来的登录凭证问 Supabase"你是谁"
+  const auth = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+  })
+  const { data: who } = await auth.auth.getUser()
+  if (!who?.user) return json({ error: '要先登录' }, 401)
 
   const apiKey = Deno.env.get('GEMINI_API_KEY')
   if (!apiKey) return json({ error: 'Supabase 的 Secrets 里还没放 GEMINI_API_KEY' }, 500)

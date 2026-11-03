@@ -116,6 +116,7 @@ function More() {
       title: '生活',
       items: [
         { to: '/fitness', icon: 'M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12', title: '健身', hint: gymHint },
+        { to: '/food', icon: 'M4 11h16a8 8 0 0 1-16 0zM9 4.5c0 1-1 1.5-1 2.5M13 4.5c0 1-1 1.5-1 2.5M17 4.5c0 1-1 1.5-1 2.5', title: '饮食' },
         { to: '/wishlist', icon: 'M4 11h16a8 8 0 0 1-16 0zM9 4.5c0 1-1 1.5-1 2.5M13 4.5c0 1-1 1.5-1 2.5M17 4.5c0 1-1 1.5-1 2.5', title: '想吃想看', hint: wishHint },
         { to: '/shopping', icon: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2', title: '购物清单', hint: shoppingHint },
       ],

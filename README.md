@@ -21,6 +21,7 @@
 | 💌 约会 | 发起约会邀请(时间、地点、行程),对方答应或想改 |
 | 🗺️ 恋爱地图 | 想去 / 去过的地方,攻略和参考价格 |
 | 💪 健身 | 打卡练了哪些部位、照片,对方可以加油 |
+| 🍱 饮食 | 拍食物照片,Gemini 估算每一样的克数、卡路里、蛋白质、碳水、脂肪,可以改克数再存;按身体资料算每天该吃多少,看今天的进度;也看得到对方今天吃了什么 |
 | 🛒 购物清单 | 两个人一起加、一起打勾 |
 | 📮 意见单 | 想要的新功能写在这里 |
 | 🔔 通知 | 对方点想你、写小纸条、回答每日一问、约会、健身时通知你;每种都能单独开关 |
@@ -49,7 +50,9 @@
 3. 运行 `npm run dev`,打开终端里显示的 `http://localhost:5173`
 4. 想在 iPhone 上看:运行 `npm run dev -- --host`,手机和电脑连同一个 Wi-Fi,在 Safari 里打开 `Network:` 那个地址
 
-其他命令:`npm run build`(打包)、`npm run lint`(代码检查)。
+其他命令:`npm run build`(打包)、`npm run lint`(代码检查)、`npm test`(测试,不用钥匙)。
+
+饮食功能的测试脚本(直接问 Gemini,不经过 app):在 `.env.local` 加 `GEMINI_API_KEY=你的钥匙`,然后 `npm run food:models`(看能用哪些模型)、`npm run food:estimate -- test-photos/照片.jpg`。改了 `src/lib/food.js` 或 `supabase/food-estimate-handler.ts` 后要跑 `npm run build-food-function`(重新产生要贴到 Supabase 的 `supabase/functions/food-estimate/index.ts`)。
 
 ## 数据库(Supabase)
 
@@ -70,6 +73,7 @@
 | 今天的状态 | `daily_status.sql` → `daily_status_custom.sql` |
 | 每日一问 | `daily_questions.sql` |
 | 想你 | `miss_you.sql` |
+| 饮食 | `meals.sql`,然后部署 Edge Function `food-estimate`(Secrets 放 `GEMINI_API_KEY`) |
 | 快捷指令自动记账 | `quick_expense.sql`,然后照 [SHORTCUTS_SETUP.md](SHORTCUTS_SETUP.md) 部署 `quick-expense` |
 | 通知 | `push.sql`,然后照 [supabase/PUSH_SETUP.md](supabase/PUSH_SETUP.md) 设置 Edge Function 和 Webhook |
 
@@ -90,7 +94,7 @@ src/
   lib/          工具和设置(supabase 连接、日期、分类、题库、通知、照片网址、删除动画 vanish)
 supabase/
   *.sql         数据库的 SQL 文件
-  functions/    Edge Function(notify 寄通知、quick-expense 快捷指令记账)
+  functions/    Edge Function(notify 寄通知、quick-expense 快捷指令记账、food-estimate 拍照估算卡路里)
 public/         图标、PWA 设置(manifest)、Service Worker(sw.js)
 ```
 

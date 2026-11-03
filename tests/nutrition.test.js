@@ -1,7 +1,7 @@
 // 测试"每天该吃多少"的计算。跑法:npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bmr, calculateTargets } from '../shared/targets.js'
+import { bmr, calculateTargets } from '../src/lib/nutrition.js'
 
 // 21 岁男生、175 cm、65 kg、每周运动 3~5 天
 const me = { sex: 'male', age: 21, heightCm: 175, weightKg: 65, activity: 'moderate' }

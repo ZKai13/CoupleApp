@@ -1,7 +1,7 @@
 // 测试"整理 Gemini 回答"的部分:不用 API 钥匙,也不用联网。跑法:npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { extractJson, parseFoodResponse } from '../shared/food.js'
+import { extractJson, parseFoodResponse } from '../src/lib/food.js'
 
 const clean = '{"items":[{"name":"Coconut rice (nasi lemak)","grams":250,"kcal":420,"protein":12,"carbs":55,"fat":17}],"total_kcal":420}'
 

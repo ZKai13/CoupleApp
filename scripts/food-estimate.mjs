@@ -1,20 +1,20 @@
-// 第 1 阶段的测试脚本:给一张食物照片,问 Gemini 有什么、多少卡路里,印出结果。
-// 用法(在 food-calories 文件夹里):
-//   npm run estimate -- test-photos/nasi-lemak.jpg      估算一张照片
-//   npm run estimate -- test-photos/nasi-lemak.jpg --raw   顺便印出 Gemini 的原始回答
-//   npm run models                                      列出你的钥匙能用哪些模型
-// API 钥匙从 food-calories/.env 读,不会写在代码里。
+// 测试脚本:给一张食物照片,直接问 Gemini 有什么、多少卡路里,印出结果(不经过 app 和 Supabase)。
+// 用法(在项目根目录):
+//   npm run food:estimate -- test-photos/nasi-lemak.jpg        估算一张照片
+//   npm run food:estimate -- test-photos/nasi-lemak.jpg --raw  顺便印出 Gemini 的原始回答
+//   npm run food:models                                        列出你的钥匙能用哪些模型
+// API 钥匙从 .env.local 的 GEMINI_API_KEY 读,不会写在代码里(不是 VITE_ 开头,所以网页拿不到)。
 
 import { readFile, stat } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { FOOD_PROMPT, parseFoodResponse } from '../shared/food.js'
+import { FOOD_PROMPT, parseFoodResponse } from '../src/lib/food.js'
 
-// 读 .env(Node 20.12 以上自带这个功能,不用装 dotenv)。没有 .env 也不报错,下面会提醒你
+// 读 .env.local(Node 20.12 以上自带这个功能,不用装 dotenv)。读不到也不报错,下面会提醒你
 try {
-  process.loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url)))
+  process.loadEnvFile(fileURLToPath(new URL('../.env.local', import.meta.url)))
 } catch {
-  // 没有 .env 文件,或 Node 太旧(没有 loadEnvFile)
+  // 没有 .env.local,或 Node 太旧(没有 loadEnvFile)
 }
 
 const API = 'https://generativelanguage.googleapis.com/v1beta'
@@ -48,7 +48,7 @@ async function callGemini(path, body) {
   if (!res.ok) {
     const reason = data?.error?.message ?? res.statusText
     if (res.status === 400 && /API key/i.test(reason)) fail(`API 钥匙不对:${reason}`)
-    if (res.status === 404) fail(`找不到模型 ${model}。跑 npm run models 看看能用哪些,再改 .env 的 GEMINI_MODEL\n  (${reason})`)
+    if (res.status === 404) fail(`找不到模型 ${model}。跑 npm run food:models 看看能用哪些,再改 .env.local 的 GEMINI_MODEL\n  (${reason})`)
     if (res.status === 429) fail(`超过免费额度了,等一下再试\n  (${reason})`)
     fail(`Gemini 出错了(${res.status}):${reason}`)
   }
@@ -63,7 +63,7 @@ async function listModels() {
     .map((m) => m.name.replace('models/', ''))
   console.log(`\n你的钥匙能用的模型(${names.length} 个):\n`)
   for (const name of names) console.log(`  ${name}${name === model ? '   ← 现在用的' : ''}`)
-  console.log('\n名字有 "flash" 的通常又快又有免费额度。要换就改 .env 的 GEMINI_MODEL\n')
+  console.log('\n名字有 "flash" 的通常又快又有免费额度。要换就改 .env.local 的 GEMINI_MODEL\n')
 }
 
 async function estimate(imagePath, showRaw) {
@@ -72,7 +72,7 @@ async function estimate(imagePath, showRaw) {
   if (!mimeType) fail(`不支援这种格式:${extname(imagePath) || '(没有副档名)'},要 jpg / png / webp / heic`)
   const info = await stat(imagePath).catch(() => null)
   if (!info) fail(`找不到照片:${imagePath}`)
-  // 照片是放在请求里一起送的,太大会被拒绝。第 2 阶段 app 会先把照片缩小到 1024px
+  // 照片是放在请求里一起送的,太大会被拒绝。app 会先把照片缩小到 1024px
   if (info.size > 15 * 1024 * 1024) fail(`照片太大了(${(info.size / 1024 / 1024).toFixed(1)} MB),先缩小到 15 MB 以下`)
   const base64 = (await readFile(imagePath)).toString('base64')
 
@@ -120,7 +120,7 @@ async function estimate(imagePath, showRaw) {
 
 // ---- 从这里开始跑 ----
 if (!apiKey) {
-  fail('没有找到 GEMINI_API_KEY。\n  1. 把 .env.example 复制成 .env\n  2. 把你的 Gemini API 钥匙贴在 GEMINI_API_KEY= 后面')
+  fail('没有找到 GEMINI_API_KEY。\n  在项目根目录的 .env.local 加一行:GEMINI_API_KEY=你的钥匙')
 }
 
 const args = process.argv.slice(2)
@@ -128,6 +128,6 @@ if (args[0] === '--models') {
   await listModels()
 } else {
   const imagePath = args.find((a) => !a.startsWith('--'))
-  if (!imagePath) fail('要给一张照片,例如:npm run estimate -- test-photos/nasi-lemak.jpg')
+  if (!imagePath) fail('要给一张照片,例如:npm run food:estimate -- test-photos/nasi-lemak.jpg')
   await estimate(imagePath, args.includes('--raw'))
 }

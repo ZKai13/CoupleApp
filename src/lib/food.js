@@ -1,6 +1,6 @@
 // 食物卡路里估算:给 Gemini 的提示词 + 把 Gemini 的回答整理成固定格式。
 // 只用最基本的 JavaScript(没有 Node 专用的东西),
-// 所以测试脚本(Node)和第 2 阶段的 Supabase Edge Function(Deno)都能直接用这一份。
+// 所以 app、测试脚本(Node)和 Supabase Edge Function(Deno,用 npm run build-food-function 合并进去)都用这一份。
 
 // 问 Gemini 的话。要求它只回 JSON,格式固定,方便程序读
 export const FOOD_PROMPT = `You are a nutrition estimator. Look at the photo and:
