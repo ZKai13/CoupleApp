@@ -342,3 +342,39 @@
 .food-full {
   width: 100%;
 }
+
+/* 补一句话 */
+.food-note {
+  width: 100%;
+  margin: 12px 0;
+  resize: none;
+  font: inherit;
+  font-size: 16px;
+}
+
+/* 份量:半份 · 少一点 · 正常 · 多一点 · 两份 */
+.food-portions {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.food-portion {
+  flex: 1 0 auto;
+  min-height: 36px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--body);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.food-portion.is-on {
+  color: var(--on-ink);
+  background: var(--ink);
+}

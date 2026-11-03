@@ -34,10 +34,12 @@ Deno.serve(async (req) => {
 
   let image = ''
   let mimeType = 'image/jpeg'
+  let note = '' // 拍照的人补的一句话(选填)
   try {
     const body = await req.json()
     image = String(body.image ?? '')
     mimeType = String(body.mimeType ?? mimeType)
+    note = String(body.note ?? '')
   } catch {
     return json({ error: '看不懂送来的内容' }, 400)
   }
@@ -49,7 +51,7 @@ Deno.serve(async (req) => {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
-      contents: [{ parts: [{ inline_data: { mime_type: mimeType, data: image } }, { text: FOOD_PROMPT }] }],
+      contents: [{ parts: [{ inline_data: { mime_type: mimeType, data: image } }, { text: foodPrompt(note) }] }],
       generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
     }),
   })

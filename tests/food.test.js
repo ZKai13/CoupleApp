@@ -1,7 +1,7 @@
 // 测试"整理 Gemini 回答"的部分:不用 API 钥匙,也不用联网。跑法:npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { extractJson, parseFoodResponse } from '../src/lib/food.js'
+import { FOOD_PROMPT, NOTE_MAX, extractJson, foodPrompt, parseFoodResponse } from '../src/lib/food.js'
 
 const clean = '{"items":[{"name":"Coconut rice (nasi lemak)","grams":250,"kcal":420,"protein":12,"carbs":55,"fat":17}],"total_kcal":420}'
 
@@ -51,4 +51,20 @@ test('JSON 坏掉:报清楚的错', () => {
 
 test('没有 items:报清楚的错', () => {
   assert.throws(() => parseFoodResponse('{"food":"rice"}'), /没有 items/)
+})
+
+test('补一句话:接在提示词后面', () => {
+  const p = foodPrompt('  饭只吃了一半 ')
+  assert.ok(p.startsWith(FOOD_PROMPT))
+  assert.ok(p.includes('<note>饭只吃了一半</note>'))
+})
+
+test('没补话(空白、null):就是原本的提示词', () => {
+  assert.equal(foodPrompt('   '), FOOD_PROMPT)
+  assert.equal(foodPrompt(null), FOOD_PROMPT)
+})
+
+test('补的话太长:只取前面 200 个字', () => {
+  const p = foodPrompt('饭'.repeat(500))
+  assert.equal((p.match(/饭/g) ?? []).length, NOTE_MAX)
 })

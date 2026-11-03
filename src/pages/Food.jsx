@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { resizeToFit } from '../lib/image'
 import { ACTIVITY_LEVELS, calculateTargets } from '../lib/nutrition'
+import { NOTE_MAX } from '../lib/food'
 import { vanish } from '../lib/vanish'
 import { timeLabel } from '../lib/dates'
 import TopNav from '../components/TopNav'
@@ -50,6 +51,15 @@ function scaleItem(item, grams) {
     fat: round1(item.base.fat * ratio),
   }
 }
+
+// 不知道几克也没关系:按 AI 估的份量,点"多一点""少一点"就好(倍数乘在 AI 原本估的克数上)
+const PORTIONS = [
+  { label: '半份', times: 0.5 },
+  { label: '少一点', times: 0.75 },
+  { label: '正常', times: 1 },
+  { label: '多一点', times: 1.3 },
+  { label: '两份', times: 2 },
+]
 
 // 一条进度:已吃 / 目标;超过目标变成错误色
 function Bar({ label, value, target, unit }) {
@@ -101,7 +111,7 @@ function Food() {
 
   // 拍照估算的面板
   const fileInput = useRef(null)
-  const [review, setReview] = useState(null) // null = 没开;{ preview, status: 'working'|'review'|'saving', items, error }
+  const [review, setReview] = useState(null) // null = 没开;{ preview, blob, note, status: 'ready'|'working'|'review'|'saving', items, error }
 
   // 设定目标的面板
   const [goalForm, setGoalForm] = useState(null) // null = 没开;开着时是表单的内容
@@ -146,30 +156,38 @@ function Food() {
   const left = goal ? goal.kcal - Math.round(total.kcal) : null
 
   // ---- 拍照估算 ----
+  // 选好照片:先缩小、打开面板,可以补一句话再按"估算"(不会马上送出去)
   async function handleFile(e) {
     const file = e.target.files?.[0]
     e.target.value = '' // 清掉,下次选同一张也会触发
     if (!file) return
-    let preview = null // 面板打开了没(打开了,错误就显示在面板里)
     try {
       // 缩小到最长边 1024px:上传快,对认食物也够清楚
       const blob = await resizeToFit(file, 1024)
-      preview = URL.createObjectURL(blob)
-      setReview({ preview, status: 'working', items: [], error: '' })
+      setReview({ preview: URL.createObjectURL(blob), blob, note: '', status: 'ready', items: [], error: '' })
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  // 按"估算":照片 + 补的那句话 → 云端小程序 food-estimate → Gemini
+  async function estimate() {
+    setReview((r) => ({ ...r, status: 'working', error: '' }))
+    try {
       const { data, error } = await supabase.functions.invoke('food-estimate', {
-        body: { image: await toBase64(blob), mimeType: 'image/jpeg' },
+        body: { image: await toBase64(review.blob), mimeType: 'image/jpeg', note: review.note },
       })
       if (error) {
         // 云端小程序回的错误原因放在 error.context 里,拿出来给人看
         const detail = await error.context?.json?.().catch(() => null)
         throw new Error(detail?.error ?? '估算失败,等一下再试')
       }
-      // 每一样记住 AI 原本估的数字(base),改克数时按比例算
+      // 每一样记住 AI 原本估的数字(base),改克数、点份量时按比例算
       const items = data.items.map((item, i) => ({ ...item, key: i, base: { ...item } }))
-      setReview({ preview, status: 'review', items, error: '' })
+      setReview((r) => ({ ...r, status: 'review', items }))
     } catch (err) {
-      if (preview) setReview({ preview, status: 'review', items: [], error: err.message })
-      else setError(err.message)
+      // 失败了回到"补一句话"那一步,可以直接再按一次
+      setReview((r) => ({ ...r, status: 'ready', error: err.message }))
     }
   }
 
@@ -350,9 +368,27 @@ function Food() {
       {review && (
         <Sheet title="这一餐" onClose={closeReview}>
           <img className="food-preview" src={review.preview} alt="" />
-          {review.status === 'working' && <p className="food-muted food-center">正在看这是什么…</p>}
+          {/* 补一句话(选填):照片最难看出份量,说一句会准很多 */}
+          {(review.status === 'ready' || review.status === 'working') && (
+            <>
+              <textarea
+                className="sheet-input food-note"
+                rows={2}
+                maxLength={NOTE_MAX}
+                placeholder="补一句(选填):饭只吃了一半、两块鸡、大碗的…"
+                aria-label="补一句话"
+                value={review.note}
+                disabled={review.status === 'working'}
+                onChange={(e) => setReview((r) => ({ ...r, note: e.target.value }))}
+              />
+              {review.error && <p className="sheet-error" role="alert">{review.error}</p>}
+              <button className="sheet-primary food-full" onClick={estimate} disabled={review.status === 'working'}>
+                {review.status === 'working' ? '正在看这是什么…' : '估算'}
+              </button>
+            </>
+          )}
 
-          {review.status !== 'working' && (
+          {(review.status === 'review' || review.status === 'saving') && (
             <>
               {review.items.length === 0 && !review.error && <p className="food-muted food-center">没有认出食物,换一张试试</p>}
               <ul className="food-items">
@@ -391,6 +427,25 @@ function Food() {
                         <strong className="food-num">{Math.round(item.kcal)} kcal</strong> · 蛋白质 {round1(item.protein)}g · 碳水 {round1(item.carbs)}g · 脂肪{' '}
                         {round1(item.fat)}g
                       </span>
+                    </div>
+                    {/* 不知道几克:按 AI 估的份量调整就好 */}
+                    <div className="food-portions" role="radiogroup" aria-label={`${item.name} 的份量`}>
+                      {PORTIONS.map((p) => {
+                        const grams = round1(item.base.grams * p.times)
+                        const on = Math.abs(item.grams - grams) < 0.05
+                        return (
+                          <button
+                            key={p.label}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            className={`food-portion${on ? ' is-on' : ''}`}
+                            onClick={() => setItems((items) => items.map((x) => (x.key === item.key ? scaleItem(x, grams) : x)))}
+                          >
+                            {p.label}
+                          </button>
+                        )
+                      })}
                     </div>
                   </li>
                 ))}

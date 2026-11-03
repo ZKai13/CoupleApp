@@ -2,13 +2,14 @@
 // 用法(在项目根目录):
 //   npm run food:estimate -- test-photos/nasi-lemak.jpg        估算一张照片
 //   npm run food:estimate -- test-photos/nasi-lemak.jpg --raw  顺便印出 Gemini 的原始回答
+//   npm run food:estimate -- test-photos/nasi-lemak.jpg --note "饭只吃了一半"  补一句话
 //   npm run food:models                                        列出你的钥匙能用哪些模型
 // API 钥匙从 .env.local 的 GEMINI_API_KEY 读,不会写在代码里(不是 VITE_ 开头,所以网页拿不到)。
 
 import { readFile, stat } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { FOOD_PROMPT, parseFoodResponse } from '../src/lib/food.js'
+import { foodPrompt, parseFoodResponse } from '../src/lib/food.js'
 
 // 读 .env.local(Node 20.12 以上自带这个功能,不用装 dotenv)。读不到也不报错,下面会提醒你
 try {
@@ -66,7 +67,7 @@ async function listModels() {
   console.log('\n名字有 "flash" 的通常又快又有免费额度。要换就改 .env.local 的 GEMINI_MODEL\n')
 }
 
-async function estimate(imagePath, showRaw) {
+async function estimate(imagePath, showRaw, note) {
   // 1. 读照片
   const mimeType = MIME_TYPES[extname(imagePath).toLowerCase()]
   if (!mimeType) fail(`不支援这种格式:${extname(imagePath) || '(没有副档名)'},要 jpg / png / webp / heic`)
@@ -80,7 +81,7 @@ async function estimate(imagePath, showRaw) {
   console.log(`\n正在问 ${model}…`)
   const started = Date.now()
   const data = await callGemini(`models/${model}:generateContent`, {
-    contents: [{ parts: [{ inline_data: { mime_type: mimeType, data: base64 } }, { text: FOOD_PROMPT }] }],
+    contents: [{ parts: [{ inline_data: { mime_type: mimeType, data: base64 } }, { text: foodPrompt(note) }] }],
     generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
   })
   const seconds = ((Date.now() - started) / 1000).toFixed(1)
@@ -127,7 +128,10 @@ const args = process.argv.slice(2)
 if (args[0] === '--models') {
   await listModels()
 } else {
-  const imagePath = args.find((a) => !a.startsWith('--'))
+  // --note 后面那一段是补的话,不是照片
+  const noteAt = args.indexOf('--note')
+  const note = noteAt >= 0 ? args[noteAt + 1] : ''
+  const imagePath = args.find((a, i) => !a.startsWith('--') && (noteAt < 0 || i !== noteAt + 1))
   if (!imagePath) fail('要给一张照片,例如:npm run food:estimate -- test-photos/nasi-lemak.jpg')
-  await estimate(imagePath, args.includes('--raw'))
+  await estimate(imagePath, args.includes('--raw'), note)
 }
