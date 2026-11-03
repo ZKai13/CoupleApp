@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { daysBetween, daysTogether, daysUntilNext, milestoneSoon, today, todayStr } from '../lib/dates'
 import { builtinQuestion } from '../lib/questions'
@@ -7,6 +7,7 @@ import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
 import { useSignedUrls } from '../lib/storage'
 import { useMissYou } from '../lib/missYou'
+import { handoffPhoto } from '../lib/photoHandoff'
 import { dismissPushPrompt, shouldPromptPush, subscribe } from '../lib/push'
 import Avatar from '../components/Avatar'
 import { Doodle, Icon, RedThread } from '../components/Graphics'
@@ -27,6 +28,9 @@ function Home() {
   const [hearts, setHearts] = useState([]) // 正在飞的小心心(每点一下多一颗,飞到右边的次数上就拿掉)
   const missButtonRef = useRef(null)
   const missCountRef = useRef(null)
+  const [food, setFood] = useState(null) // 饮食小卡片:{ kcal: 今天吃了多少, goal: 目标 kcal 或 null };null = 还没拿到/还没建表就不显示
+  const foodInputRef = useRef(null)
+  const navigate = useNavigate()
   const [pendingCount, setPendingCount] = useState(0) // 快捷指令送进来、还没确认的账有几笔
   const [pushPrompt, setPushPrompt] = useState(shouldPromptPush) // 首页要不要出现"开启通知"
   const [pushError, setPushError] = useState('')
@@ -131,6 +135,38 @@ function Home() {
       .subscribe()
     return () => supabase.removeChannel(channel)
   }, [])
+
+  // 饮食小卡片:今天我吃了多少 kcal + 我的目标
+  useEffect(() => {
+    function loadFood() {
+      const midnight = new Date()
+      midnight.setHours(0, 0, 0, 0)
+      Promise.all([
+        supabase.from('meals').select('kcal').eq('user_id', user.id).gte('eaten_at', midnight.toISOString()),
+        supabase.from('nutrition_goals').select('kcal').eq('user_id', user.id).maybeSingle(),
+      ]).then(([m, g]) => {
+        if (m.error) return setFood(null) // 还没运行 meals.sql:整张卡片先不出现
+        const kcal = (m.data ?? []).reduce((sum, row) => sum + Number(row.kcal), 0)
+        setFood({ kcal: Math.round(kcal), goal: g.data?.kcal ?? null })
+      })
+    }
+    loadFood()
+    const channel = supabase
+      .channel('home_food')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'meals' }, loadFood)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'nutrition_goals' }, loadFood)
+      .subscribe()
+    return () => supabase.removeChannel(channel)
+  }, [user.id])
+
+  // 拍一餐:选好照片 → 交给饮食页 → 跳过去,直接到"补一句话"那一步
+  function pickMealPhoto(e) {
+    const file = e.target.files?.[0]
+    e.target.value = '' // 清空,下次选同一张也会触发
+    if (!file) return
+    handoffPhoto(file)
+    navigate('/food')
+  }
 
   // 拿下所有纪念日:其中 is_main 的是"在一起那天",其余的找出最近的一个
   useEffect(() => {
@@ -332,6 +368,32 @@ function Home() {
               {partnerName} 今天想了你 {missYou.theirs} 次
             </p>
           )}
+        </section>
+      )}
+
+      {/* 饮食:左边今天吃了多少(点进饮食页),右边直接拍一餐 */}
+      {food && (
+        <section className="home-food">
+          <Link to="/food" className="home-food-info">
+            <span className="home-food-kcal">
+              <Icon name="food" size={18} />
+              <span className="home-food-num">{food.kcal.toLocaleString('en-US')}</span>
+              <span className="home-food-unit">{food.goal ? ` / ${food.goal.toLocaleString('en-US')} kcal` : ' kcal'}</span>
+            </span>
+            {food.goal && (
+              <span className="home-food-track">
+                <span
+                  className={`home-food-fill${food.kcal > food.goal ? ' is-over' : ''}`}
+                  style={{ width: `${Math.min(100, (food.kcal / food.goal) * 100)}%` }}
+                />
+              </span>
+            )}
+          </Link>
+          <button className="home-food-shoot" onClick={() => foodInputRef.current?.click()}>
+            <Icon name="camera" size={18} />
+            拍一餐
+          </button>
+          <input ref={foodInputRef} type="file" accept="image/*" hidden onChange={pickMealPhoto} />
         </section>
       )}
 

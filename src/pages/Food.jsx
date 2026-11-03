@@ -5,6 +5,7 @@ import { useProfile } from '../lib/ProfileContext'
 import { resizeToFit } from '../lib/image'
 import { ACTIVITY_LEVELS, calculateTargets } from '../lib/nutrition'
 import { NOTE_MAX } from '../lib/food'
+import { takePhoto } from '../lib/photoHandoff'
 import { vanish } from '../lib/vanish'
 import { timeLabel } from '../lib/dates'
 import TopNav from '../components/TopNav'
@@ -130,6 +131,12 @@ function Food() {
     if (goalRes.data) setGoals(goalRes.data)
   }
 
+  // 从首页按"拍一餐"选好照片跳过来的:直接打开"补一句话"那一步
+  useEffect(() => {
+    const file = takePhoto()
+    if (file) openPhoto(file)
+  }, [])
+
   useEffect(() => {
     load()
     // 实时同步:对方一记、一删,这边马上看到
@@ -157,10 +164,13 @@ function Food() {
 
   // ---- 拍照估算 ----
   // 选好照片:先缩小、打开面板,可以补一句话再按"估算"(不会马上送出去)
-  async function handleFile(e) {
+  function handleFile(e) {
     const file = e.target.files?.[0]
     e.target.value = '' // 清掉,下次选同一张也会触发
-    if (!file) return
+    if (file) openPhoto(file)
+  }
+
+  async function openPhoto(file) {
     try {
       // 缩小到最长边 1024px:上传快,对认食物也够清楚
       const blob = await resizeToFit(file, 1024)
