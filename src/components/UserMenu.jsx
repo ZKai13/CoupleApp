@@ -241,12 +241,12 @@ function UserMenu() {
                   {pushOn &&
                     prefs &&
                     [
-                      { key: 'notify_miss', label: '想你' },
-                      { key: 'notify_notes', label: '小纸条' },
-                      { key: 'notify_question', label: '每日一问' },
+                      { key: 'notify_miss', label: '想你、我需要、每天一张' },
+                      { key: 'notify_notes', label: '小纸条、时光胶囊' },
+                      { key: 'notify_question', label: '每日一问、默契测验' },
                       { key: 'notify_dates', label: '约会' },
                       { key: 'notify_fitness', label: '健身' },
-                      { key: 'notify_reminders', label: '纪念日、约会当天提醒' },
+                      { key: 'notify_reminders', label: '早上提醒(纪念日、约会、信、账单)' },
                     ].map((p) => (
                       <div key={p.key} className="settings-row">
                         <span>{p.label}</span>

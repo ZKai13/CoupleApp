@@ -1,7 +1,8 @@
 // 寄通知的 Edge Function(放在 Supabase 云端的小程序)。
-// 数据库的 Webhook 在 miss_you / notes / daily_answers / workouts / workout_cheers 多了一行、或 date_invites 新增/修改时叫它,
-// 它负责把通知寄到"对方"的手机。
-// 另外每天早上 8 点,定时任务(supabase/reminders.sql)会叫它一次 { type: 'REMIND' }:看看今天、明天有没有纪念日和约会,提醒两个人。
+// 数据库的 Webhook 在 miss_you / notes / daily_answers / workouts / workout_cheers / daily_photos / nudges / quiz_answers / letters
+// 多了一行、或 date_invites 新增/修改、nudges 被按"收到"时叫它,它负责把通知寄到"对方"的手机。
+// 另外每天早上 8 点,定时任务(supabase/reminders.sql)会叫它一次 { type: 'REMIND' }:
+// 纪念日、约会(两个人都收到),今天可以打开的信、今天到期的固定支出(只寄给那个人)。
 // 部署方法见 supabase/PUSH_SETUP.md
 
 import webpush from 'npm:web-push@3.6.7'
@@ -48,6 +49,19 @@ function dateInviteEvent(type: string, record: Record<string, unknown>, old: Rec
   const changed = ['starts_at', 'place', 'title', 'plan'].some((k) => JSON.stringify(record[k]) !== JSON.stringify(old?.[k]))
   return record.status === 'pending' && changed ? 'edit' : null
 }
+
+// 我现在需要…:要和 src/lib/nudges.js 一致
+const NUDGES: Record<string, { label: string; body: string }> = {
+  hug: { label: '想抱抱', body: '去抱抱 ta' },
+  call: { label: '想打电话', body: '有空就打给 ta 吧' },
+  comfort: { label: '需要安慰', body: 'ta 现在需要你' },
+  praise: { label: '想被夸', body: '快夸夸 ta' },
+  food: { label: '想吃好吃的', body: '带 ta 去吃点好吃的' },
+  space: { label: '想静一静', body: '先给 ta 一点空间' },
+}
+
+// "2026-11-20" → "11月20日"
+const mdLabel = (day: string) => `${Number(day.slice(5, 7))}月${Number(day.slice(8, 10))}日`
 
 // 在一起第几天的里程碑,要和 src/lib/dates.js 的 MILESTONES 一致
 const MILESTONES = [100, 200, 300, 365, 500, 600, 700, 730, 1000, 1095, 1500, 1825]
@@ -130,11 +144,35 @@ async function remind() {
     })
   }
 
-  if (messages.length === 0) return
+  // 只寄给某一个人的:今天可以打开的信、今天到期的固定支出
+  const personal: { userId: string; message: Message }[] = []
+
+  const { data: letters } = await supabase.from('letters').select('id, from_user, to_user').eq('open_on', today).is('opened_at', null)
+  const { data: names } = await supabase.from('profiles').select('id, name')
+  for (const l of letters ?? []) {
+    const fromName = l.from_user === l.to_user ? '以前的你' : names?.find((p) => p.id === l.from_user)?.name || '对方'
+    personal.push({ userId: l.to_user, message: { title: '💌 今天可以打开一封信了', body: `${fromName}写的`, url: '/letters', tag: `letter-${l.id}` } })
+  }
+
+  // 固定支出:每月第几号到了、这个月还没记(31 号在短的月份当最后一天)
+  const month = today.slice(0, 7)
+  const day = Number(today.slice(8, 10))
+  const lastDay = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate()
+  const { data: bills } = await supabase.from('recurring_expenses').select('id, user_id, title, amount_cents, day_of_month, done_month')
+  for (const b of bills ?? []) {
+    if ((b.done_month ?? '') >= month || Math.min(b.day_of_month, lastDay) !== day) continue
+    personal.push({
+      userId: b.user_id,
+      message: { title: `🧾 今天要付${b.title}`, body: `RM${(b.amount_cents / 100).toFixed(2)},付了点进来记一下`, url: '/expenses?inbox=1', tag: `bill-${b.id}` },
+    })
+  }
+
+  if (messages.length === 0 && personal.length === 0) return
   const { data: people } = await supabase.from('profiles').select('id, notify_reminders')
   for (const person of people ?? []) {
     if (person.notify_reminders === false) continue
     for (const message of messages) await send(person.id, message)
+    for (const p of personal) if (p.userId === person.id) await send(person.id, p.message)
   }
 }
 
@@ -153,20 +191,27 @@ Deno.serve(async (req) => {
   }
   // 只管"新增";改答案之类的不寄。约会邀请例外:对方回应、发起的人改内容,都是"修改"
   const dateEvent = table === 'date_invites' ? dateInviteEvent(type, record, old_record) : null
-  if (type !== 'INSERT' && !dateEvent) return ok()
+  // "我现在需要…"被对方按了"收到"
+  const nudgeAck = table === 'nudges' && type === 'UPDATE' && record.acked_at && !old_record?.acked_at
+  if (type !== 'INSERT' && !dateEvent && !nudgeAck) return ok()
 
   const { data: people } = await supabase
     .from('profiles')
     .select('id, name, notify_miss, notify_notes, notify_question, notify_dates, notify_fitness')
 
   // 谁做的这件事:几张表的栏位名字不一样。约会的回应是对方做的(不是发起的人)
+  // "收到"是对方按的(不是说需要的那个人)
   const sender =
     dateEvent === 'reply'
       ? people?.find((p) => p.id !== record.created_by)?.id
-      : record.from_user ?? record.added_by ?? record.user_id ?? record.created_by
+      : nudgeAck
+        ? people?.find((p) => p.id !== record.from_user)?.id
+        : record.from_user ?? record.added_by ?? record.user_id ?? record.created_by
   const from = people?.find((p) => p.id === sender)
   const to = people?.find((p) => p.id !== sender) // 这个 app 只有两个人:不是寄件人的那个就是对方
   if (!to) return ok()
+  // 写给未来的自己的信:不用通知
+  if (table === 'letters' && record.to_user === record.from_user) return ok()
   const name = from?.name || '对方'
 
   let message: Message | null = null
@@ -235,6 +280,43 @@ Deno.serve(async (req) => {
 
   if (table === 'workout_cheers' && to.notify_fitness) {
     message = { title: `👏 ${name} 给你加油`, body: String(record.message || '为你今天的训练鼓掌'), url: '/fitness' }
+  }
+
+  if (table === 'daily_photos' && to.notify_miss && record.day === todayMYT()) {
+    message = { title: `📷 ${name}的今天的一张`, body: String(record.caption || '看看 ta 在干嘛'), url: '/', tag: 'daily-photo' }
+  }
+
+  if (table === 'nudges' && to.notify_miss) {
+    const n = NUDGES[String(record.kind)] ?? { label: String(record.kind), body: '' }
+    if (nudgeAck) {
+      message = { title: `${name} 收到了 ♥`, body: `你说的「${n.label}」`, url: '/', tag: 'nudge-ack' }
+    } else {
+      // 防刷屏:同一个 5 分钟内按好几次只寄一次
+      const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString()
+      const { count: recent } = await supabase
+        .from('nudges')
+        .select('*', { count: 'exact', head: true })
+        .eq('from_user', sender)
+        .eq('kind', record.kind)
+        .gte('created_at', fiveMinAgo)
+      if ((recent ?? 0) > 1) return ok()
+      message = { title: `${name} ${n.label}`, body: n.body, url: '/', tag: 'nudge' }
+    }
+  }
+
+  if (table === 'quiz_answers' && to.notify_question) {
+    const { count: answered } = await supabase
+      .from('quiz_answers')
+      .select('*', { count: 'exact', head: true })
+      .eq('round_id', record.round_id)
+      .eq('user_id', to.id)
+    message = answered
+      ? { title: `${name} 也答完了`, body: '去看看你们有多默契', url: '/quiz', tag: 'quiz' }
+      : { title: `${name} 答完了默契测验`, body: '轮到你了,答完一起揭晓', url: '/quiz', tag: 'quiz' }
+  }
+
+  if (table === 'letters' && to.notify_notes) {
+    message = { title: `💌 ${name} 给你写了一封信`, body: `${mdLabel(String(record.open_on))}才能打开`, url: '/letters', tag: `letter-${record.id}` }
   }
 
   if (!message) return ok()
