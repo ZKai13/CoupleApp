@@ -73,6 +73,16 @@ function More() {
       .then(({ count }) => setWantPlaces(count))
   }, [])
 
+  // 还在存的目标有几个(还没运行 savings.sql 时出错,就不显示小字)
+  const [savingGoals, setSavingGoals] = useState(null)
+  useEffect(() => {
+    supabase
+      .from('saving_goals')
+      .select('*', { count: 'exact', head: true })
+      .is('done_at', null)
+      .then(({ count, error }) => setSavingGoals(error ? 0 : count))
+  }, [])
+
   // 我这个月打卡了几天
   useEffect(() => {
     supabase
@@ -86,6 +96,7 @@ function More() {
   const mapHint = wantPlaces === null ? null : wantPlaces === 0 ? '放上想去的地方' : `${wantPlaces} 个想去`
   const gymHint = gymDays === null ? null : gymDays === 0 ? '这个月还没练' : `这个月练了 ${gymDays} 天`
   const dateHint = nextDate === undefined ? null : nextDate ? `下次:${inviteCountdown(nextDate)}` : '还没有约会'
+  const savingsHint = savingGoals === null ? null : savingGoals === 0 ? undefined : `${savingGoals} 个在存`
   const wishesHint =
     herWishes === null ? (partner ? null : undefined) : herWishes === 0 ? undefined : `${partnerName ?? 'ta'} 有 ${herWishes} 个心愿`
   const wishHint =
@@ -109,6 +120,7 @@ function More() {
         { to: '/memories', icon: 'M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM21 15l-5-5-11 10M9 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z', title: '回忆' },
         { to: '/moods', icon: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01', title: '状态日历' },
         { to: '/question', icon: 'M5 5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-4 3v-3H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', title: '每日一问' },
+        { to: '/savings', icon: 'M5 9a7 6 0 0 1 13-1.5h1.5v4H18a7 6 0 0 1-3 3.5V18h-3v-2h-2v2H7v-3a6.5 6 0 0 1-2-6zM9 7.5h4M15.5 10h.01', title: '一起存钱', hint: savingsHint },
         { to: '/wishes', icon: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z', title: '心愿清单', hint: wishesHint },
       ],
     },
