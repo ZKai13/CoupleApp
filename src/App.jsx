@@ -21,6 +21,7 @@ const pages = {
   Food: () => import('./pages/Food'),
   Savings: () => import('./pages/Savings'),
   DailyPhotos: () => import('./pages/DailyPhotos'),
+  Quiz: () => import('./pages/Quiz'),
   Memories: () => import('./pages/Memories'),
   Question: () => import('./pages/Question'),
   Moods: () => import('./pages/Moods'),
@@ -41,6 +42,7 @@ const Wishes = lazy(pages.Wishes)
 const Food = lazy(pages.Food)
 const Savings = lazy(pages.Savings)
 const DailyPhotos = lazy(pages.DailyPhotos)
+const Quiz = lazy(pages.Quiz)
 const Memories = lazy(pages.Memories)
 const Question = lazy(pages.Question)
 const Moods = lazy(pages.Moods)
@@ -113,6 +115,7 @@ function App() {
             <Route path="/food" element={<Food />} />
             <Route path="/savings" element={<Savings />} />
             <Route path="/daily" element={<DailyPhotos />} />
+            <Route path="/quiz" element={<Quiz />} />
             <Route path="/memories" element={<Memories />} />
             <Route path="/question" element={<Question />} />
             <Route path="/moods" element={<Moods />} />
