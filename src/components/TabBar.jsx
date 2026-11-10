@@ -22,7 +22,7 @@ const TABS = [
     to: '/more',
     icon: 'M5 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM15 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM5 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM15 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z',
     label: '更多',
-    also: ['/shopping', '/anniversary', '/feedback', '/wishlist', '/wishes', '/memories', '/food', '/savings', '/quiz', '/recap'],
+    also: ['/shopping', '/anniversary', '/feedback', '/wishlist', '/wishes', '/memories', '/food', '/savings', '/quiz', '/recap', '/letters'],
   },
 ]
 

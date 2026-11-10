@@ -23,6 +23,7 @@ const pages = {
   DailyPhotos: () => import('./pages/DailyPhotos'),
   Quiz: () => import('./pages/Quiz'),
   Recap: () => import('./pages/Recap'),
+  Letters: () => import('./pages/Letters'),
   Memories: () => import('./pages/Memories'),
   Question: () => import('./pages/Question'),
   Moods: () => import('./pages/Moods'),
@@ -45,6 +46,7 @@ const Savings = lazy(pages.Savings)
 const DailyPhotos = lazy(pages.DailyPhotos)
 const Quiz = lazy(pages.Quiz)
 const Recap = lazy(pages.Recap)
+const Letters = lazy(pages.Letters)
 const Memories = lazy(pages.Memories)
 const Question = lazy(pages.Question)
 const Moods = lazy(pages.Moods)
@@ -119,6 +121,7 @@ function App() {
             <Route path="/daily" element={<DailyPhotos />} />
             <Route path="/quiz" element={<Quiz />} />
             <Route path="/recap" element={<Recap />} />
+            <Route path="/letters" element={<Letters />} />
             <Route path="/memories" element={<Memories />} />
             <Route path="/question" element={<Question />} />
             <Route path="/moods" element={<Moods />} />

@@ -17,6 +17,7 @@ import StatusCard from '../components/StatusCard'
 import DateInvitePopup from '../components/DateInvitePopup'
 import DailyPhotoCard from '../components/DailyPhoto'
 import NudgeCard from '../components/NudgeCard'
+import LetterNotice from '../components/LetterNotice'
 import './Home.css'
 
 function Home() {
@@ -334,6 +335,9 @@ function Home() {
           </svg>
         </Link>
       )}
+
+      {/* 时光胶囊:有信到了日子就出现 */}
+      <LetterNotice />
 
       {/* 今天的状态:我和对方各选了什么 */}
       <StatusCard />
