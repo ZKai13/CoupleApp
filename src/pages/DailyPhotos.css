@@ -1,0 +1,28 @@
+.daily-page {
+  min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 32px;
+}
+
+.daily-error {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--error);
+}
+
+.daily-day {
+  margin-top: 24px;
+}
+
+.daily-day-title {
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.daily-page .daily-pair {
+  padding: 14px 24px 0;
+  gap: 32px;
+}

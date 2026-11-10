@@ -15,6 +15,7 @@ import { Doodle, Icon, RedThread } from '../components/Graphics'
 import TopNav from '../components/TopNav'
 import StatusCard from '../components/StatusCard'
 import DateInvitePopup from '../components/DateInvitePopup'
+import DailyPhotoCard from '../components/DailyPhoto'
 import './Home.css'
 
 function Home() {
@@ -335,6 +336,9 @@ function Home() {
 
       {/* 今天的状态:我和对方各选了什么 */}
       <StatusCard />
+
+      {/* 每天一张:两个人今天的照片并排 */}
+      <DailyPhotoCard />
 
       {/* 想你:一整条大按钮,右边是今天自己点了几次;对方想你的次数写在下面 */}
       {partner && (
