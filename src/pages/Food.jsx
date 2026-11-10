@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
-import { resizeToFit } from '../lib/image'
+import { resizeToFit, toBase64 } from '../lib/image'
 import { ACTIVITY_LEVELS, calculateTargets } from '../lib/nutrition'
 import { NOTE_MAX } from '../lib/food'
 import { takePhoto } from '../lib/photoHandoff'
@@ -20,16 +20,6 @@ function startOfToday() {
   const d = new Date()
   d.setHours(0, 0, 0, 0)
   return d.toISOString()
-}
-
-// 照片(Blob)→ base64 文字,才能放进请求里送去云端小程序
-function toBase64(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result).split(',')[1])
-    reader.onerror = () => reject(new Error('照片读不了'))
-    reader.readAsDataURL(blob)
-  })
 }
 
 // 加起来:卡路里、蛋白质、碳水、脂肪

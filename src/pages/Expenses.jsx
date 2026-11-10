@@ -4,12 +4,13 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { dayHeading, timeLabel, parseDate, today, daysBetween, toDateStr } from '../lib/dates'
-import { CATEGORIES, countCategoryUse, getCategory, topCategories } from '../lib/categories'
+import { CATEGORIES, countCategoryUse, getCategory, guessCategory, topCategories } from '../lib/categories'
+import { resizeToFit, toBase64 } from '../lib/image'
 import { PAYMENTS, getPayment, loadLastPayment, saveLastPayment } from '../lib/payments'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import CategoryIcon from '../components/CategoryIcon'
-import { Knot } from '../components/Graphics'
+import { Icon, Knot } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
 import './Expenses.css'
 import { vanish } from '../lib/vanish'
@@ -78,6 +79,12 @@ function Expenses() {
   const [repaid, setRepaid] = useState(false) // 改一笔时:朋友还了没
   const [owedOpen, setOwedOpen] = useState(false) // "朋友还欠"清单开了没
   const [category, setCategory] = useState('food')
+  const [categoryTouched, setCategoryTouched] = useState(false) // 自己选过分类了:打名字时就不再帮忙猜
+  // 拍收据:AI 读出来的每一样(帮朋友垫钱时勾出我们的),读的过程中 scanning = true
+  const [receipt, setReceipt] = useState(null) // { total, items: [{ name, price }] }
+  const [ours, setOurs] = useState([]) // 收据上勾了哪几样是我们的(index)
+  const [scanning, setScanning] = useState(false)
+  const receiptInputRef = useRef(null)
   const [allCategories, setAllCategories] = useState(false) // 分类有没有点开"更多"
   const [payment, setPayment] = useState(loadLastPayment)
   const [month, setMonth] = useState(todayStr().slice(0, 7)) // 现在看的是哪个月,比如 '2026-10'
@@ -279,6 +286,65 @@ function Expenses() {
     if (fronted && people) splitAmong(people, Math.round(parseFloat(value) * 100))
   }
 
+  // 打名字:还没自己选分类的话,按以前的账和常见关键字帮忙选
+  function changeTitle(value) {
+    setTitle(value)
+    if (categoryTouched) return
+    const guess = guessCategory(value, allItems)
+    if (guess) setCategory(guess)
+  }
+
+  function pickCategory(value) {
+    setCategory(value)
+    setCategoryTouched(true)
+  }
+
+  // 拍收据 → 云端小程序(和饮食页同一个,task: 'receipt')问 Gemini → 填好金额、名字、日期、分类
+  async function scanReceipt(e) {
+    const file = e.target.files?.[0]
+    e.target.value = '' // 清空,下次选同一张也会触发
+    if (!file) return
+    setError('')
+    setScanning(true)
+    try {
+      // 收据的字小,缩得比食物照片少一点才看得清
+      const blob = await resizeToFit(file, 1600)
+      const { data, error } = await supabase.functions.invoke('food-estimate', {
+        body: { task: 'receipt', image: await toBase64(blob), mimeType: 'image/jpeg' },
+      })
+      if (error) {
+        const detail = await error.context?.json?.().catch(() => null)
+        throw new Error(detail?.error ?? '读不了这张收据,等一下再试')
+      }
+      if (!data.total && !data.merchant) throw new Error('看不出是收据,换一张试试')
+      if (data.total) changeAmount(data.total.toFixed(2))
+      if (data.merchant) setTitle(data.merchant)
+      // 收据上的日期:不是未来的才用
+      if (data.date && data.date <= todayStr()) setDate(data.date)
+      if (!categoryTouched || data.category !== 'other') {
+        setCategory(data.category)
+        setCategoryTouched(true)
+      }
+      setReceipt({ total: Math.round(data.total * 100), items: data.items })
+      setOurs([])
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setScanning(false)
+    }
+  }
+
+  // 帮朋友垫钱时,在收据上勾我们点的:我们的部分 = 勾的加起来,再按比例分摊税和服务费
+  function toggleOurs(index) {
+    const next = ours.includes(index) ? ours.filter((i) => i !== index) : [...ours, index]
+    setOurs(next)
+    setPeople(null)
+    const itemsSum = receipt.items.reduce((sum, item) => sum + Math.round(item.price * 100), 0)
+    const picked = next.reduce((sum, i) => sum + Math.round(receipt.items[i].price * 100), 0)
+    const total = cents > 0 ? cents : receipt.total
+    setOurPart(picked ? yuan(Math.round((picked * total) / (itemsSum || 1))) : '')
+  }
+
   function toggleFronted() {
     if (fronted) {
       setFronted(false)
@@ -322,6 +388,9 @@ function Expenses() {
     setOurPart('')
     setPeople(null)
     setRepaid(false)
+    setReceipt(null)
+    setOurs([])
+    setCategoryTouched(false)
     setCategory('food')
     setAllCategories(false)
     setPayment(loadLastPayment())
@@ -344,6 +413,9 @@ function Expenses() {
     setEditing(null)
     if (p.amount_cents) setAmount(yuan(p.amount_cents))
     setTitle(p.merchant ?? (p.source === 'tng' ? 'TNG' : ''))
+    // 商家名字认得出分类的话,顺便选好
+    const guess = p.merchant && guessCategory(p.merchant, allItems)
+    if (guess) setCategory(guess)
     setDate(toDateStr(new Date(p.created_at)))
     if (p.source === 'tng') setPayment('tng')
     pendingIdRef.current = p.id
@@ -387,6 +459,9 @@ function Expenses() {
     setPeople(n)
     setRepaid(Boolean(item.fronted_repaid_at))
     setSplit(item.split)
+    setReceipt(null)
+    setOurs([])
+    setCategoryTouched(true)
     setCategory(item.category)
     setAllCategories(false)
     // 以前的账没记过付款方式(null),改的时候就先用上次的,存了就补上了
@@ -966,18 +1041,33 @@ function Expenses() {
               </div>
             )}
 
-            {/* 金额最大、放最上面:每次记账最先、也一定要填的就是它 */}
-            <input
-              className="expenses-input is-amount"
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
-              placeholder="RM 0.00"
-              aria-label="金额"
-              value={amount}
-              onChange={(e) => changeAmount(e.target.value)}
-            />
+            {/* 金额最大、放最上面:每次记账最先、也一定要填的就是它。右边可以拍收据让 AI 填 */}
+            <div className="expenses-amount-row">
+              <input
+                className={`expenses-input is-amount${scanning ? ' is-scanning' : ''}`}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                placeholder={scanning ? '读收据中…' : 'RM 0.00'}
+                aria-label="金额"
+                value={amount}
+                disabled={scanning}
+                onChange={(e) => changeAmount(e.target.value)}
+              />
+              {!editing && (
+                <button
+                  type="button"
+                  className="expenses-scan"
+                  aria-label="拍收据"
+                  disabled={scanning}
+                  onClick={() => receiptInputRef.current?.click()}
+                >
+                  {scanning ? <span className="expenses-scan-spinner" aria-hidden="true" /> : <Icon name="camera" size={24} />}
+                </button>
+              )}
+              <input ref={receiptInputRef} type="file" accept="image/*" hidden onChange={scanReceipt} />
+            </div>
 
             {/* 帮朋友垫钱:金额是总共付的,下面填我们自己的部分 */}
             <div className="expenses-front">
@@ -1016,6 +1106,26 @@ function Expenses() {
                       </button>
                     </div>
                   </div>
+                  {/* 拍了收据:直接勾出我们点的 */}
+                  {receipt?.items.length > 1 && (
+                    <ul className="expenses-receipt-items" aria-label="勾出我们的">
+                      {receipt.items.map((item, i) => (
+                        <li key={i}>
+                          <button
+                            type="button"
+                            role="checkbox"
+                            aria-checked={ours.includes(i)}
+                            className={`expenses-receipt-item${ours.includes(i) ? ' is-on' : ''}`}
+                            onClick={() => toggleOurs(i)}
+                          >
+                            <span className="expenses-receipt-check" aria-hidden="true" />
+                            <span className="expenses-receipt-name">{item.name}</span>
+                            <span className="expenses-receipt-price">{item.price.toFixed(2)}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   <label className="expenses-front-row">
                     <span>{isMine ? '我的部分' : '我们的部分'}</span>
                     <input
@@ -1067,7 +1177,7 @@ function Expenses() {
                 placeholder="花在哪了?比如:火锅"
                 value={title}
                 maxLength={50}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => changeTitle(e.target.value)}
               />
               <label className="expenses-date-chip">
                 {dateChipLabel(date)}
@@ -1085,7 +1195,7 @@ function Expenses() {
                   role="radio"
                   aria-checked={category === c.value}
                   className={`expenses-split expenses-category${category === c.value ? ' is-on' : ''}`}
-                  onClick={() => setCategory(c.value)}
+                  onClick={() => pickCategory(c.value)}
                 >
                   <CategoryIcon value={c.value} size={16} />
                   {c.label}

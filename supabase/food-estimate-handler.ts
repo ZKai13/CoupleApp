@@ -1,5 +1,6 @@
-// ===== 下面是云端小程序本身(上面是从 src/lib/food.js 合并进来的提示词和整理回答) =====
-// 饮食页传来缩小后的照片 → 带着 Gemini 钥匙去问 → 把整理好的结果传回去。
+// ===== 下面是云端小程序本身(上面是从 src/lib/food.js、receipt.js 合并进来的提示词和整理回答) =====
+// 网页传来缩小后的照片 → 带着 Gemini 钥匙去问 → 把整理好的结果传回去。
+// 两种工作(task):food = 饮食页估卡路里(默认);receipt = 记账页读收据
 // 钥匙放在 Supabase 的 Secrets(GEMINI_API_KEY),网页上永远看不到。
 // 只有登录了小窝的人才能用(免得别人拿公开钥匙来用掉我们的免费额度)。
 
@@ -37,11 +38,13 @@ Deno.serve(async (req) => {
   let image = ''
   let mimeType = 'image/jpeg'
   let note = '' // 拍照的人补的一句话(选填)
+  let task = 'food'
   try {
     const body = await req.json()
     image = String(body.image ?? '')
     mimeType = String(body.mimeType ?? mimeType)
     note = String(body.note ?? '')
+    task = body.task === 'receipt' ? 'receipt' : 'food'
   } catch {
     return json({ error: '看不懂送来的内容' }, 400)
   }
@@ -52,7 +55,7 @@ Deno.serve(async (req) => {
   // 问 Gemini。503/500 = Google 那边太忙或临时出错:等一下再问;
   // 主要的模型一直忙,就换"最新的 flash"(gemini-flash-latest 会自动指向 Google 现在的 flash)再试
   const body = JSON.stringify({
-    contents: [{ parts: [{ inline_data: { mime_type: mimeType, data: image } }, { text: foodPrompt(note) }] }],
+    contents: [{ parts: [{ inline_data: { mime_type: mimeType, data: image } }, { text: task === 'receipt' ? RECEIPT_PROMPT : foodPrompt(note) }] }],
     generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
   })
   const models = MODEL === FALLBACK_MODEL ? [MODEL] : [MODEL, FALLBACK_MODEL]
@@ -92,7 +95,7 @@ Deno.serve(async (req) => {
 
   const text = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('') ?? ''
   try {
-    return json(parseFoodResponse(text))
+    return json(task === 'receipt' ? parseReceiptResponse(text) : parseFoodResponse(text))
   } catch (err) {
     console.error('整理回答失败', text)
     return json({ error: (err as Error).message }, 502)

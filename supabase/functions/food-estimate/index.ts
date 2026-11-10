@@ -1,4 +1,4 @@
-// 自动产生的文件,不要直接改!改 src/lib/food.js 或 supabase/food-estimate-handler.ts,再跑 npm run build-food-function
+// 自动产生的文件,不要直接改!改 src/lib/food.js、src/lib/receipt.js 或 supabase/food-estimate-handler.ts,再跑 npm run build-food-function
 // 部署:Supabase → Edge Functions → food-estimate,把这整个文件贴进去 → Deploy
 
 // 食物卡路里估算:给 Gemini 的提示词 + 把 Gemini 的回答整理成固定格式。
@@ -87,8 +87,84 @@ function parseFoodResponse(text) {
   return normalizeResult(extractJson(text))
 }
 
-// ===== 下面是云端小程序本身(上面是从 src/lib/food.js 合并进来的提示词和整理回答) =====
-// 饮食页传来缩小后的照片 → 带着 Gemini 钥匙去问 → 把整理好的结果传回去。
+// 拍收据记账:给 Gemini 的提示词 + 把回答整理成固定格式。
+// 和 food.js 一样只用最基本的 JavaScript:app、测试、Supabase 云端小程序(npm run build-food-function 合并进去)共用这一份
+
+// 记账的分类(要和 src/lib/categories.js 的 value 一致,测试会检查)。
+// 这里不直接 import categories.js:那个文件用到手机的 localStorage,云端小程序里没有
+const RECEIPT_CATEGORIES = {
+  food: 'meals, restaurants, mamak, kopitiam, food delivery',
+  transport: 'Grab, taxi, petrol, parking, toll, LRT/MRT, bus',
+  shopping: 'clothes, electronics, online shopping (Shopee, Lazada), general goods',
+  fun: 'movies, games, karaoke, concerts, entertainment',
+  home: 'household items, groceries for the home, toiletries, cleaning',
+  drink: 'drinks, coffee, bubble tea, snacks, desserts',
+  gift: 'gifts, flowers',
+  travel: 'hotels, flights, travel bookings',
+  study: 'books, stationery, courses, printing',
+  health: 'pharmacy, clinic, medicine',
+  bills: 'phone bills, utilities, subscriptions',
+  other: 'anything else',
+}
+
+const RECEIPT_PROMPT = `You are reading a receipt or payment screenshot from Malaysia (currency RM / MYR).
+Return ONLY valid JSON, no explanation, in exactly this shape:
+{"merchant":"","total":0,"date":"","category":"","items":[{"name":"","price":0}]}
+
+Rules:
+- "merchant": the shop or restaurant name, short (max 30 characters). Empty string if you cannot tell.
+- "total": the final amount actually paid, including tax and service charge, as a plain number (e.g. 45.9). 0 if you cannot find it.
+- "date": the date on the receipt as YYYY-MM-DD, or "" if there is none.
+- "category": exactly one of these values, the best fit for the whole receipt:
+${Object.entries(RECEIPT_CATEGORIES)
+  .map(([value, hint]) => `  ${value} = ${hint}`)
+  .join('\n')}
+- "items": every line item with its price (plain number, the line total, not unit price). Leave out tax, service charge, rounding, discounts and totals. Empty list if there are no line items.
+- If the photo is not a receipt or payment screenshot, return {"merchant":"","total":0,"date":"","category":"other","items":[]}.`
+
+// 把各种奇怪的金额("RM12.50"、"12,50"、负数、null)整理成 >= 0 的数字,保留 2 位小数
+function toMoney(value) {
+  const n =
+    typeof value === 'number' ? value : parseFloat(String(value ?? '').replace(/,(\d{2})$/, '.$1').replace(/[^\d.]/g, ''))
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0
+}
+
+// 只接受真的存在的日期,格式 YYYY-MM-DD
+function toDate(value) {
+  const s = String(value ?? '').trim()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return ''
+  const d = new Date(`${s}T00:00:00Z`)
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s ? '' : s
+}
+
+// 检查、整理成固定格式:{ merchant, total, date, category, items: [{ name, price }] }
+// 收据上没印总额(total 是 0)但有每一样的价钱:用加起来的当总额
+function normalizeReceipt(data) {
+  if (!data || typeof data !== 'object') throw new Error('看不懂 AI 的回答')
+  const items = (Array.isArray(data.items) ? data.items : [])
+    .filter((item) => item && typeof item === 'object')
+    .map((item) => ({ name: String(item.name ?? '').trim().slice(0, 50), price: toMoney(item.price) }))
+    .filter((item) => item.name && item.price > 0)
+  let total = toMoney(data.total)
+  if (!total && items.length) total = Math.round(items.reduce((sum, item) => sum + item.price * 100, 0)) / 100
+  const category = Object.hasOwn(RECEIPT_CATEGORIES, data.category) ? data.category : 'other'
+  return {
+    merchant: String(data.merchant ?? '').trim().slice(0, 30),
+    total,
+    date: toDate(data.date),
+    category,
+    items,
+  }
+}
+
+// 一步到位:AI 的原始文字 → 整理好的结果
+function parseReceiptResponse(text) {
+  return normalizeReceipt(extractJson(text))
+}
+
+// ===== 下面是云端小程序本身(上面是从 src/lib/food.js、receipt.js 合并进来的提示词和整理回答) =====
+// 网页传来缩小后的照片 → 带着 Gemini 钥匙去问 → 把整理好的结果传回去。
+// 两种工作(task):food = 饮食页估卡路里(默认);receipt = 记账页读收据
 // 钥匙放在 Supabase 的 Secrets(GEMINI_API_KEY),网页上永远看不到。
 // 只有登录了小窝的人才能用(免得别人拿公开钥匙来用掉我们的免费额度)。
 
@@ -126,11 +202,13 @@ Deno.serve(async (req) => {
   let image = ''
   let mimeType = 'image/jpeg'
   let note = '' // 拍照的人补的一句话(选填)
+  let task = 'food'
   try {
     const body = await req.json()
     image = String(body.image ?? '')
     mimeType = String(body.mimeType ?? mimeType)
     note = String(body.note ?? '')
+    task = body.task === 'receipt' ? 'receipt' : 'food'
   } catch {
     return json({ error: '看不懂送来的内容' }, 400)
   }
@@ -141,7 +219,7 @@ Deno.serve(async (req) => {
   // 问 Gemini。503/500 = Google 那边太忙或临时出错:等一下再问;
   // 主要的模型一直忙,就换"最新的 flash"(gemini-flash-latest 会自动指向 Google 现在的 flash)再试
   const body = JSON.stringify({
-    contents: [{ parts: [{ inline_data: { mime_type: mimeType, data: image } }, { text: foodPrompt(note) }] }],
+    contents: [{ parts: [{ inline_data: { mime_type: mimeType, data: image } }, { text: task === 'receipt' ? RECEIPT_PROMPT : foodPrompt(note) }] }],
     generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
   })
   const models = MODEL === FALLBACK_MODEL ? [MODEL] : [MODEL, FALLBACK_MODEL]
@@ -181,7 +259,7 @@ Deno.serve(async (req) => {
 
   const text = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('') ?? ''
   try {
-    return json(parseFoodResponse(text))
+    return json(task === 'receipt' ? parseReceiptResponse(text) : parseFoodResponse(text))
   } catch (err) {
     console.error('整理回答失败', text)
     return json({ error: (err as Error).message }, 502)

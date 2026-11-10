@@ -765,3 +765,117 @@
   font-weight: 500;
   color: var(--muted);
 }
+
+/* ---- 拍收据 ---- */
+.expenses-amount-row {
+  display: flex;
+  gap: 8px;
+}
+
+.expenses-amount-row .expenses-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.expenses-input.is-scanning {
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.expenses-scan {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.expenses-scan:disabled {
+  cursor: default;
+}
+
+/* 读收据中:细细的一圈在转 */
+.expenses-scan-spinner {
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--radius-full);
+  animation: expenses-spin 0.8s linear infinite;
+}
+
+@keyframes expenses-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .expenses-scan-spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+/* 收据上的每一样:勾出我们点的 */
+.expenses-receipt-items {
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border-top: 1px solid var(--hairline-soft);
+  border-bottom: 1px solid var(--hairline-soft);
+}
+
+.expenses-receipt-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.expenses-receipt-check {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 6px;
+  transition: background-color 120ms var(--ease-out), border-color 120ms var(--ease-out);
+}
+
+.expenses-receipt-item.is-on .expenses-receipt-check {
+  background: var(--primary)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3L15 7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 100% no-repeat;
+  border-color: var(--primary);
+}
+
+.expenses-receipt-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.expenses-receipt-price {
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.expenses-receipt-item.is-on .expenses-receipt-price {
+  color: var(--ink);
+}
