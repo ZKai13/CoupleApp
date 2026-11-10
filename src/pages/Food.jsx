@@ -121,12 +121,6 @@ function Food() {
     if (goalRes.data) setGoals(goalRes.data)
   }
 
-  // 从首页按"拍一餐"选好照片跳过来的:直接打开"补一句话"那一步
-  useEffect(() => {
-    const file = takePhoto()
-    if (file) openPhoto(file)
-  }, [])
-
   useEffect(() => {
     load()
     // 实时同步:对方一记、一删,这边马上看到
@@ -169,6 +163,12 @@ function Food() {
       setError(err.message)
     }
   }
+
+  // 从首页按"拍一餐"选好照片跳过来的:直接打开"补一句话"那一步
+  useEffect(() => {
+    const file = takePhoto()
+    if (file) openPhoto(file)
+  }, [])
 
   // 按"估算":照片 + 补的那句话 → 云端小程序 food-estimate → Gemini
   async function estimate() {

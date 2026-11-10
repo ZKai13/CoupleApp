@@ -289,9 +289,9 @@ function Expenses() {
   const minPeople = ourShare + 1
 
   // 几个人平分:总共 ÷ 人数 × 我们占几份,算出"我们的部分"
-  function splitAmong(n, total = cents) {
+  function splitAmong(n, total = cents, share = ourShare) {
     setPeople(n)
-    setOurPart(total > 0 ? yuan(Math.round((total * ourShare) / n)) : '')
+    setOurPart(total > 0 ? yuan(Math.round((total * share) / n)) : '')
   }
 
   function changeAmount(value) {
@@ -369,11 +369,6 @@ function Expenses() {
       splitAmong(Math.max(minPeople, 3))
     }
   }
-
-  // 在面板里切换"我们的 / 只有我":我们占的份数变了,平分的金额跟着重新算
-  useEffect(() => {
-    if (fronted && people) splitAmong(Math.max(minPeople, people))
-  }, [isMine])
 
   // 我垫的、朋友还没还的(我们的账本和我的账本都算,钱是我出的)
   const owedItems = allItems.filter(
@@ -1175,6 +1170,9 @@ function Expenses() {
                       // 私人账本来固定是"自己花的",搬到我们的账本时先改回平分
                       if (editing?.is_private && t.value === 'shared' && split === 'self') setSplit('half')
                       setTab(t.value)
+                      // 我们占的份数变了(我们 = 2 份,只有我 = 1 份):平分的金额跟着重新算
+                      const share = t.value === 'mine' ? 1 : 2
+                      if (fronted && people) splitAmong(Math.max(share + 1, people), cents, share)
                     }}
                   >
                     {t.label}

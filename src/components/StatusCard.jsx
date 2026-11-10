@@ -21,7 +21,7 @@ function todayStr() {
 // 首页上的"今天"卡片:两个人并排,各自今天选的表情和一句话(点自己那一边来选),
 // 最下面一行是今天练了什么(点了去健身页)
 function StatusCard() {
-  const { user, profile, partner, displayName, partnerName } = useProfile()
+  const { user, partner, displayName, partnerName } = useProfile()
   const [rows, setRows] = useState(null) // 今天所有人的状态;null = 还在加载
   const [workouts, setWorkouts] = useState(null) // 今天的健身打卡(带着几次加油);null = 还在加载
   const [open, setOpen] = useState(false) // 选择面板开了没

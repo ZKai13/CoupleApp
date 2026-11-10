@@ -84,7 +84,7 @@ function Dates() {
   }
 
   // 就这个:打开发起约会,名字和建议的行程先填好
-  function useIdea(idea) {
+  function chooseIdea(idea) {
     setIdeas(null)
     openAdd()
     setTitle(idea.title)
@@ -253,7 +253,7 @@ function Dates() {
             <button className="dates-idea-again" onClick={() => draw(ideas.kind, ideas.idea.id)}>
               再抽一张
             </button>
-            <button className="sheet-primary" onClick={() => useIdea(ideas.idea)}>
+            <button className="sheet-primary" onClick={() => chooseIdea(ideas.idea)}>
               就这个
             </button>
           </div>
