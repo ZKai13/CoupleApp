@@ -16,6 +16,7 @@ import TopNav from '../components/TopNav'
 import StatusCard from '../components/StatusCard'
 import DateInvitePopup from '../components/DateInvitePopup'
 import DailyPhotoCard from '../components/DailyPhoto'
+import NudgeCard from '../components/NudgeCard'
 import './Home.css'
 
 function Home() {
@@ -377,6 +378,9 @@ function Home() {
           )}
         </section>
       )}
+
+      {/* 我现在需要…:按一下告诉对方 */}
+      <NudgeCard />
 
       {/* 饮食:左边今天吃了多少(点进饮食页),右边直接拍一餐 */}
       {food && (

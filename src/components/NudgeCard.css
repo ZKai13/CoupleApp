@@ -1,0 +1,72 @@
+.nudge-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.nudge-chip {
+  min-height: 44px;
+  padding: 0 6px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+
+/* 刚按的那个:变胭脂色,写"已告诉 ta" */
+.nudge-chip.is-sent {
+  color: var(--on-primary);
+  background: var(--primary);
+}
+
+.nudge-muted {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.nudge-status {
+  margin-top: 10px;
+}
+
+/* 对方说的:放在卡片最上面,淡胭脂色底 */
+.nudge-incoming {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 12px 12px 16px;
+  background: var(--primary-soft);
+  border-radius: var(--radius-md);
+}
+
+.nudge-incoming-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--primary-ink);
+}
+
+.nudge-incoming-text strong {
+  font-size: 16px;
+}
+
+.nudge-ack {
+  flex: none;
+  height: 40px;
+  padding: 0 18px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--on-primary);
+  background: var(--primary);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
