@@ -127,3 +127,39 @@
   border: none;
   cursor: pointer;
 }
+
+.daily-all-link {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 15px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+/* 首页"今天"卡片里每个人的那一张:小小的拍立得框 */
+.today-photo {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  overflow: hidden;
+  color: var(--muted);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.today-photo:disabled {
+  cursor: default;
+}
+
+.today-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

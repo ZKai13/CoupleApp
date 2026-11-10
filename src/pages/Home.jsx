@@ -15,8 +15,7 @@ import { Doodle, Icon, RedThread } from '../components/Graphics'
 import TopNav from '../components/TopNav'
 import StatusCard from '../components/StatusCard'
 import DateInvitePopup from '../components/DateInvitePopup'
-import DailyPhotoCard from '../components/DailyPhoto'
-import NudgeCard from '../components/NudgeCard'
+import { NudgeBanner, NudgeButton } from '../components/NudgeCard'
 import LetterNotice from '../components/LetterNotice'
 import './Home.css'
 
@@ -342,11 +341,11 @@ function Home() {
       {/* 今天的状态:我和对方各选了什么 */}
       <StatusCard />
 
-      {/* 每天一张:两个人今天的照片并排 */}
-      <DailyPhotoCard />
-
       {/* 想你:一整条大按钮,右边是今天自己点了几次;对方想你的次数写在下面 */}
       {partner && (
+        <>
+        {/* 对方说"需要…":还没按收到就一直在 */}
+        <NudgeBanner />
         <section className="home-miss-row">
           <button ref={missButtonRef} className="home-miss" onClick={sendMiss}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -369,6 +368,8 @@ function Home() {
               </span>
             ))}
           </button>
+          {/* 我现在需要…:按了从下面出来几个选项 */}
+          <NudgeButton />
           <p className="home-miss-mine">
             <span ref={missCountRef} className="home-miss-mine-number">
               {shownMine}
@@ -381,19 +382,16 @@ function Home() {
             </p>
           )}
         </section>
+        </>
       )}
 
-      {/* 我现在需要…:按一下告诉对方 */}
-      <NudgeCard />
-
-      {/* 饮食:左边今天吃了多少(点进饮食页),右边直接拍一餐 */}
+      {/* 饮食:一行小字 + 细细的进度条(点了去饮食页),右边小相机直接拍一餐 */}
       {food && (
         <section className="home-food">
           <Link to="/food" className="home-food-info">
-            <span className="home-food-kcal">
-              <Icon name="food" size={18} />
-              <span className="home-food-num">{food.kcal.toLocaleString('en-US')}</span>
-              <span className="home-food-unit">{food.goal ? ` / ${food.goal.toLocaleString('en-US')} kcal` : ' kcal'}</span>
+            <span className="home-food-text">
+              吃了 <span className="home-food-num">{food.kcal.toLocaleString('en-US')}</span>
+              {food.goal ? ` / ${food.goal.toLocaleString('en-US')}` : ''} kcal
             </span>
             {food.goal && (
               <span className="home-food-track">
@@ -404,9 +402,8 @@ function Home() {
               </span>
             )}
           </Link>
-          <button className="home-food-shoot" onClick={() => foodInputRef.current?.click()}>
+          <button className="home-food-shoot" onClick={() => foodInputRef.current?.click()} aria-label="拍一餐">
             <Icon name="camera" size={18} />
-            拍一餐
           </button>
           <input ref={foodInputRef} type="file" accept="image/*" hidden onChange={pickMealPhoto} />
         </section>

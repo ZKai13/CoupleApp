@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { today, todayStr } from '../lib/dates'
 import { inviteCountdown } from '../lib/dateInvites'
+import { FEEDBACK_LINK, MORE_GROUPS } from '../lib/moreLinks'
 import TopNav from '../components/TopNav'
 import UserMenu from '../components/UserMenu'
 import './More.css'
@@ -109,37 +110,19 @@ function More() {
   // 分组列表:每组一个圆角块,一行一个功能。icon 是线条图标的形状(24×24 的 SVG 路径)。
   // "我们俩"那组的图标垫淡胭脂色,"生活"那组垫灰色(DESIGN.md:主色省着用)
   // hint 是右边的小字:undefined = 这一行没有小字,null = 数字还没拿回来(先放灰条)
+  // 每一行右边的小字(按网址对应);没有的就不显示
+  const hints = {
+    '/dates': dateHint,
+    '/map': mapHint,
+    '/wishes': wishesHint,
+    '/fitness': gymHint,
+    '/savings': savingsHint,
+    '/wishlist': wishHint,
+    '/shopping': shoppingHint,
+  }
   const groups = [
-    {
-      title: '我们俩',
-      accent: true,
-      items: [
-        { to: '/calendar', icon: 'M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01', title: '日历' },
-        { to: '/dates', icon: 'M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4', title: '约会', hint: dateHint },
-        { to: '/map', icon: 'M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', title: '恋爱地图', hint: mapHint },
-        { to: '/anniversary', icon: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 6.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z', title: '纪念日' },
-        { to: '/memories', icon: 'M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM21 15l-5-5-11 10M9 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z', title: '回忆' },
-        { to: '/moods', icon: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01', title: '状态日历' },
-        { to: '/question', icon: 'M5 5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-4 3v-3H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', title: '每日一问' },
-        { to: '/letters', icon: 'M4 6h16v12H4zM4 6l8 7 8-7', title: '时光胶囊' },
-        { to: '/recap', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2', title: '年度回顾', hint: `${new Date().getFullYear()}` },
-        { to: '/quiz', icon: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM9.5 9.5a2.5 2.5 0 0 1 4.8 1c0 1.7-2.3 2-2.3 3.5M12 17h.01', title: '默契小测验' },
-        { to: '/savings', icon: 'M5 9a7 6 0 0 1 13-1.5h1.5v4H18a7 6 0 0 1-3 3.5V18h-3v-2h-2v2H7v-3a6.5 6 0 0 1-2-6zM9 7.5h4M15.5 10h.01', title: '一起存钱', hint: savingsHint },
-        { to: '/wishes', icon: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z', title: '心愿清单', hint: wishesHint },
-      ],
-    },
-    {
-      title: '生活',
-      items: [
-        { to: '/fitness', icon: 'M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12', title: '健身', hint: gymHint },
-        { to: '/food', icon: 'M4 11h16a8 8 0 0 1-16 0zM9 4.5c0 1-1 1.5-1 2.5M13 4.5c0 1-1 1.5-1 2.5M17 4.5c0 1-1 1.5-1 2.5', title: '饮食' },
-        { to: '/wishlist', icon: 'M4 11h16a8 8 0 0 1-16 0zM9 4.5c0 1-1 1.5-1 2.5M13 4.5c0 1-1 1.5-1 2.5M17 4.5c0 1-1 1.5-1 2.5', title: '想吃想看', hint: wishHint },
-        { to: '/shopping', icon: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2', title: '购物清单', hint: shoppingHint },
-      ],
-    },
-    {
-      items: [{ to: '/feedback', icon: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', title: '意见单', hint: feedbackHint }],
-    },
+    ...MORE_GROUPS.map((g) => ({ ...g, items: g.items.map((i) => ({ ...i, hint: hints[i.to] })) })),
+    { items: [{ ...FEEDBACK_LINK, hint: feedbackHint }] },
   ]
 
   return (

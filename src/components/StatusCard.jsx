@@ -7,6 +7,7 @@ import { LEFT_USER_ID } from '../lib/config'
 import { CUSTOM_MAX, STATUSES, isPreset, statusLabel } from '../lib/moods'
 import { partsLabel } from '../lib/workouts'
 import { Icon } from './Graphics'
+import { TodayPhoto, useTodayPhotos } from './DailyPhoto'
 import './StatusCard.css'
 import { agoLabel } from '../lib/dates'
 
@@ -29,6 +30,7 @@ function StatusCard() {
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const photos = useTodayPhotos() // 每天一张(还没运行 daily_photos.sql 时 rows 是 null,就不显示)
 
   useEffect(() => {
     function load() {
@@ -118,7 +120,7 @@ function StatusCard() {
     setOpen(false)
   }
 
-  // 一个人的小块:名字 + 几分钟前、大大的"在做什么"、一句话;最下面一行是今天的健身。只放字,不放图
+  // 一个人的小块:最上面是今天的一张(每天一张),再来名字 + 几分钟前、大大的"在做什么"、一句话;最下面一行是今天的健身
   function renderPerson({ id, name, status, isMe }) {
     const label = statusLabel(status?.mood)
     const workout = workouts?.find((w) => w.user_id === id)
@@ -145,6 +147,10 @@ function StatusCard() {
     // 上半部:自己的可以点来选心情,对方的只看。下半部:点了去健身页
     return (
       <div className={`status-person${isMe ? ' is-me' : ''}`}>
+        {photos.rows && (() => {
+          const photo = photos.rows.find((r) => r.user_id === id)
+          return <TodayPhoto name={name} isMe={isMe} photo={photo} url={photo && photos.urls[photo.path]} onSaved={photos.reload} />
+        })()}
         {isMe ? (
           <button className="status-main" onClick={openSheet}>
             {content}

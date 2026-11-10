@@ -3,16 +3,14 @@ import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { NUDGES, nudgeLabel } from '../lib/nudges'
 import { timeLabel } from '../lib/dates'
+import Sheet from './Sheet'
 import './NudgeCard.css'
 
 const WINDOW_HOURS = 12 // 只看最近 12 小时的(昨晚的"想抱抱",今天下午就不用再显示)
 
-// 首页"我现在需要…":按一下告诉对方;对方说的显示在最上面,可以回"收到"
-function NudgeCard() {
-  const { user, partner, partnerName } = useProfile()
-  const [rows, setRows] = useState(undefined) // null = 还没运行 nudges.sql,整张卡藏起来
-  const [sent, setSent] = useState(null) // 刚按的那个(按钮亮一下"已告诉 ta")
-  const sentTimer = useRef(null)
+// 最近 12 小时的"需要";null = 还没运行 nudges.sql,整个功能藏起来
+function useNudges(channelName) {
+  const [rows, setRows] = useState(undefined)
 
   function load() {
     const since = new Date(Date.now() - WINDOW_HOURS * 3600 * 1000).toISOString()
@@ -27,65 +25,90 @@ function NudgeCard() {
   useEffect(() => {
     load()
     const channel = supabase
-      .channel('home_nudges')
+      .channel(channelName)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'nudges' }, load)
       .subscribe()
-    return () => {
-      supabase.removeChannel(channel)
-      clearTimeout(sentTimer.current)
-    }
-  }, [])
+    return () => supabase.removeChannel(channel)
+  }, [channelName])
 
-  if (rows === null || rows === undefined || !partner) return null
+  return { rows, setRows, load }
+}
 
-  const other = partnerName ?? 'ta'
+// 首页最上面:对方说"需要安慰"之类的,还没按收到就一直在,按了就收起来
+export function NudgeBanner() {
+  const { partner, partnerName } = useProfile()
+  const { rows, setRows } = useNudges('home_nudge_banner')
+  if (!rows || !partner) return null
   const theirs = rows.find((r) => r.from_user === partner.id && !r.acked_at)
+  if (!theirs) return null
+
+  async function ack() {
+    const ackedAt = new Date().toISOString()
+    setRows((list) => list.map((r) => (r.id === theirs.id ? { ...r, acked_at: ackedAt } : r)))
+    await supabase.from('nudges').update({ acked_at: ackedAt }).eq('id', theirs.id)
+  }
+
+  return (
+    <div className="nudge-incoming">
+      <span className="nudge-incoming-text">
+        <strong>
+          {partnerName ?? 'ta'} {nudgeLabel(theirs.kind)}
+        </strong>
+        <span className="nudge-muted">{timeLabel(theirs.created_at)}</span>
+      </span>
+      <button className="nudge-ack" onClick={ack}>
+        收到
+      </button>
+    </div>
+  )
+}
+
+// "想你"旁边的小圆按钮:按了从下面出来六个"需要",选一个就告诉对方
+export function NudgeButton() {
+  const { user, partner, partnerName } = useProfile()
+  const { rows, load } = useNudges('home_nudge_button')
+  const [open, setOpen] = useState(false)
+  const [sent, setSent] = useState(null)
+  const timer = useRef(null)
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  if (!rows || !partner) return null
+  const other = partnerName ?? 'ta'
   const mine = rows.find((r) => r.from_user === user.id)
 
   async function send(kind) {
     setSent(kind)
-    clearTimeout(sentTimer.current)
-    sentTimer.current = setTimeout(() => setSent(null), 2500)
     const { error } = await supabase.from('nudges').insert({ kind })
     if (!error) load()
-  }
-
-  async function ack(row) {
-    const ackedAt = new Date().toISOString()
-    setRows((list) => list.map((r) => (r.id === row.id ? { ...r, acked_at: ackedAt } : r)))
-    await supabase.from('nudges').update({ acked_at: ackedAt }).eq('id', row.id)
+    // 按钮亮一下"已告诉 ta",再自己收起来
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => {
+      setSent(null)
+      setOpen(false)
+    }, 900)
   }
 
   return (
-    <section className="home-card nudge-card">
-      {theirs && (
-        <div className="nudge-incoming">
-          <span className="nudge-incoming-text">
-            <strong>
-              {other} {nudgeLabel(theirs.kind)}
-            </strong>
-            <span className="nudge-muted">{timeLabel(theirs.created_at)}</span>
-          </span>
-          <button className="nudge-ack" onClick={() => ack(theirs)}>
-            收到
-          </button>
-        </div>
+    <>
+      <button className="nudge-open" onClick={() => setOpen(true)} aria-label="我现在需要">
+        需要
+      </button>
+      {open && (
+        <Sheet title="我现在需要…" onClose={() => setOpen(false)}>
+          <div className="nudge-grid">
+            {NUDGES.map((n) => (
+              <button key={n.kind} className={`nudge-chip${sent === n.kind ? ' is-sent' : ''}`} disabled={Boolean(sent)} onClick={() => send(n.kind)}>
+                {sent === n.kind ? `已告诉${other}` : n.label}
+              </button>
+            ))}
+          </div>
+          {mine && (
+            <p className="nudge-muted nudge-status">
+              上一次说了「{nudgeLabel(mine.kind)}」· {mine.acked_at ? `${other}收到了` : `${other}还没看到`}
+            </p>
+          )}
+        </Sheet>
       )}
-      <h2 className="home-card-title">我现在需要…</h2>
-      <div className="nudge-grid">
-        {NUDGES.map((n) => (
-          <button key={n.kind} className={`nudge-chip${sent === n.kind ? ' is-sent' : ''}`} onClick={() => send(n.kind)}>
-            {sent === n.kind ? `已告诉${other}` : n.label}
-          </button>
-        ))}
-      </div>
-      {mine && (
-        <p className="nudge-muted nudge-status">
-          你说了「{nudgeLabel(mine.kind)}」· {mine.acked_at ? `${other}收到了` : `${other}还没看到`}
-        </p>
-      )}
-    </section>
+    </>
   )
 }
-
-export default NudgeCard

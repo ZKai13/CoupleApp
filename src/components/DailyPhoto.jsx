@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
-import { LEFT_USER_ID } from '../lib/config'
 import { useSignedUrls } from '../lib/storage'
 import { saveDailyPhoto } from '../lib/dailyPhoto'
 import { timeLabel, todayStr } from '../lib/dates'
@@ -23,6 +22,11 @@ export function DailyPhotoViewer({ photo, url, name, onClose, onReplace, onDelet
         <button className="daily-secondary" onClick={onReplace}>
           换一张
         </button>
+      )}
+      {!onDelete && (
+        <Link to="/daily" className="daily-all-link">
+          以前的每一张
+        </Link>
       )}
       {onDelete && (
         <button className="daily-delete" onClick={onDelete}>
@@ -54,16 +58,9 @@ export function DailyPhotoCompose({ preview, busy, error, onSend, onClose }) {
   )
 }
 
-// 首页的"今天的一张":两个人今天的照片并排(左右固定,和红线两端一样)
-function DailyPhotoCard() {
-  const { user, partner, displayName, partnerName } = useProfile()
-  const [rows, setRows] = useState(undefined) // undefined = 还在加载;null = 还没运行 daily_photos.sql,整张卡藏起来
-  const [viewing, setViewing] = useState(null)
-  const [compose, setCompose] = useState(null) // { file, preview }
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const inputRef = useRef(null)
-  const day = todayStr()
+// 今天两个人的"每天一张"(首页"今天"卡片用)。null = 还没运行 daily_photos.sql,整个功能先藏起来
+export function useTodayPhotos() {
+  const [rows, setRows] = useState(undefined)
 
   function load() {
     supabase
@@ -83,20 +80,24 @@ function DailyPhotoCard() {
   }, [])
 
   const urls = useSignedUrls('daily', (rows ?? []).map((r) => r.path))
-  if (rows === null || !partner) return null
+  return { rows, urls, reload: load }
+}
 
-  const mine = rows?.find((r) => r.user_id === user.id)
-  const theirs = rows?.find((r) => r.user_id === partner.id)
-  const me = { id: user.id, name: displayName, photo: mine, me: true }
-  const them = { id: partner.id, name: partnerName, photo: theirs, me: false }
-  const people = user.id === LEFT_USER_ID ? [me, them] : [them, me]
+// 一个人今天的那一张:有照片点了看大图;自己还没拍点了拍;对方还没拍是空的拍立得
+export function TodayPhoto({ name, isMe, photo, url, onSaved }) {
+  const { user } = useProfile()
+  const [viewing, setViewing] = useState(false)
+  const [compose, setCompose] = useState(null) // { file, preview }
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const inputRef = useRef(null)
 
   function pick(e) {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
     setError('')
-    setViewing(null)
+    setViewing(false)
     setCompose({ file, preview: URL.createObjectURL(file) })
   }
 
@@ -108,9 +109,9 @@ function DailyPhotoCard() {
   async function send(caption) {
     setBusy(true)
     try {
-      await saveDailyPhoto({ userId: user.id, day, file: compose.file, caption, old: mine })
+      await saveDailyPhoto({ userId: user.id, day: todayStr(), file: compose.file, caption, old: photo })
       closeCompose()
-      load() // 不等实时同步,马上换成刚拍的
+      onSaved?.() // 不等实时同步,马上换成刚拍的
     } catch (err) {
       setError(err.message)
     } finally {
@@ -119,53 +120,29 @@ function DailyPhotoCard() {
   }
 
   return (
-    <section className="home-card daily-card">
-      <div className="daily-card-head">
-        <h2 className="home-card-title">今天的一张</h2>
-        <Link to="/daily" className="daily-all">
-          全部
-          <svg width="7" height="12" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M1 1l6 6-6 6" />
-          </svg>
-        </Link>
-      </div>
-      <div className="daily-pair">
-        {people.map((p, i) => (
-          <button
-            key={p.id}
-            type="button"
-            className={`daily-slot${i === 1 ? ' is-right' : ''}`}
-            disabled={!p.photo && !p.me}
-            aria-label={p.photo ? `看${p.name}今天的一张` : p.me ? '拍今天的一张' : `${p.name}还没拍`}
-            onClick={() => (p.photo ? setViewing(p) : inputRef.current?.click())}
-          >
-            <span className="gfx-polaroid daily-polaroid">
-              {p.photo && urls[p.photo.path] ? (
-                <img src={urls[p.photo.path]} alt="" />
-              ) : (
-                <span className="gfx-polaroid-blank daily-blank">
-                  {p.me && !p.photo && <Icon name="camera" size={26} />}
-                </span>
-              )}
-            </span>
-            <span className="daily-name">{p.photo?.caption || (p.photo ? p.name : p.me ? '拍一张' : '还没拍')}</span>
-          </button>
-        ))}
-      </div>
-      <input ref={inputRef} type="file" accept="image/*" hidden onChange={pick} />
+    <>
+      <button
+        type="button"
+        className={`today-photo${photo ? ' has-photo' : ''}`}
+        disabled={!photo && !isMe}
+        aria-label={photo ? `看${name}今天的一张` : isMe ? '拍今天的一张' : `${name}今天还没拍`}
+        onClick={() => (photo ? setViewing(true) : inputRef.current?.click())}
+      >
+        {photo && url ? <img src={url} alt="" /> : isMe && !photo ? <Icon name="camera" size={20} /> : null}
+      </button>
+      {isMe && <input ref={inputRef} type="file" accept="image/*" hidden onChange={pick} />}
 
-      {viewing && (
+      {viewing && photo && (
         <DailyPhotoViewer
-          photo={viewing.photo}
-          url={urls[viewing.photo.path]}
-          name={viewing.name}
-          onClose={() => setViewing(null)}
-          onReplace={viewing.me ? () => inputRef.current?.click() : null}
+          photo={photo}
+          url={url}
+          name={name}
+          onClose={() => setViewing(false)}
+          onReplace={isMe ? () => inputRef.current?.click() : null}
         />
       )}
       {compose && <DailyPhotoCompose preview={compose.preview} busy={busy} error={error} onSend={send} onClose={closeCompose} />}
-    </section>
+    </>
   )
 }
 
-export default DailyPhotoCard
