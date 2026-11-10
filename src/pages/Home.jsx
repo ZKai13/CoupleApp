@@ -8,6 +8,7 @@ import { LEFT_USER_ID } from '../lib/config'
 import { useSignedUrls } from '../lib/storage'
 import { useMissYou } from '../lib/missYou'
 import { handoffPhoto } from '../lib/photoHandoff'
+import { dueRecurring } from '../lib/recurring'
 import { dismissPushPrompt, shouldPromptPush, subscribe } from '../lib/push'
 import Avatar from '../components/Avatar'
 import { Doodle, Icon, RedThread } from '../components/Graphics'
@@ -120,11 +121,12 @@ function Home() {
 
   // 待确认的账有几笔(只数自己的,数据库的 RLS 挡住了对方的;还没运行 quick_expense.sql 时当作 0)
   useEffect(() => {
+    // 加上到期、这个月还没记的固定支出(还没运行 recurring_expenses.sql 时当作 0)
     function loadPending() {
-      supabase
-        .from('pending_expenses')
-        .select('*', { count: 'exact', head: true })
-        .then(({ count }) => setPendingCount(count ?? 0))
+      Promise.all([
+        supabase.from('pending_expenses').select('*', { count: 'exact', head: true }),
+        supabase.from('recurring_expenses').select('day_of_month, done_month'),
+      ]).then(([p, r]) => setPendingCount((p.count ?? 0) + dueRecurring(r.data).length))
     }
     loadPending()
 
@@ -132,6 +134,7 @@ function Home() {
     const channel = supabase
       .channel('home_pending')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pending_expenses' }, loadPending)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'recurring_expenses' }, loadPending)
       .subscribe()
     return () => supabase.removeChannel(channel)
   }, [])

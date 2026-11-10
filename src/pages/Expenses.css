@@ -879,3 +879,10 @@
 .expenses-receipt-item.is-on .expenses-receipt-price {
   color: var(--ink);
 }
+
+/* 摘要最下面的小字链接:朋友还欠、固定支出 */
+.expenses-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
