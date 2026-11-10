@@ -3,18 +3,12 @@ import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
 import { statusLabel } from '../lib/moods'
-import { dayHeading, todayStr } from '../lib/dates'
+import { dayHeading, shiftMonth, todayStr } from '../lib/dates'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import SkeletonRows from '../components/SkeletonRows'
 import './Moods.css'
 
-// "2026-10" 往前/往后挪几个月
-function shiftMonth(month, delta) {
-  const [y, m] = month.split('-').map(Number)
-  const d = new Date(y, m - 1 + delta, 1)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-}
 
 // 心情日历:把每天的"今日状态"排成月历,一格里上下两个表情(两个人各一个)
 function Moods() {

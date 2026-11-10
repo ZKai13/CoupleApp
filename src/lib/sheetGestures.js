@@ -5,16 +5,28 @@
 // 真正"关掉"还是交给每个面板自己原本的代码:动画播完,再帮忙按一次 × 或点一次背景。
 // (更多的底部面板 MorePanel 有自己的一套,不是 .sheet,这里不管它)
 
-const EASE_DRAWER = 'cubic-bezier(0.32, 0.72, 0, 1)'
-const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
-const CLOSE_MS = 260
-const BACK_MS = 300
-const DISMISS_DISTANCE = 120 // 往下拉超过这么多就关
-const DISMISS_VELOCITY = 800 // 或者甩得够快(像素/秒)
-const DRAG_SLOP = 6 // 手指动了几像素才算"在拉"
+// 拉面板的手感(更多面板 MorePanel 也用同一套,改这里两边一起变)
+export const EASE_DRAWER = 'cubic-bezier(0.32, 0.72, 0, 1)'
+export const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
+export const CLOSE_MS = 260
+export const BACK_MS = 300
+export const DISMISS_DISTANCE = 120 // 往下拉超过这么多就关
+export const DISMISS_VELOCITY = 800 // 或者甩得够快(像素/秒)
+export const DRAG_SLOP = 6 // 手指动了几像素才算"在拉"
 const SCRIM_ALPHA = 0.5 // 要和 UserMenu.css 的 .sheet-scrim 背景一样
 
-const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+export const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// 松手时的速度(像素/秒):只看最后 100ms 的手指移动
+export function releaseVelocity(samples, y, t) {
+  const first = samples.find((s) => t - s.t < 100)
+  return first && t > first.t ? ((y - first.y) / (t - first.t)) * 1000 : 0
+}
+
+// 收起来要多久:剩下的距离 ÷ 甩的速度,夹在 120~260ms 之间(甩得快就跟着快;没甩就用标准的)
+export function closeDuration(remaining, velocity) {
+  return velocity > 0 ? Math.min(CLOSE_MS, Math.max(120, (remaining / velocity) * 1000)) : CLOSE_MS
+}
 
 // 这些地方按下去是在打字、选字、拉滑杆:不当成拉面板
 const isFormControl = (el) => el.closest('input, textarea, select, [contenteditable="true"], .no-sheet-drag')
@@ -33,7 +45,7 @@ function slideAway(sheet, scrim, closer, fromY = 0, velocity = 0) {
   sheet.style.animation = 'none' // 打开的动画(CSS)如果还在播,停掉,换成往下滑
   const height = sheet.offsetHeight
   const remaining = Math.max(height - fromY, 0)
-  const ms = velocity > 0 ? Math.min(CLOSE_MS, Math.max(120, (remaining / velocity) * 1000)) : CLOSE_MS
+  const ms = closeDuration(remaining, velocity)
   const frames = reduceMotion()
     ? [{ opacity: 1 }, { opacity: 0 }]
     : [{ transform: `translateY(${fromY}px)` }, { transform: `translateY(${height}px)` }]
@@ -98,9 +110,7 @@ function end(y, t) {
   const d = drag
   drag = null
   if (!d?.active) return
-  const recent = d.samples.filter((s) => t - s.t < 100)
-  const first = recent[0]
-  const velocity = first && t > first.t ? ((y - first.y) / (t - first.t)) * 1000 : 0
+  const velocity = releaseVelocity(d.samples, y, t)
   const { sheet, scrim, dy } = d
   sheet.style.transform = ''
   if (dy > DISMISS_DISTANCE || velocity > DISMISS_VELOCITY) {
@@ -115,17 +125,29 @@ function end(y, t) {
 }
 
 export function installSheetGestures() {
-  // 手机:用 touch 事件,接手的时候 preventDefault,浏览器才不会拿去滚动
-  document.addEventListener('touchstart', (e) => e.touches.length === 1 && start(e.target, e.touches[0].clientY, e.timeStamp), { passive: true })
+  // 手机:用 touch 事件。手指按在面板上才临时加上"移动 / 放开"的监听,放开就拿掉:
+  // 平常滑页面时浏览器不用等我们(不会卡)。接手的时候 preventDefault,浏览器才不会拿去滚动
+  const onTouchMove = (e) => {
+    if (drag && move(e.touches[0].clientY, e.timeStamp)) e.preventDefault()
+  }
+  const onTouchEnd = (e) => {
+    document.removeEventListener('touchmove', onTouchMove)
+    document.removeEventListener('touchend', onTouchEnd)
+    document.removeEventListener('touchcancel', onTouchEnd)
+    if (drag) end(e.changedTouches[0]?.clientY ?? drag.startY, e.timeStamp)
+  }
   document.addEventListener(
-    'touchmove',
+    'touchstart',
     (e) => {
-      if (drag && move(e.touches[0].clientY, e.timeStamp)) e.preventDefault()
+      if (e.touches.length !== 1) return
+      start(e.target, e.touches[0].clientY, e.timeStamp)
+      if (!drag) return
+      document.addEventListener('touchmove', onTouchMove, { passive: false })
+      document.addEventListener('touchend', onTouchEnd)
+      document.addEventListener('touchcancel', onTouchEnd)
     },
-    { passive: false },
+    { passive: true },
   )
-  document.addEventListener('touchend', (e) => drag && end(e.changedTouches[0].clientY, e.timeStamp))
-  document.addEventListener('touchcancel', (e) => drag && end(e.changedTouches[0]?.clientY ?? drag.startY, e.timeStamp))
 
   // 电脑(鼠标):一样可以拉
   document.addEventListener('pointerdown', (e) => e.pointerType === 'mouse' && e.button === 0 && start(e.target, e.clientY, e.timeStamp, e.pointerId))

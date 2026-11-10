@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useRealtime } from '../lib/useRealtime'
 import { useProfile } from '../lib/ProfileContext'
 import { useSignedUrls } from '../lib/storage'
 import { saveDailyPhoto } from '../lib/dailyPhoto'
@@ -10,7 +11,8 @@ import Sheet from './Sheet'
 import './DailyPhoto.css'
 
 // 看一张(大图 + 那句话);自己今天的那张可以换
-export function DailyPhotoViewer({ photo, url, name, onClose, onReplace, onDelete }) {
+// showAllLink:下面多一个"以前的每一张"(首页打开时用;已经在那一页就不用)
+export function DailyPhotoViewer({ photo, url, name, onClose, onReplace, onDelete, showAllLink = false }) {
   return (
     <Sheet title={name} onClose={onClose}>
       <img className="daily-viewer-img" src={url} alt="" />
@@ -23,7 +25,7 @@ export function DailyPhotoViewer({ photo, url, name, onClose, onReplace, onDelet
           换一张
         </button>
       )}
-      {!onDelete && (
+      {showAllLink && (
         <Link to="/daily" className="daily-all-link">
           以前的每一张
         </Link>
@@ -38,7 +40,7 @@ export function DailyPhotoViewer({ photo, url, name, onClose, onReplace, onDelet
 }
 
 // 拍好以后:看一下、补一句话、发出去
-export function DailyPhotoCompose({ preview, busy, error, onSend, onClose }) {
+function DailyPhotoCompose({ preview, busy, error, onSend, onClose }) {
   const [caption, setCaption] = useState('')
   return (
     <Sheet title="今天的一张" onClose={onClose}>
@@ -70,14 +72,7 @@ export function useTodayPhotos() {
       .then(({ data, error }) => setRows(error ? null : data))
   }
 
-  useEffect(() => {
-    load()
-    const channel = supabase
-      .channel('home_daily_photos')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'daily_photos' }, load)
-      .subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [])
+  useRealtime('home_daily_photos', ['daily_photos'], load)
 
   const urls = useSignedUrls('daily', (rows ?? []).map((r) => r.path))
   return { rows, urls, reload: load }
@@ -139,6 +134,7 @@ export function TodayPhoto({ name, isMe, photo, url, onSaved }) {
           name={name}
           onClose={() => setViewing(false)}
           onReplace={isMe ? () => inputRef.current?.click() : null}
+          showAllLink
         />
       )}
       {compose && <DailyPhotoCompose preview={compose.preview} busy={busy} error={error} onSend={send} onClose={closeCompose} />}

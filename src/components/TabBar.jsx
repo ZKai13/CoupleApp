@@ -1,14 +1,16 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, lazy, Suspense } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { MORE_ROUTES } from '../lib/moreLinks'
-import MorePanel from './MorePanel'
+// 更多面板用到才下载(首页打开更快);手指一按下"更多"就先开始下载
+const loadMorePanel = () => import('./MorePanel')
+const MorePanel = lazy(loadMorePanel)
 import { supabase } from '../lib/supabase'
 import './TabBar.css'
 
 // 底部的按钮们。soon: true 的是还没做的,按了没反应(现在没有)
 // also:这个按钮"管辖"的其他页面。比如在购物清单页,"更多"也要亮着
 const TABS = [
-  { to: '/', icon: 'M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z', label: '首页', also: ['/daily'] },
+  { to: '/', icon: 'M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z', label: '首页' },
   {
     to: '/expenses',
     icon: 'M6 5h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM3 10h18M15.5 15H18',
@@ -419,6 +421,7 @@ function TabBar() {
               className={`tab-bar-item${active || panelOpen ? ' active' : ''}`}
               aria-haspopup="dialog"
               aria-expanded={panelOpen}
+              onPointerDown={loadMorePanel}
               onClick={() => setPanelOpen(true)}
             >
               {content}
@@ -433,12 +436,14 @@ function TabBar() {
       })}
     </nav>
     {panelOpen && (
+      <Suspense fallback={null}>
       <MorePanel
         onClose={() => {
           setPanelOpen(false)
           settleTo(Math.max(activeIndexRef.current, 0)) // 底色回到现在这一页
         }}
       />
+      </Suspense>
     )}
     </>
   )

@@ -551,7 +551,7 @@
 /* 记完一笔时飞过去的小纸片(Expenses.jsx 用 JS 放到 body 上,位置用 transform 移动) */
 .expenses-fly {
   position: fixed;
-  z-index: 20;
+  z-index: var(--z-overlay);
   padding: 6px 14px;
   font-family: var(--font-display);
   font-size: 22px;

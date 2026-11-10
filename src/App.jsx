@@ -13,7 +13,6 @@ const pages = {
   Anniversary: () => import('./pages/Anniversary'),
   Notes: () => import('./pages/Notes'),
   Feedback: () => import('./pages/Feedback'),
-  More: () => import('./pages/More'),
   Expenses: () => import('./pages/Expenses'),
   Analysis: () => import('./pages/Analysis'),
   Wishlist: () => import('./pages/Wishlist'),
@@ -37,7 +36,6 @@ const Shopping = lazy(pages.Shopping)
 const Anniversary = lazy(pages.Anniversary)
 const Notes = lazy(pages.Notes)
 const Feedback = lazy(pages.Feedback)
-const More = lazy(pages.More)
 const Expenses = lazy(pages.Expenses)
 const Analysis = lazy(pages.Analysis)
 const Wishlist = lazy(pages.Wishlist)
@@ -131,7 +129,8 @@ function App() {
             <Route path="/dates" element={<Dates />} />
             <Route path="/fitness" element={<Fitness />} />
             <Route path="/map" element={<Places />} />
-            <Route path="/more" element={<More />} />
+            {/* "更多"现在是底部面板(TabBar 里),以前的网址回首页 */}
+            <Route path="/more" element={<Navigate to="/" replace />} />
             {/* 乱输的网址,一律回到首页 */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

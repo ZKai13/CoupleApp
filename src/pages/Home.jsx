@@ -15,7 +15,7 @@ import { Doodle, Icon, RedThread } from '../components/Graphics'
 import TopNav from '../components/TopNav'
 import StatusCard from '../components/StatusCard'
 import DateInvitePopup from '../components/DateInvitePopup'
-import { NudgeBanner, NudgeButton } from '../components/NudgeCard'
+import { NudgeBanner, NudgeButton, useNudges } from '../components/NudgeCard'
 import LetterNotice from '../components/LetterNotice'
 import './Home.css'
 
@@ -27,6 +27,7 @@ function Home() {
   const coverUrls = useSignedUrls('memories', onThisDay.flatMap((m) => m.photos.slice(0, 1)))
   const [dates, setDates] = useState([]) // 答应了、还没到的约会,放进情侣卡"接下来的日子"
   const [question, setQuestion] = useState(null) // 今日一问:{ text, answered: 今天答了的人 };null = 还在加载,false = 没拿到
+  const nudges = useNudges() // 我现在需要…(上面的提示和想你旁边的按钮共用)
   const missYou = useMissYou(user.id) // 想你按钮:今天各点了几次
   const [hearts, setHearts] = useState([]) // 正在飞的小心心(每点一下多一颗,飞到右边的次数上就拿掉)
   const missButtonRef = useRef(null)
@@ -345,7 +346,7 @@ function Home() {
       {partner && (
         <>
         {/* 对方说"需要…":还没按收到就一直在 */}
-        <NudgeBanner />
+        <NudgeBanner nudges={nudges} />
         <section className="home-miss-row">
           <button ref={missButtonRef} className="home-miss" onClick={sendMiss}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -369,7 +370,7 @@ function Home() {
             ))}
           </button>
           {/* 我现在需要…:按了从下面出来几个选项 */}
-          <NudgeButton />
+          <NudgeButton nudges={nudges} />
           <p className="home-miss-mine">
             <span ref={missCountRef} className="home-miss-mine-number">
               {shownMine}

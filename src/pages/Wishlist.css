@@ -231,7 +231,7 @@
 .wish-viewer {
   position: fixed;
   inset: 0;
-  z-index: 40; /* 比面板(30)高:从面板里点开照片也看得到 */
+  z-index: var(--z-overlay);
   display: grid;
   place-items: center;
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);

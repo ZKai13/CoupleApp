@@ -1,6 +1,8 @@
 // 一起的日历:把纪念日、约会、固定支出、时光胶囊、自己加的事(考试周、旅行…)排进同一个月历
 // 这里只负责"哪一天有什么",画出来在 pages/Calendar.jsx
 
+import { timeLabel, toDateStr } from './dates.js'
+
 // 自己加的事有哪几种(要和 supabase/calendar_events.sql 的 check 一致)
 export const EVENT_KINDS = [
   { value: 'exam', label: '考试' },
@@ -18,11 +20,6 @@ export function monthDays(month) {
   return Array.from({ length: count }, (_, i) => `${month}-${pad(i + 1)}`)
 }
 
-// 时间 → 当地的日期和时间
-function localDay(iso) {
-  const d = new Date(iso)
-  return { day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, time: `${pad(d.getHours())}:${pad(d.getMinutes())}` }
-}
 
 // sources:{ anniversaries, dates, bills, letters: [{ id, open_on, title }], events }
 // 回传 { '2026-11-08': [{ key, kind, title, sub, to, event }] }
@@ -46,7 +43,8 @@ export function buildMonth(month, sources) {
 
   // 约会
   for (const d of sources.dates ?? []) {
-    const { day, time } = localDay(d.starts_at)
+    const day = toDateStr(new Date(d.starts_at))
+    const time = timeLabel(d.starts_at)
     put(day, { key: `date-${d.id}`, kind: 'date', title: d.title || '约会', sub: d.status === 'accepted' ? time : `${time} · 等回应`, to: '/dates' })
   }
 

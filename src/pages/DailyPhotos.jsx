@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useRealtime } from '../lib/useRealtime'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
 import { useSignedUrls } from '../lib/storage'
@@ -19,25 +20,18 @@ function DailyPhotos() {
   const [error, setError] = useState('')
   const [viewing, setViewing] = useState(null)
 
-  useEffect(() => {
-    function load() {
-      supabase
-        .from('daily_photos')
-        .select('*')
-        .order('day', { ascending: false })
-        .limit(200)
-        .then(({ data, error }) => {
-          if (error) setError('还没设置好:要先在 Supabase 运行 supabase/daily_photos.sql')
-          setRows(data ?? [])
-        })
-    }
-    load()
-    const channel = supabase
-      .channel('daily_photos_page')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'daily_photos' }, load)
-      .subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [])
+  function load() {
+    supabase
+      .from('daily_photos')
+      .select('*')
+      .order('day', { ascending: false })
+      .limit(200)
+      .then(({ data, error }) => {
+        if (error) setError('还没设置好:要先在 Supabase 运行 supabase/daily_photos.sql')
+        setRows(data ?? [])
+      })
+  }
+  useRealtime('daily_photos_page', ['daily_photos'], load)
 
   const urls = useSignedUrls('daily', (rows ?? []).map((r) => r.path))
 

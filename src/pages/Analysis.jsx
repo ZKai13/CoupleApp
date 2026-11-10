@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { shiftMonth } from '../lib/dates'
 import { useProfile } from '../lib/ProfileContext'
 import { CATEGORIES } from '../lib/categories'
 import { PAYMENTS } from '../lib/payments'
@@ -13,12 +14,6 @@ function thisMonth() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
-// 月份加减:'2026-10' 加 -1 变成 '2026-09'(跨年也对)
-function shiftMonth(month, delta) {
-  const [y, m] = month.split('-').map(Number)
-  const d = new Date(y, m - 1 + delta, 1)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-}
 
 // 分(整数)变成 "12.50" 这样给人看的元
 function yuan(cents) {

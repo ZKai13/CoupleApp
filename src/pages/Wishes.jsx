@@ -212,7 +212,7 @@ function Wishes() {
 
   return (
     <div className="wishes-page">
-      <TopNav title="心愿清单" backTo="/more" />
+      <TopNav title="心愿清单" back />
 
       {/* 我的 / ta 的 */}
       <div className="wishes-tabs" role="tablist">

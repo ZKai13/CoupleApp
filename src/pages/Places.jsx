@@ -260,7 +260,7 @@ function Places() {
 
   return (
     <div className="shopping-page places-page">
-      <TopNav title="恋爱地图" backTo="/more" />
+      <TopNav title="恋爱地图" back />
 
       <button className="fab" onClick={() => openSheet(null)} aria-label="加一个地方">
         <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

@@ -9,14 +9,8 @@ import { partsLabel } from '../lib/workouts'
 import { Icon } from './Graphics'
 import { TodayPhoto, useTodayPhotos } from './DailyPhoto'
 import './StatusCard.css'
-import { agoLabel } from '../lib/dates'
+import { agoLabel, todayStr } from '../lib/dates'
 
-// 今天的日期,格式 2026-10-26(按手机的本地时间算,所以马来西亚的午夜才会换新的一天)
-function todayStr() {
-  const d = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
 
 // 首页上的"今天"卡片:两个人并排,各自今天选的表情和一句话(点自己那一边来选),
 // 最下面一行是今天练了什么(点了去健身页)
@@ -125,6 +119,7 @@ function StatusCard() {
     const label = statusLabel(status?.mood)
     const workout = workouts?.find((w) => w.user_id === id)
     const cheers = workout?.workout_cheers.length ?? 0
+    const photo = photos.rows?.find((r) => r.user_id === id) // 今天的一张
     const content = (
       <>
         <span className="status-who">
@@ -147,10 +142,7 @@ function StatusCard() {
     // 上半部:自己的可以点来选心情,对方的只看。下半部:点了去健身页
     return (
       <div className={`status-person${isMe ? ' is-me' : ''}`}>
-        {photos.rows && (() => {
-          const photo = photos.rows.find((r) => r.user_id === id)
-          return <TodayPhoto name={name} isMe={isMe} photo={photo} url={photo && photos.urls[photo.path]} onSaved={photos.reload} />
-        })()}
+        {photos.rows && <TodayPhoto name={name} isMe={isMe} photo={photo} url={photo && photos.urls[photo.path]} onSaved={photos.reload} />}
         {isMe ? (
           <button className="status-main" onClick={openSheet}>
             {content}

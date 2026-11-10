@@ -9,7 +9,7 @@ export function monthStr(date) {
 }
 
 // 每月 31 号的,在只有 30 天(或 2 月)的月份就当最后一天
-export function dueDay(day, date) {
+function dueDay(day, date) {
   const last = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
   return Math.min(day, last)
 }

@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
       console.error('Gemini 出错', model, res.status, data)
       if (res.status === 503 || res.status === 500) busy = true
       if (res.status !== 503 && res.status !== 500) break // 其他错误(额度、名字不对)再问也一样
-      await new Promise((r) => setTimeout(r, 1500))
+      if (tryNo === 0) await new Promise((r) => setTimeout(r, 1500)) // 只在"同一个模型再问一次"之前等
     }
     // 名字不对(404)或一直很忙:换下一个模型
     if (res && res.status !== 404 && res.status !== 503 && res.status !== 500) break

@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
 import { PARTS, partsLabel } from '../lib/workouts'
-import { dayHeading, toDateStr, todayStr } from '../lib/dates'
+import { dayHeading, shiftMonth, toDateStr, todayStr } from '../lib/dates'
 import { resizeToFit } from '../lib/image'
 import { useSignedUrls } from '../lib/storage'
 import Avatar from '../components/Avatar'
@@ -20,12 +20,6 @@ import { vanish } from '../lib/vanish'
 
 const MAX_PHOTOS = 4
 
-// "2026-10" 往前/往后挪几个月
-function shiftMonth(month, delta) {
-  const [y, m] = month.split('-').map(Number)
-  const d = new Date(y, m - 1 + delta, 1)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-}
 
 // 这个礼拜一的日期(礼拜一算一周的开始)
 function weekStart() {
@@ -252,7 +246,7 @@ function Fitness() {
   function renderPerson(p) {
     const workout = workoutOf(picked, p.id)
     const isMe = p.id === user.id
-    const cheers = [...(workout?.workout_cheers ?? [])].sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? ''))
+    const cheers = [...(workout?.workout_cheers ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at))
 
     return (
       <div key={p.id} className="fit-person">
@@ -344,7 +338,7 @@ function Fitness() {
 
   return (
     <div className="mood-page">
-      <TopNav title="健身" backTo="/more" />
+      <TopNav title="健身" back />
 
       <button className="fab" onClick={() => openSheet(today)} aria-label="今天打卡">
         <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

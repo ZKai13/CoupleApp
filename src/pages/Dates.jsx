@@ -185,7 +185,7 @@ function Dates() {
 
   return (
     <div className="shopping-page dates-page">
-      <TopNav title="约会" backTo="/more" />
+      <TopNav title="约会" back />
 
       <button className="fab" onClick={openAdd} aria-label="发起约会">
         <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

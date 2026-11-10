@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useRealtime } from '../lib/useRealtime'
 import { useProfile } from '../lib/ProfileContext'
-import { daysBetween, parseDate, toDateStr, today, todayStr } from '../lib/dates'
+import { daysBetween, formatDate, parseDate, toDateStr, today, todayStr } from '../lib/dates'
 import { vanish } from '../lib/vanish'
 import TopNav from '../components/TopNav'
 import Sheet from '../components/Sheet'
@@ -9,10 +10,6 @@ import SkeletonRows from '../components/SkeletonRows'
 import { Envelope, Knot } from '../components/Graphics'
 import './Letters.css'
 
-const dayLabel = (str) => {
-  const d = parseDate(str)
-  return `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日`
-}
 
 const daysLeft = (str) => daysBetween(today(), parseDate(str))
 
@@ -59,7 +56,7 @@ function LetterView({ letter, fromName, toName, animate, onClose, onDelete }) {
           <p className="letter-body">{letter.body}</p>
           <p className="letter-sign">
             {fromName}
-            <span>{dayLabel(toDateStr(new Date(letter.created_at)))}</span>
+            <span>{formatDate(toDateStr(new Date(letter.created_at)))}</span>
           </p>
         </article>
       )}
@@ -102,14 +99,7 @@ function Letters() {
     setMainDate(a.data?.date ?? null)
   }
 
-  useEffect(() => {
-    load()
-    const channel = supabase
-      .channel('letters')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'letters' }, load)
-      .subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [])
+  useRealtime('letters', ['letters'], load)
 
   const other = partnerName ?? 'ta'
   const nameOf = (id) => (id === user.id ? displayName : getProfile(id)?.name ?? other)
@@ -119,11 +109,12 @@ function Letters() {
   // 写给自己、还没到日子的:像对方的一样只显示信封
   const sealedSelf = letters.filter((l) => l.to_user === user.id && l.from_user === user.id && l.open_on > nowStr)
   const sent = letters.filter((l) => l.from_user === user.id && l.to_user !== user.id)
+  // 排法:能打开的在上面(新的在前),还没到日子的在下面(快到的在前)
+  const byOpenOn = (a, b) => a.open_on.localeCompare(b.open_on)
   const inbox = [
-    ...(sealed ?? []).map((l) => ({ ...l, sealed: true })),
-    ...sealedSelf.map((l) => ({ ...l, sealed: true })),
-    ...received,
-  ].sort((a, b) => (a.sealed === b.sealed ? (a.sealed ? a.open_on.localeCompare(b.open_on) : b.open_on.localeCompare(a.open_on)) : a.sealed ? 1 : -1))
+    ...[...received].sort(byOpenOn).reverse(),
+    ...[...(sealed ?? []), ...sealedSelf].sort(byOpenOn).map((l) => ({ ...l, sealed: true })),
+  ]
 
   async function open(letter) {
     const first = !letter.opened_at
@@ -162,7 +153,7 @@ function Letters() {
 
   return (
     <div className="letters-page">
-      <TopNav title="时光胶囊" backTo="/more" />
+      <TopNav title="时光胶囊" back />
 
       <button className="fab" onClick={startWriting} aria-label="写一封信">
         <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -170,12 +161,12 @@ function Letters() {
         </svg>
       </button>
 
-      <div className="letters-tabs" role="tablist">
+      <div className="segmented letters-tabs" role="tablist">
         {[
           { value: 'in', label: '收到的' },
           { value: 'out', label: '我写的' },
         ].map((t) => (
-          <button key={t.value} role="tab" aria-selected={tab === t.value} className={`letters-tab${tab === t.value ? ' is-on' : ''}`} onClick={() => setTab(t.value)}>
+          <button key={t.value} role="tab" aria-selected={tab === t.value} className={`segment${tab === t.value ? ' is-on' : ''}`} onClick={() => setTab(t.value)}>
             {t.label}
           </button>
         ))}
@@ -207,15 +198,15 @@ function Letters() {
                   <Envelope width={64} className="letters-envelope" />
                   <span className="letters-text">
                     <span className="letters-title">
-                      {tab === 'in' ? (l.from_user === user.id ? '写给自己' : `${nameOf(l.from_user)}的信`) : dayLabel(l.open_on)}
+                      {tab === 'in' ? (l.from_user === user.id ? '写给自己' : `${nameOf(l.from_user)}的信`) : formatDate(l.open_on)}
                     </span>
                     <span className="letters-meta">
                       {l.sealed
-                        ? `${dayLabel(l.open_on)} 才能打开 · 还有 ${left} 天`
+                        ? `${formatDate(l.open_on)} 才能打开 · 还有 ${left} 天`
                         : tab === 'in'
                           ? ready
                             ? '可以打开了'
-                            : `${dayLabel(l.open_on)} 打开`
+                            : `${formatDate(l.open_on)} 打开`
                           : l.opened_at
                             ? `${other}看过了`
                             : left > 0
@@ -245,7 +236,7 @@ function Letters() {
         <Sheet title="写一封信" onClose={() => setWriting(null)}>
           <div className="letters-form">
             {partner && (
-              <div className="letters-segmented" role="radiogroup" aria-label="写给谁">
+              <div className="segmented" role="radiogroup" aria-label="写给谁">
                 {[
                   { value: partner.id, label: `给${other}` },
                   { value: user.id, label: '给未来的自己' },
@@ -255,7 +246,7 @@ function Letters() {
                     type="button"
                     role="radio"
                     aria-checked={writing.to === t.value}
-                    className={`letters-segment${writing.to === t.value ? ' is-on' : ''}`}
+                    className={`segment${writing.to === t.value ? ' is-on' : ''}`}
                     onClick={() => setWriting({ ...writing, to: t.value })}
                   >
                     {t.label}
@@ -284,7 +275,7 @@ function Letters() {
                 </button>
               ))}
               <label className="letters-date letters-date-pick">
-                {dayLabel(writing.openOn)}
+                {formatDate(writing.openOn)}
                 <input type="date" aria-label="打开的日期" min={nowStr} value={writing.openOn} onChange={(e) => e.target.value && setWriting({ ...writing, openOn: e.target.value })} />
               </label>
             </div>

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { resizeToFit, toBase64 } from '../lib/image'
@@ -9,6 +8,7 @@ import { takePhoto } from '../lib/photoHandoff'
 import { vanish } from '../lib/vanish'
 import { timeLabel } from '../lib/dates'
 import TopNav from '../components/TopNav'
+import Sheet from '../components/Sheet'
 import { Knot } from '../components/Graphics'
 import './Food.css'
 
@@ -73,24 +73,6 @@ function Bar({ label, value, target, unit }) {
 }
 
 // 底部面板的外框(和其他页面的面板一样)
-function Sheet({ title, onClose, children }) {
-  return createPortal(
-    <div className="sheet-scrim" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-header">
-          <h2 className="sheet-title">{title}</h2>
-          <button className="sheet-close" onClick={onClose} aria-label="关闭">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M2 2l10 10M12 2L2 12" />
-            </svg>
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>,
-    document.body,
-  )
-}
 
 // 饮食:拍照估算卡路里(Gemini,经过云端小程序 food-estimate),和每天的目标比
 function Food() {
@@ -269,7 +251,7 @@ function Food() {
     <div className="food-page">
       <TopNav
         title="饮食"
-        backTo="/more"
+        back
         right={
           isMe && (
             <button className="food-goal-link" onClick={openGoal}>

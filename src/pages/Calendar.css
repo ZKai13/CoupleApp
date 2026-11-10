@@ -2,7 +2,7 @@
   min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
   max-width: 600px;
   margin: 0 auto;
-  padding: 0 var(--gutter) 96px;
+  padding: 0 var(--gutter) 32px;
 }
 
 /* 每种事一个颜色(借用记账图表的颜色,深色模式也有对应) */

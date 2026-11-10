@@ -101,3 +101,16 @@ export function dayHeading(str) {
   const weekday = '日一二三四五六'[d.getDay()]
   return `${d.getMonth() + 1}/${d.getDate()} 星期${weekday}`
 }
+
+// 月份加减:'2026-10' 加 -1 变成 '2026-09'(跨年也对)。记账、分析、日历、健身、状态日历都用
+export function shiftMonth(month, delta) {
+  const [y, m] = month.split('-').map(Number)
+  const d = new Date(y, m - 1 + delta, 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+// 时间 → "11 月 7 日"(存钱记录、测验记录用)
+export function monthDayLabel(iso) {
+  const d = new Date(iso)
+  return `${d.getMonth() + 1} 月 ${d.getDate()} 日`
+}

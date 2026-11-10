@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useRealtime } from '../lib/useRealtime'
 import { useProfile } from '../lib/ProfileContext'
 import { NUDGES, nudgeLabel } from '../lib/nudges'
 import { timeLabel } from '../lib/dates'
@@ -8,8 +9,9 @@ import './NudgeCard.css'
 
 const WINDOW_HOURS = 12 // 只看最近 12 小时的(昨晚的"想抱抱",今天下午就不用再显示)
 
-// 最近 12 小时的"需要";null = 还没运行 nudges.sql,整个功能藏起来
-function useNudges(channelName) {
+// 最近 12 小时的"需要";rows 是 null = 还没运行 nudges.sql,整个功能藏起来。
+// 首页调用一次,把结果传给 NudgeBanner 和 NudgeButton(两个共用,不用各拿一次)
+export function useNudges() {
   const [rows, setRows] = useState(undefined)
 
   function load() {
@@ -21,23 +23,15 @@ function useNudges(channelName) {
       .order('created_at', { ascending: false })
       .then(({ data, error }) => setRows(error ? null : data))
   }
-
-  useEffect(() => {
-    load()
-    const channel = supabase
-      .channel(channelName)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'nudges' }, load)
-      .subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [channelName])
+  useRealtime('home_nudges', ['nudges'], load)
 
   return { rows, setRows, load }
 }
 
 // 首页最上面:对方说"需要安慰"之类的,还没按收到就一直在,按了就收起来
-export function NudgeBanner() {
+export function NudgeBanner({ nudges }) {
   const { partner, partnerName } = useProfile()
-  const { rows, setRows } = useNudges('home_nudge_banner')
+  const { rows, setRows } = nudges
   if (!rows || !partner) return null
   const theirs = rows.find((r) => r.from_user === partner.id && !r.acked_at)
   if (!theirs) return null
@@ -64,9 +58,9 @@ export function NudgeBanner() {
 }
 
 // "想你"旁边的小圆按钮:按了从下面出来六个"需要",选一个就告诉对方
-export function NudgeButton() {
+export function NudgeButton({ nudges }) {
   const { user, partner, partnerName } = useProfile()
-  const { rows, load } = useNudges('home_nudge_button')
+  const { rows, setRows } = nudges
   const [open, setOpen] = useState(false)
   const [sent, setSent] = useState(null)
   const timer = useRef(null)
@@ -78,8 +72,9 @@ export function NudgeButton() {
 
   async function send(kind) {
     setSent(kind)
-    const { error } = await supabase.from('nudges').insert({ kind })
-    if (!error) load()
+    // 直接把新的那一条放进列表("上一次说了…"马上更新),不用再去拿一次
+    const { data, error } = await supabase.from('nudges').insert({ kind }).select().single()
+    if (!error && data) setRows((list) => [data, ...(list ?? [])])
     // 按钮亮一下"已告诉 ta",再自己收起来
     clearTimeout(timer.current)
     timer.current = setTimeout(() => {

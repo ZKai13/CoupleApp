@@ -148,7 +148,7 @@ function Recap() {
 
   return (
     <div className="recap-page">
-      <TopNav title="年度回顾" backTo="/more" />
+      <TopNav title="年度回顾" back />
 
       {years.length > 1 && (
         <div className="recap-years" role="tablist">

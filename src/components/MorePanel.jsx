@@ -3,19 +3,22 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { FEEDBACK_LINK, MORE_GROUPS } from '../lib/moreLinks'
 import UserMenu from './UserMenu'
-import '../pages/More.css'
+import {
+  BACK_MS,
+  DISMISS_DISTANCE,
+  DISMISS_VELOCITY,
+  DRAG_SLOP,
+  EASE_DRAWER,
+  EASE_OUT,
+  closeDuration,
+  reduceMotion,
+  releaseVelocity,
+} from '../lib/sheetGestures'
+import './MoreRows.css'
 import './MorePanel.css'
 
-// 动画的曲线和时间(animate skill:抽屉用 iOS 那条曲线,开 360ms、关 260ms;只动 transform 和 opacity)
-const EASE_DRAWER = 'cubic-bezier(0.32, 0.72, 0, 1)'
-const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
+// 拉的手感和其他面板同一套(lib/sheetGestures.js);只有"打开"的时间是这里自己的
 const OPEN_MS = 360
-const CLOSE_MS = 260
-const DISMISS_DISTANCE = 120 // 往下拉超过这么多就关
-const DISMISS_VELOCITY = 800 // 或者甩得够快(像素/秒)
-const DRAG_SLOP = 6 // 手指动了几像素才算"在拉",不然就是普通的点
-
-const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // "更多":按底部的"更多"从下面拉上来的面板。往下拉、点灰色背景、选了一个功能都会收起来
 function MorePanel({ onClose }) {
@@ -59,7 +62,7 @@ function MorePanel({ onClose }) {
     const height = sheet.offsetHeight
     // 剩下的距离 ÷ 速度 = 需要的时间,夹在 120~260ms 之间:甩得快就跟着快
     const remaining = Math.max(height - fromY, 0)
-    const ms = velocity > 0 ? Math.min(CLOSE_MS, Math.max(120, (remaining / velocity) * 1000)) : CLOSE_MS
+    const ms = closeDuration(remaining, velocity)
     const frames = reduceMotion()
       ? [{ opacity: 1 }, { opacity: 0 }]
       : [{ transform: `translateY(${fromY}px)` }, { transform: 'translateY(100%)' }]
@@ -113,10 +116,7 @@ function MorePanel({ onClose }) {
     suppressClickRef.current = true
     setTimeout(() => (suppressClickRef.current = false), 0)
 
-    // 松手时的速度:只看最后 100ms
-    const recent = drag.samples.filter((s) => e.timeStamp - s.t < 100)
-    const first = recent[0]
-    const velocity = first && e.timeStamp > first.t ? ((e.clientY - first.y) / (e.timeStamp - first.t)) * 1000 : 0
+    const velocity = releaseVelocity(drag.samples, e.clientY, e.timeStamp)
 
     const sheet = sheetRef.current
     const scrim = scrimRef.current
@@ -130,8 +130,8 @@ function MorePanel({ onClose }) {
     const from = drag.dy
     sheet.style.transform = ''
     scrim.style.opacity = ''
-    sheet.animate([{ transform: `translateY(${from}px)` }, { transform: 'translateY(0)' }], { duration: 300, easing: EASE_DRAWER })
-    scrim.animate([{ opacity: Math.max(0, 1 - from / sheet.offsetHeight) }, { opacity: 1 }], { duration: 300, easing: EASE_OUT })
+    sheet.animate([{ transform: `translateY(${from}px)` }, { transform: 'translateY(0)' }], { duration: BACK_MS, easing: EASE_DRAWER })
+    scrim.animate([{ opacity: Math.max(0, 1 - from / sheet.offsetHeight) }, { opacity: 1 }], { duration: BACK_MS, easing: EASE_OUT })
   }
 
   return createPortal(

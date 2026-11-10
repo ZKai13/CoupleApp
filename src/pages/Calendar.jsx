@@ -1,20 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useRealtime } from '../lib/useRealtime'
 import { useProfile } from '../lib/ProfileContext'
 import { EVENT_KINDS, buildMonth, monthDays } from '../lib/calendar'
-import { dayHeading, todayStr } from '../lib/dates'
+import { dayHeading, shiftMonth, todayStr } from '../lib/dates'
 import { vanish } from '../lib/vanish'
 import TopNav from '../components/TopNav'
 import Sheet from '../components/Sheet'
 import './Calendar.css'
 
-// 月份加减:'2026-10' 加 -1 变成 '2026-09'
-function shiftMonth(month, delta) {
-  const [y, m] = month.split('-').map(Number)
-  const d = new Date(y, m - 1 + delta, 1)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-}
 
 const KIND_LABEL = {
   anniv: '纪念日',
@@ -36,6 +31,18 @@ function Calendar() {
   const [error, setError] = useState('')
   const other = partnerName ?? 'ta'
 
+  // 和月份无关的(纪念日、固定支出、还没到日子的信):进来拿一次就好,换月份不用再拿
+  const [fixed, setFixed] = useState({ anniversaries: [], bills: [], sealed: [] })
+  useEffect(() => {
+    const rows = (res) => (res.error ? [] : (res.data ?? []))
+    Promise.all([
+      supabase.from('anniversaries').select('id, title, date, is_main'),
+      supabase.from('recurring_expenses').select('id, title, amount_cents, day_of_month'),
+      supabase.rpc('sealed_letters'),
+    ]).then(([anniv, bills, sealed]) => setFixed({ anniversaries: rows(anniv), bills: rows(bills), sealed: rows(sealed) }))
+  }, [])
+
+  // 这个月的:约会、能打开的信、自己加的事
   async function load(m = month) {
     const days = monthDays(m)
     const first = days[0]
@@ -44,39 +51,30 @@ function Calendar() {
     const startTs = new Date(y, mm - 1, 1).toISOString()
     const endTs = new Date(y, mm, 1).toISOString()
     const rows = (res) => (res.error ? [] : (res.data ?? []))
-    const [anniv, dates, bills, sealed, letters, events] = await Promise.all([
-      supabase.from('anniversaries').select('id, title, date, is_main'),
+    const [dates, letters, events] = await Promise.all([
       supabase.from('date_invites').select('id, title, starts_at, status').gte('starts_at', startTs).lt('starts_at', endTs),
-      supabase.from('recurring_expenses').select('id, title, amount_cents, day_of_month'),
-      supabase.rpc('sealed_letters'),
       supabase.from('letters').select('id, from_user, to_user, open_on').gte('open_on', first).lte('open_on', last),
       supabase.from('calendar_events').select('*').lte('start_day', last).gte('end_day', first),
     ])
     setMissingTable(Boolean(events.error))
-
-    // 信:写给我的 → "ta 的信可以打开";我写给 ta 的 → "ta 可以打开你的信"
-    const letterItems = [
-      ...rows(sealed).filter((l) => l.open_on >= first && l.open_on <= last).map((l) => ({ id: l.id, open_on: l.open_on, title: `${getProfile(l.from_user)?.name ?? other}的信可以打开` })),
-      ...rows(letters).map((l) => ({
-        id: l.id,
-        open_on: l.open_on,
-        title: l.to_user === user.id ? (l.from_user === user.id ? '写给自己的信可以打开' : `${getProfile(l.from_user)?.name ?? other}的信可以打开`) : `${other}可以打开你的信`,
-      })),
-    ]
-    setSources({ month: m, anniversaries: rows(anniv), dates: rows(dates), bills: rows(bills), letters: letterItems, events: rows(events) })
+    setSources({ month: m, dates: rows(dates), letters: rows(letters), events: rows(events) })
   }
 
-  useEffect(() => {
-    load(month)
-    const channel = supabase
-      .channel('calendar')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'calendar_events' }, () => load(month))
-      .subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [month])
+  useRealtime('calendar', ['calendar_events'], () => load(month), [month])
+
+  // 信:写给我的 → "ta 的信可以打开";我写给 ta 的 → "ta 可以打开你的信"
+  const nameOf = (id) => getProfile(id)?.name ?? other
+  const letterItems = [
+    ...fixed.sealed.filter((l) => l.open_on.startsWith(month)).map((l) => ({ id: l.id, open_on: l.open_on, title: `${nameOf(l.from_user)}的信可以打开` })),
+    ...(sources?.letters ?? []).map((l) => ({
+      id: l.id,
+      open_on: l.open_on,
+      title: l.to_user === user.id ? (l.from_user === user.id ? '写给自己的信可以打开' : `${nameOf(l.from_user)}的信可以打开`) : `${other}可以打开你的信`,
+    })),
+  ]
 
   const loading = sources?.month !== month
-  const byDay = !loading ? buildMonth(month, sources) : {}
+  const byDay = !loading ? buildMonth(month, { ...fixed, ...sources, letters: letterItems }) : {}
   const days = monthDays(month)
   const [y, m] = month.split('-').map(Number)
   const blanks = new Date(y, m - 1, 1).getDay()
@@ -89,7 +87,7 @@ function Calendar() {
 
   function openAdd() {
     setError('')
-    const start = picked ?? today
+    const start = picked
     setAdding({ title: '', kind: 'exam', start, end: start })
   }
 
@@ -111,11 +109,11 @@ function Calendar() {
     )
   }
 
-  const pickedItems = picked ? (byDay[picked] ?? []) : []
+  const pickedItems = byDay[picked] ?? []
 
   return (
     <div className="cal-page">
-      <TopNav title="日历" backTo="/more" />
+      <TopNav title="日历" back />
 
       <button className="fab" onClick={openAdd} aria-label="加一件事">
         <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

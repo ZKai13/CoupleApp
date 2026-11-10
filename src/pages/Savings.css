@@ -2,7 +2,7 @@
   min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
   max-width: 600px;
   margin: 0 auto;
-  padding: 0 var(--gutter) 96px; /* 下面留位置给 + 按钮 */
+  padding: 0 var(--gutter) 32px;
 }
 
 .savings-error {
@@ -181,40 +181,6 @@
   background: none;
   border: none;
   cursor: pointer;
-}
-
-.savings-segmented {
-  display: flex;
-  gap: 2px;
-  padding: 4px;
-  background: var(--surface-strong);
-  border-radius: var(--radius-full);
-}
-
-.savings-segment {
-  flex: 1;
-  height: 40px;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
-  background: none;
-  border: none;
-  border-radius: var(--radius-full);
-  cursor: pointer;
-}
-
-.savings-segment.is-on {
-  color: var(--primary);
-  background: var(--surface-raised);
-  box-shadow: var(--shadow);
-}
-
-@media (prefers-color-scheme: dark) {
-  .savings-segment.is-on {
-    background: var(--border-strong);
-    box-shadow: none;
-  }
 }
 
 .savings-detail-sum {

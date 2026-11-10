@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useRealtime } from '../lib/useRealtime'
+import { monthDayLabel } from '../lib/dates'
 import { useProfile } from '../lib/ProfileContext'
 import { getQuestion, matchPercent, pickQuestions, scoreRound } from '../lib/quiz'
 import TopNav from '../components/TopNav'
@@ -8,10 +10,6 @@ import SkeletonRows from '../components/SkeletonRows'
 import { Seal } from '../components/Graphics'
 import './Quiz.css'
 
-function dateLabel(iso) {
-  const d = new Date(iso)
-  return `${d.getMonth() + 1} 月 ${d.getDate()} 日`
-}
 
 // 答题:每题两步,先"你自己"再"猜 ta",一共 10 步
 function Play({ round, other, onDone, onClose }) {
@@ -78,10 +76,9 @@ function Play({ round, other, onDone, onClose }) {
 }
 
 // 揭晓:每一题两个人各选了什么、谁猜中了
-function Reveal({ round, me, them, other, onClose }) {
-  const s = scoreRound(me, them)
+function Reveal({ round, me, them, score: s, other, onClose }) {
   return (
-    <Sheet title={dateLabel(round.created_at)} onClose={onClose}>
+    <Sheet title={monthDayLabel(round.created_at)} onClose={onClose}>
       <div className="quiz-score">
         <span>
           你猜中 <strong>{s.meCorrect}</strong>/{s.total}
@@ -146,15 +143,7 @@ function Quiz() {
     return s.data ?? []
   }
 
-  useEffect(() => {
-    load()
-    const channel = supabase
-      .channel('quiz')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'quiz_rounds' }, load)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'quiz_answers' }, load)
-      .subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [])
+  useRealtime('quiz', ['quiz_rounds', 'quiz_answers'], load)
 
   const other = partnerName ?? 'ta'
   const did = (round, uid) => status.some((s) => s.round_id === round.id && s.user_id === uid)
@@ -195,7 +184,7 @@ function Quiz() {
 
   return (
     <div className="quiz-page">
-      <TopNav title="默契小测验" backTo="/more" />
+      <TopNav title="默契小测验" back />
       {loadError && <p className="quiz-error">{loadError}</p>}
 
       {rounds === null ? (
@@ -240,7 +229,7 @@ function Quiz() {
               {finished.map((f) => (
                 <li key={f.round.id}>
                   <button className="quiz-history-row" onClick={() => setRevealing(f.round.id)}>
-                    <span className="quiz-history-date">{dateLabel(f.round.created_at)}</span>
+                    <span className="quiz-history-date">{monthDayLabel(f.round.created_at)}</span>
                     <span className="quiz-history-score">
                       你 {f.score.meCorrect}/{f.score.total} · {other} {f.score.themCorrect}/{f.score.total}
                     </span>
@@ -256,7 +245,7 @@ function Quiz() {
       )}
 
       {playing && <Play round={playing} other={other} onDone={afterPlay} onClose={() => setPlaying(null)} />}
-      {revealed && <Reveal round={revealed.round} me={revealed.me} them={revealed.them} other={other} onClose={() => setRevealing(null)} />}
+      {revealed && <Reveal round={revealed.round} me={revealed.me} them={revealed.them} score={revealed.score} other={other} onClose={() => setRevealing(null)} />}
     </div>
   )
 }

@@ -1,19 +1,5 @@
 /* 每天一张(首页卡片 + 全部的那一页共用) */
-.daily-card-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
 
-.daily-all {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 32px;
-  font-size: 13px;
-  color: var(--muted);
-  text-decoration: none;
-}
 
 .daily-pair {
   display: grid;
@@ -50,11 +36,6 @@
   transform: rotate(3deg);
 }
 
-.daily-blank {
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-}
 
 .daily-name {
   max-width: 100%;

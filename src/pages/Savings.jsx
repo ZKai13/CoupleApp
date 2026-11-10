@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useRealtime } from '../lib/useRealtime'
+import { monthDayLabel } from '../lib/dates'
 import { useProfile } from '../lib/ProfileContext'
 import { goalProgress } from '../lib/savings'
 import { vanish } from '../lib/vanish'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
+import Sheet from '../components/Sheet'
 import { Knot, Seal } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
 import './Savings.css'
@@ -16,31 +18,9 @@ function money(cents) {
   return (cents / 100).toLocaleString('en-US', opts)
 }
 
-function dateLabel(iso) {
-  const d = new Date(iso)
-  return `${d.getMonth() + 1} 月 ${d.getDate()} 日`
-}
 
 const toCents = (value) => Math.round(parseFloat(value) * 100)
 
-function Sheet({ title, onClose, children }) {
-  return createPortal(
-    <div className="sheet-scrim" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-header">
-          <h2 className="sheet-title">{title}</h2>
-          <button className="sheet-close" onClick={onClose} aria-label="关闭">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M2 2l10 10M12 2L2 12" />
-            </svg>
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>,
-    document.body,
-  )
-}
 
 // 一起存钱:定目标,两个人各自存进去,进度条上看得到谁存了多少
 function Savings() {
@@ -71,15 +51,7 @@ function Savings() {
     setDeposits(d.data)
   }
 
-  useEffect(() => {
-    load()
-    const channel = supabase
-      .channel('savings')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'saving_goals' }, load)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'saving_deposits' }, load)
-      .subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [])
+  useRealtime('savings', ['saving_goals', 'saving_deposits'], load)
 
   const other = partnerName ?? 'ta'
   const active = (goals ?? []).filter((g) => !g.done_at)
@@ -123,6 +95,17 @@ function Savings() {
     load()
   }
 
+  // 存了、拿了、删了一笔之后:看看满了没,和记下的"存满了"不一样就改过来。
+  // 回传 true = 这一下刚好存满(要盖印章)
+  async function syncDone(goal, list) {
+    const full = goalProgress(goal, list, user.id).full
+    if (full === Boolean(goal.done_at)) return false
+    const doneAt = full ? new Date().toISOString() : null
+    setGoals((all) => all.map((g) => (g.id === goal.id ? { ...g, done_at: doneAt } : g)))
+    await supabase.from('saving_goals').update({ done_at: doneAt }).eq('id', goal.id)
+    return full
+  }
+
   async function deleteGoal() {
     if (!confirmDelete) return setConfirmDelete(true)
     const goal = sheet.goal
@@ -149,18 +132,9 @@ function Savings() {
     const next = [data ?? { ...row, id: `new-${Date.now()}`, user_id: user.id, created_at: new Date().toISOString() }, ...deposits]
     setDeposits(next)
     // 这一笔让它存满了:记下存满的时间、盖印章;拿出来变成没满:拿掉
-    const p = goalProgress(goal, next, user.id)
-    if (p.full && !goal.done_at) {
-      const doneAt = new Date().toISOString()
-      await supabase.from('saving_goals').update({ done_at: doneAt }).eq('id', goal.id)
-      setGoals((list) => list.map((g) => (g.id === goal.id ? { ...g, done_at: doneAt } : g)))
-      setStampId(goal.id)
-    } else if (!p.full && goal.done_at) {
-      await supabase.from('saving_goals').update({ done_at: null }).eq('id', goal.id)
-    }
+    if (await syncDone(goal, next)) setStampId(goal.id)
     setBusy(false)
     close()
-    load()
   }
 
   async function deleteDeposit(d) {
@@ -170,10 +144,7 @@ function Savings() {
     const next = deposits.filter((x) => x.id !== d.id)
     await vanish(`dep-${d.id}`, () => setDeposits(next))
     // 删掉以后没满了:存满的标记拿掉
-    if (goal?.done_at && !goalProgress(goal, next, user.id).full) {
-      await supabase.from('saving_goals').update({ done_at: null }).eq('id', goal.id)
-      load()
-    }
+    if (goal) await syncDone(goal, next)
   }
 
   function card(goal) {
@@ -225,10 +196,11 @@ function Savings() {
 
   const detailGoal = sheet?.kind === 'detail' ? goals.find((g) => g.id === sheet.goal.id) : null
   const detailDeposits = detailGoal ? deposits.filter((d) => d.goal_id === detailGoal.id) : []
+  const detailProgress = detailGoal && goalProgress(detailGoal, deposits, user.id)
 
   return (
     <div className="savings-page">
-      <TopNav title="一起存钱" backTo="/more" />
+      <TopNav title="一起存钱" back />
 
       <button className="fab" onClick={() => open('goal')} aria-label="新的存钱目标">
         <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -296,7 +268,7 @@ function Savings() {
       {sheet?.kind === 'deposit' && (
         <Sheet title={sheet.goal.title} onClose={close}>
           <form className="savings-form" onSubmit={saveDeposit}>
-            <div className="savings-segmented" role="radiogroup" aria-label="存进去还是拿出来">
+            <div className="segmented" role="radiogroup" aria-label="存进去还是拿出来">
               {[
                 { value: false, label: '存进去' },
                 { value: true, label: '拿出来' },
@@ -306,7 +278,7 @@ function Savings() {
                   type="button"
                   role="radio"
                   aria-checked={form.out === t.value}
-                  className={`savings-segment${form.out === t.value ? ' is-on' : ''}`}
+                  className={`segment${form.out === t.value ? ' is-on' : ''}`}
                   onClick={() => setForm({ ...form, out: t.value })}
                 >
                   {t.label}
@@ -335,15 +307,10 @@ function Savings() {
 
       {detailGoal && (
         <Sheet title={detailGoal.title} onClose={close}>
-          {(() => {
-            const p = goalProgress(detailGoal, deposits, user.id)
-            return (
-              <p className="savings-detail-sum">
-                {p.full ? '存满了' : `还差 RM${money(p.left)}`}
-                {detailGoal.done_at && ` · ${dateLabel(detailGoal.done_at)}`}
-              </p>
-            )
-          })()}
+          <p className="savings-detail-sum">
+            {detailProgress.full ? '存满了' : `还差 RM${money(detailProgress.left)}`}
+            {detailGoal.done_at && ` · ${monthDayLabel(detailGoal.done_at)}`}
+          </p>
           {detailDeposits.length === 0 ? (
             <p className="savings-muted">还没有人存</p>
           ) : (
@@ -356,7 +323,7 @@ function Savings() {
                     <Avatar url={who?.avatar_url} name={who?.name} size={32} />
                     <span className="savings-row-text">
                       <span className="savings-row-title">{d.amount_cents > 0 ? '存进去' : '拿出来'}</span>
-                      <span className="savings-muted">{dateLabel(d.created_at)}</span>
+                      <span className="savings-muted">{monthDayLabel(d.created_at)}</span>
                     </span>
                     <span className={`savings-row-amount${d.amount_cents < 0 ? ' is-out' : ''}`}>
                       {d.amount_cents > 0 ? '+' : '−'}
