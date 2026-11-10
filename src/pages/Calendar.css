@@ -1,0 +1,252 @@
+.cal-page {
+  min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 96px;
+}
+
+/* 每种事一个颜色(借用记账图表的颜色,深色模式也有对应) */
+.kind-date { --kind: var(--primary); }
+.kind-anniv { --kind: var(--chart-gift); }
+.kind-bill { --kind: var(--chart-shopping); }
+.kind-letter { --kind: var(--chart-fun); }
+.kind-exam { --kind: var(--chart-transport); }
+.kind-trip { --kind: var(--chart-travel); }
+.kind-busy { --kind: var(--chart-rest); }
+.kind-other { --kind: var(--chart-home); }
+
+.cal-month {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.cal-month-label {
+  margin-right: 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.cal-month-arrow {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.cal-weekday {
+  padding-bottom: 4px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.cal-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 52px;
+  padding: 6px 0 0;
+  font: inherit;
+  color: var(--ink);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+/* 跨好几天的事:那几格淡淡上色 */
+.cal-cell.has-span {
+  background: color-mix(in srgb, var(--kind) 14%, transparent);
+}
+
+.cal-cell.is-today .cal-cell-date {
+  color: var(--on-primary);
+  background: var(--primary);
+}
+
+.cal-cell.is-picked {
+  border-color: var(--ink);
+}
+
+.cal-cell-date {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: var(--radius-full);
+}
+
+.cal-dots {
+  display: flex;
+  gap: 3px;
+  min-height: 6px;
+}
+
+.cal-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--kind);
+  border-radius: var(--radius-full);
+}
+
+.cal-dot-skeleton {
+  width: 14px;
+  height: 6px;
+  border-radius: var(--radius-full);
+}
+
+.cal-detail {
+  margin-top: 20px;
+}
+
+.cal-detail-title {
+  margin-bottom: 8px;
+  padding: 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cal-muted {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.cal-detail > .cal-muted {
+  padding: 0 4px;
+}
+
+.cal-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cal-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-right: 10px;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+}
+
+.cal-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 0 10px 12px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.cal-bar {
+  flex: none;
+  width: 4px;
+  background: var(--kind);
+  border-radius: var(--radius-full);
+}
+
+.cal-item-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.cal-item-title {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cal-x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--muted);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+/* ---- 加一件事 ---- */
+.cal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cal-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cal-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.cal-kind.is-on {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.cal-range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.cal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.cal-field .sheet-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.cal-full {
+  width: 100%;
+}
