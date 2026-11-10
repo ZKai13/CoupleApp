@@ -120,6 +120,7 @@ function More() {
         { to: '/memories', icon: 'M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM21 15l-5-5-11 10M9 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z', title: '回忆' },
         { to: '/moods', icon: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01', title: '状态日历' },
         { to: '/question', icon: 'M5 5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-4 3v-3H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', title: '每日一问' },
+        { to: '/recap', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2', title: '年度回顾', hint: `${new Date().getFullYear()}` },
         { to: '/quiz', icon: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM9.5 9.5a2.5 2.5 0 0 1 4.8 1c0 1.7-2.3 2-2.3 3.5M12 17h.01', title: '默契小测验' },
         { to: '/savings', icon: 'M5 9a7 6 0 0 1 13-1.5h1.5v4H18a7 6 0 0 1-3 3.5V18h-3v-2h-2v2H7v-3a6.5 6 0 0 1-2-6zM9 7.5h4M15.5 10h.01', title: '一起存钱', hint: savingsHint },
         { to: '/wishes', icon: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z', title: '心愿清单', hint: wishesHint },
