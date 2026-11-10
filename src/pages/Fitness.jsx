@@ -252,7 +252,7 @@ function Fitness() {
   function renderPerson(p) {
     const workout = workoutOf(picked, p.id)
     const isMe = p.id === user.id
-    const cheers = [...(workout?.workout_cheers ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at))
+    const cheers = [...(workout?.workout_cheers ?? [])].sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? ''))
 
     return (
       <div key={p.id} className="fit-person">

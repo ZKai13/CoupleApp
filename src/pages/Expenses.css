@@ -342,6 +342,7 @@
 }
 
 .expenses-summary-balance {
+  min-width: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--primary-ink);
@@ -380,6 +381,8 @@
 }
 
 .expenses-settle {
+  flex: none;
+  white-space: nowrap;
   height: 32px;
   padding: 0 16px;
   font-size: 14px;
@@ -885,4 +888,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 20px;
+}
+
+/* 待确认:商家名字很长、没有空格(TNG 截图读出来的)也要换行,不被切掉 */
+.expenses-inbox-main .expenses-item-title {
+  overflow-wrap: anywhere;
 }

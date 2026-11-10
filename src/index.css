@@ -152,6 +152,23 @@ body {
   padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
 }
 
+/* 有右下角 + 的页面:再多留一个 + 的高度,滑到最下面时最后一行不会被 + 挡住 */
+#root:has(.fab) {
+  padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 80px);
+}
+
+/* 分页标签里有对方的名字(名字很长时):只排一行,太长就用"…" */
+.expenses-tab,
+.wishes-tab,
+.food-tab,
+.letters-tab {
+  min-width: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 h1,
 h2,
 p {

@@ -173,7 +173,7 @@ function Letters() {
       <div className="letters-tabs" role="tablist">
         {[
           { value: 'in', label: '收到的' },
-          { value: 'out', label: `写给${other}的` },
+          { value: 'out', label: '我写的' },
         ].map((t) => (
           <button key={t.value} role="tab" aria-selected={tab === t.value} className={`letters-tab${tab === t.value ? ' is-on' : ''}`} onClick={() => setTab(t.value)}>
             {t.label}
