@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { IDEA_KINDS, drawIdea } from '../lib/dateIdeas'
+import Sheet from '../components/Sheet'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
@@ -32,6 +34,8 @@ function Dates() {
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false) // 点过一次"取消约会",等第二次确认
   const [formError, setFormError] = useState('')
+  // 约会点子抽签:null = 没开;{ kind, idea, n }(n 每抽一次加 1,让卡片重新翻一次)
+  const [ideas, setIdeas] = useState(null)
 
   async function loadItems() {
     const { data, error } = await supabase.from('date_invites').select('*').order('starts_at')
@@ -73,6 +77,18 @@ function Dates() {
     setPlan(item.plan.length > 0 ? item.plan : [emptyStep()])
     setConfirmDelete(false)
     setFormError('')
+  }
+
+  function draw(kind, exceptId = null) {
+    setIdeas((prev) => ({ kind, idea: drawIdea(kind, exceptId), n: (prev?.n ?? 0) + 1 }))
+  }
+
+  // 就这个:打开发起约会,名字和建议的行程先填好
+  function useIdea(idea) {
+    setIdeas(null)
+    openAdd()
+    setTitle(idea.title)
+    if (idea.plan) setPlan(idea.plan.map((text) => ({ time: '', text })))
   }
 
   // 改行程里的某一条(field 是 'time' 或 'text')
@@ -177,6 +193,14 @@ function Dates() {
         </svg>
       </button>
 
+      {/* 没想法:抽一张约会点子 */}
+      <button className="dates-idea-entry" onClick={() => draw('all')}>
+        <span className="dates-idea-entry-text">没想法?抽一个约会点子</span>
+        <svg width="7" height="12" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M1 1l6 6-6 6" />
+        </svg>
+      </button>
+
       {error && <p className="shopping-error" role="alert">出错了:{error}</p>}
 
       {!loaded && <SkeletonRows count={2} height={140} lead={0} lines={2} className="dates-skeleton" />}
@@ -195,6 +219,45 @@ function Dates() {
           <h2 className="shopping-section-label">以前的 · {past.length}</h2>
           <ul className="dates-list is-past">{past.map(renderCard)}</ul>
         </>
+      )}
+
+      {ideas && (
+        <Sheet title="约会点子" onClose={() => setIdeas(null)}>
+          <div className="dates-idea-kinds" role="radiogroup" aria-label="种类">
+            {IDEA_KINDS.map((k) => (
+              <button
+                key={k.value}
+                role="radio"
+                aria-checked={ideas.kind === k.value}
+                className={`dates-idea-kind${ideas.kind === k.value ? ' is-on' : ''}`}
+                onClick={() => draw(k.value)}
+              >
+                {k.label}
+              </button>
+            ))}
+          </div>
+          {/* key 每抽一次都变:卡片重新翻一次 */}
+          <article key={ideas.n} className="dates-idea-card">
+            <span className="dates-idea-tag">{IDEA_KINDS.find((k) => k.value === ideas.idea.kind)?.label}</span>
+            <h3 className="dates-idea-title">{ideas.idea.title}</h3>
+            <p className="dates-idea-note">{ideas.idea.note}</p>
+            {ideas.idea.plan && (
+              <ol className="dates-idea-plan">
+                {ideas.idea.plan.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            )}
+          </article>
+          <div className="dates-idea-actions">
+            <button className="dates-idea-again" onClick={() => draw(ideas.kind, ideas.idea.id)}>
+              再抽一张
+            </button>
+            <button className="sheet-primary" onClick={() => useIdea(ideas.idea)}>
+              就这个
+            </button>
+          </div>
+        </Sheet>
       )}
 
       {/* 对方发来的:看内容 + 回应(还没过的才能回应) */}

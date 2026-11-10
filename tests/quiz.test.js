@@ -32,3 +32,16 @@ test('算分和默契度', () => {
   assert.equal(matchPercent([s]), 60)
   assert.equal(matchPercent([]), null)
 })
+
+import { DATE_IDEAS, IDEA_KINDS, drawIdea } from '../src/lib/dateIdeas.js'
+
+test('约会点子:id 不重复、种类都认得、抽的时候不重复刚刚那张', () => {
+  assert.equal(new Set(DATE_IDEAS.map((i) => i.id)).size, DATE_IDEAS.length)
+  const kinds = IDEA_KINDS.map((k) => k.value)
+  for (const idea of DATE_IDEAS) assert.ok(kinds.includes(idea.kind), idea.title)
+  for (let n = 0; n < 50; n++) {
+    const a = drawIdea('home')
+    assert.equal(a.kind, 'home')
+    assert.notEqual(drawIdea('home', a.id).id, a.id)
+  }
+})
