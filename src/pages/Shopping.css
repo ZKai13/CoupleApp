@@ -50,6 +50,8 @@
 }
 
 .shopping-check:checked {
+  /* 勾下去:勾勾从小变大"啪"一下(很快,逛超市会连点很多次) */
+  animation: shopping-check-pop 200ms var(--ease-out);
   background-color: var(--ink);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
   border-color: var(--ink);
@@ -119,4 +121,19 @@
 .shopping-added {
   font-size: 14px;
   color: var(--muted);
+}
+
+@keyframes shopping-check-pop {
+  from {
+    background-size: 4px;
+  }
+  to {
+    background-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shopping-check:checked {
+    animation: none;
+  }
 }

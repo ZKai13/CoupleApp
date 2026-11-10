@@ -131,7 +131,10 @@ function StatusCard() {
             <span className="skeleton status-skeleton" />
           </span>
         ) : label ? (
-          <span className="status-mood">{label}</span>
+          // key 跟着字变:换了状态就是新的一行,淡淡地浮上来(对方刚更新,看得出来)
+          <span key={label} className="status-mood is-swapping">
+            {label}
+          </span>
         ) : (
           <span className="status-mood is-empty">{isMe ? '点这里选' : '还没选'}</span>
         )}

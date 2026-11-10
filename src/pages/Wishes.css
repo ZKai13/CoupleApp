@@ -60,6 +60,7 @@
 }
 
 .wishes-item {
+  position: relative; /* 印章盖在卡片上面 */
   display: flex;
   align-items: center;
   gap: 12px;
@@ -305,4 +306,14 @@ button.wishes-main {
 
 .wishes-send:disabled {
   background: var(--primary-disabled);
+}
+
+/* 帮 ta 实现的那一下:胭脂色的圆章盖在卡片右边(盖下去的动画在 Graphics.css 的 gfx-stamp) */
+.wishes-stamp {
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  margin-top: -36px;
+  --seal-bg: var(--surface-soft);
+  pointer-events: none;
 }

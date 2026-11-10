@@ -5,7 +5,7 @@ import { useProfile } from '../lib/ProfileContext'
 import { vanish } from '../lib/vanish'
 import TopNav from '../components/TopNav'
 import SkeletonRows from '../components/SkeletonRows'
-import { Doodle, Icon, Knot } from '../components/Graphics'
+import { Doodle, Icon, Knot, Seal } from '../components/Graphics'
 import Avatar from '../components/Avatar'
 import { dayLabel, timeLabel } from '../lib/dates'
 import './Wishes.css'
@@ -19,6 +19,7 @@ function shortDate(iso) {
 // 心愿清单:我和 ta 各自的心愿。只能写自己的;对方的心愿可以按"帮 ta 实现"
 function Wishes() {
   const { user, partner, partnerName, getProfile } = useProfile()
+  const [stampingId, setStampingId] = useState(null) // 正在盖"实现了"印章的那一个
   const [items, setItems] = useState([])
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState('')
@@ -161,6 +162,12 @@ function Wishes() {
       setError(error.message)
       return
     }
+    // 帮 ta 实现:先在卡片上盖一个"实现了"的章,停一下,再移去"实现了"那一组
+    if (fields.is_done && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setStampingId(item.id)
+      await new Promise((r) => setTimeout(r, 900))
+      setStampingId(null)
+    }
     // 从这一组慢慢淡出,再出现在另一组
     await vanish(`wish-${item.id}`, () =>
       setItems((all) => all.map((x) => (x.id === item.id ? { ...x, ...fields } : x))),
@@ -191,12 +198,13 @@ function Wishes() {
     )
     return (
       <li key={item.id} className={`wishes-item${item.is_done ? ' is-done' : ''}`} data-vanish={`wish-${item.id}`}>
+        {stampingId === item.id && <Seal number="实现" unit="了" size={72} stamp className="wishes-stamp" />}
         {/* 点一下打开:看留言、留言;自己的心愿在里面还可以改 */}
         <button type="button" className="wishes-main" onClick={() => openView(item)} aria-label={`打开 ${item.title}`}>
           {body}
         </button>
         {/* 对方的心愿:帮 ta 实现;实现了的(谁的都一样)可以改回来 */}
-        {!mine && !item.is_done && (
+        {!mine && !item.is_done && stampingId !== item.id && (
           <button type="button" className="wishes-grant" onClick={() => toggleDone(item)}>
             帮{other}实现
           </button>

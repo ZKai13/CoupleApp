@@ -60,6 +60,9 @@ function DailyPhotoCompose({ preview, busy, error, onSend, onClose }) {
   )
 }
 
+// 刚拍好、刚送来的照片(两分钟内)
+const isFresh = (photo) => Date.now() - new Date(photo.created_at).getTime() < 2 * 60 * 1000
+
 // 今天两个人的"每天一张"(首页"今天"卡片用)。null = 还没运行 daily_photos.sql,整个功能先藏起来
 export function useTodayPhotos() {
   const [rows, setRows] = useState(undefined)
@@ -123,7 +126,12 @@ export function TodayPhoto({ name, isMe, photo, url, onSaved }) {
         aria-label={photo ? `看${name}今天的一张` : isMe ? '拍今天的一张' : `${name}今天还没拍`}
         onClick={() => (photo ? setViewing(true) : inputRef.current?.click())}
       >
-        {photo && url ? <img src={url} alt="" /> : isMe && !photo ? <Icon name="camera" size={20} /> : null}
+        {photo && url ? (
+          // 刚拍的(两分钟内):照片像拍立得一样慢慢"显影"出来;以前的直接显示
+          <img src={url} alt="" className={isFresh(photo) ? 'is-developing' : undefined} />
+        ) : isMe && !photo ? (
+          <Icon name="camera" size={20} />
+        ) : null}
       </button>
       {isMe && <input ref={inputRef} type="file" accept="image/*" hidden onChange={pick} />}
 
@@ -141,4 +149,3 @@ export function TodayPhoto({ name, isMe, photo, url, onSaved }) {
     </>
   )
 }
-

@@ -94,7 +94,7 @@ function Reveal({ round, me, them, score: s, other, onClose }) {
           const meRight = me.guess[k] === them.mine[k]
           const themRight = them.guess[k] === me.mine[k]
           return (
-            <li key={id} className="quiz-reveal-item">
+            <li key={id} className="quiz-reveal-item" style={{ '--i': k }}>
               <p className="quiz-reveal-q">{q.q}</p>
               <p className="quiz-reveal-row">
                 <span className="quiz-who">你</span>

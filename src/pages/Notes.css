@@ -235,3 +235,31 @@
   margin-bottom: 6px;
   border-radius: var(--radius-full);
 }
+
+/* 新的纸条:从下面轻轻冒上来,不是突然出现 */
+.note-row.is-new {
+  animation: note-rise 320ms var(--ease-out);
+}
+
+@keyframes note-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-row.is-new {
+    animation-name: note-fade;
+  }
+}
+
+@keyframes note-fade {
+  from {
+    opacity: 0;
+  }
+}

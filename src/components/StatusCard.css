@@ -205,3 +205,31 @@ button.status-main {
 .status-mood-option.is-custom {
   border-style: dashed;
 }
+
+/* 状态换了:新的字从下面一点点浮上来、淡入(很短,只是让人感觉到"刚刚变了") */
+.status-mood.is-swapping {
+  animation: status-swap 260ms var(--ease-out);
+}
+
+@keyframes status-swap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-mood.is-swapping {
+    animation-name: status-fade;
+  }
+}
+
+@keyframes status-fade {
+  from {
+    opacity: 0;
+  }
+}

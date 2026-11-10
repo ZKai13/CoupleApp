@@ -5,6 +5,7 @@ import { useProfile } from '../lib/ProfileContext'
 import { NUDGES, nudgeLabel } from '../lib/nudges'
 import { timeLabel } from '../lib/dates'
 import Sheet from './Sheet'
+import { vanish } from '../lib/vanish'
 import './NudgeCard.css'
 
 const WINDOW_HOURS = 12 // 只看最近 12 小时的(昨晚的"想抱抱",今天下午就不用再显示)
@@ -38,12 +39,14 @@ export function NudgeBanner({ nudges }) {
 
   async function ack() {
     const ackedAt = new Date().toISOString()
-    setRows((list) => list.map((r) => (r.id === theirs.id ? { ...r, acked_at: ackedAt } : r)))
-    await supabase.from('nudges').update({ acked_at: ackedAt }).eq('id', theirs.id)
+    const id = theirs.id
+    supabase.from('nudges').update({ acked_at: ackedAt }).eq('id', id)
+    // 按了收到:这一条慢慢淡出、下面的滑上来补位,不是突然不见
+    await vanish(`nudge-${id}`, () => setRows((list) => list.map((r) => (r.id === id ? { ...r, acked_at: ackedAt } : r))))
   }
 
   return (
-    <div className="nudge-incoming">
+    <div className="nudge-incoming" data-vanish={`nudge-${theirs.id}`}>
       <span className="nudge-incoming-text">
         <strong>
           {partnerName ?? 'ta'} {nudgeLabel(theirs.kind)}

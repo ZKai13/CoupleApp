@@ -243,3 +243,26 @@
   font-weight: 700;
   color: var(--primary-ink);
 }
+
+/* 揭晓:一题一题浮上来(每题晚 60ms),像翻牌 */
+.quiz-reveal-item {
+  animation: quiz-reveal-in 320ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+@keyframes quiz-reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz-reveal-item {
+    animation: none;
+  }
+}

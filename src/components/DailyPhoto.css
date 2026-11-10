@@ -144,3 +144,23 @@
   height: 100%;
   object-fit: cover;
 }
+
+/* 拍立得显影:刚拍的照片从一片淡色慢慢浮出来(一天只有一两次,可以慢一点) */
+.today-photo img.is-developing {
+  animation: daily-develop 1400ms var(--ease-out) both;
+}
+
+@keyframes daily-develop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .today-photo img.is-developing {
+    animation-duration: 300ms;
+  }
+}
