@@ -5,12 +5,16 @@ import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary'
 import { registerServiceWorker } from './lib/push'
 import { installSheetGestures } from './lib/sheetGestures'
+import { installOutbox } from './lib/outbox'
 
 // 装好在后台收通知的小程序(Service Worker)
 registerServiceWorker()
 
 // 所有从下面升起的面板:可以往下拉关掉,按 × 也会滑下去(lib/sheetGestures.js)
 installSheetGestures()
+
+// 没网络时记下的东西:有网络了自动补送(lib/outbox.js)
+installOutbox()
 
 // app 开着的时候刚好发布了新版本:旧版本要的页面文件已经不在了,下载会失败。
 // 这时重新载入一次,换成新版本(10 秒内只重来一次,免得一直重新载入)

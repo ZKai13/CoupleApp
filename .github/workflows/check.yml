@@ -1,0 +1,40 @@
+# 自动检查:每次推代码到 GitHub、或开 PR,GitHub 会借一台电脑帮我们跑一次下面这些。
+# 有一样没过,PR 上就会出现红叉,合并前就知道哪里坏了。
+name: 自动检查
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. 把代码拿下来
+      - uses: actions/checkout@v4
+
+      # 2. 装 Node.js(和电脑上用的同一个大版本)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # 3. 照 package-lock.json 装好套件
+      - run: npm ci
+
+      # 4. 代码检查(oxlint):抓写错的地方,例如 hook 用错
+      - name: 代码检查
+        run: npm run lint
+
+      # 5. 测试:记账、饮食、测验……的计算,还有"资料库请求有没有真的送出"
+      - name: 测试
+        run: npm test
+
+      # 6. 打包:确定 Vercel 部署时不会失败
+      - name: 打包
+        run: npm run build
+        env:
+          # 打包需要这两个,随便给一个就好(真的值在 Vercel 上)
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-placeholder

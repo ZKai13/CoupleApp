@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
+import { insertOrQueue, useOutbox } from './outbox'
 
 // 今天 0 点(手机的本地时间),变成数据库认得的时间格式
 function startOfToday() {
@@ -42,14 +43,27 @@ export function useMissYou(userId) {
   }, [load])
 
   // 点一下:先在画面上 +1(不用等网络),再存进数据库;存失败就重新读一次,把数字改回对的
+  // 没网络:先放进待寄信箱,有网络自动补送。画面上照样 +1(改由下面"待寄的次数"算)
   const send = useCallback(async () => {
     setSenders((list) => [...list, userId])
-    const { error } = await supabase.from('miss_you').insert({})
+    const { error, queued } = await insertOrQueue('miss_you', {})
     if (error) load()
+    // 放进待寄信箱了:这一下改由 waiting 来算,先把刚刚 +1 的拿掉,不然会算两次
+    else if (queued) setSenders((list) => list.filter((_, i) => i !== list.lastIndexOf(userId)))
   }, [userId, load])
 
+  // 还在待寄信箱里、今天按的:也算进"今天几次"
+  const today = startOfToday()
+  const waiting = useOutbox('miss_you').filter((x) => x.row.created_at >= today).length
+  // 补送出去了(待寄的变少):重新拿一次,改成数据库里的数字
+  const lastWaiting = useRef(waiting)
+  useEffect(() => {
+    if (waiting < lastWaiting.current) load()
+    lastWaiting.current = waiting
+  }, [waiting, load])
+
   return {
-    mine: senders.filter((id) => id === userId).length,
+    mine: senders.filter((id) => id === userId).length + waiting,
     theirs: senders.filter((id) => id !== userId).length,
     send,
   }

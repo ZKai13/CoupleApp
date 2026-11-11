@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useRealtime } from '../lib/useRealtime'
+import { insertOrQueue, isNetworkError, loadCache, queued, saveCache } from '../lib/outbox'
 import { useProfile } from '../lib/ProfileContext'
 import { dayHeading, daysBetween, parseDate, shiftMonth, timeLabel, toDateStr, today, todayStr } from '../lib/dates'
 import { CATEGORIES, countCategoryUse, getCategory, guessCategory, topCategories } from '../lib/categories'
@@ -40,9 +41,9 @@ function dateChipLabel(dateStr) {
 // 帮朋友垫钱时"我们"占几份:我的账本 = 我一个(1 份),我们的账本 = 两个人(2 份)
 const shareFor = (tab) => (tab === 'mine' ? 1 : 2)
 
-// 刚记、还在存的那一笔:先用临时 id("temp-..."),数据库存好、重新拿列表后才换成真的 id
+// 刚记、还在存的那一笔(或没网络、还在待寄信箱里的):还不能改、不能删
 function isTemp(item) {
-  return String(item.id).startsWith('temp-')
+  return Boolean(item.pending)
 }
 
 // 分(整数)变成 "12.50" 这样给人看的元
@@ -58,9 +59,10 @@ function money(cents) {
 
 function Expenses() {
   const { user, partner, getProfile, partnerName } = useProfile()
-  const [allItems, setAllItems] = useState([])
+  // 一打开先放上次存在手机上的账(马上看得到,没网络也看得到),新的拿回来再换掉
+  const [allItems, setAllItems] = useState(() => loadCache('expenses') ?? [])
   const [settlements, setSettlements] = useState([]) // 还款记录
-  const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
+  const [loaded, setLoaded] = useState(() => loadCache('expenses') !== null) // 有东西可以显示了没(没有就显示骨架屏)
   const [settleOpen, setSettleOpen] = useState(false) // 结清弹窗开了没
   const [settleAmount, setSettleAmount] = useState('') // 这次还多少(元)
   const [title, setTitle] = useState('')
@@ -107,6 +109,15 @@ function Expenses() {
       reloadLaterRef.current = true
       return
     }
+    // 手机知道自己没网络:不用去拿(会一直重试好几秒),直接用手机上的
+    if (!navigator.onLine) {
+      const have = loadCache('expenses') ?? []
+      const ids = new Set(have.map((r) => r.id))
+      const waiting = queued('expenses').filter((r) => !ids.has(r.id)).map((r) => ({ ...r, paid_by: user.id, pending: true, queued: true }))
+      setAllItems([...waiting, ...have])
+      setLoaded(true)
+      return
+    }
     // 四样一起拿(不用一样等完才拿下一样)
     const [items, paid, inbox, fixed] = await Promise.all([
       supabase.from('expenses').select('*').order('spent_on', { ascending: false }).order('created_at', { ascending: false }),
@@ -116,13 +127,31 @@ function Expenses() {
       // 固定支出:还没运行 recurring_expenses.sql 时会出错,就当没有这个功能
       supabase.from('recurring_expenses').select('*').order('day_of_month', { ascending: true }),
     ])
-    if (items.error) setError(items.error.message)
-    else setAllItems(items.data)
+    // 没网络:先拿上次存在手机上的账出来看;有网络就顺便存一份新的
+    let rows = items.data
+    if (items.error) {
+      if (isNetworkError(items.error)) rows = loadCache('expenses') ?? []
+      else setError(items.error.message)
+    } else saveCache('expenses', rows)
+    // 还在待寄信箱里的(没网络时记的):也放进列表,标"等待送出"
+    if (rows) {
+      const have = new Set(rows.map((r) => r.id))
+      const waiting = queued('expenses')
+        .filter((r) => !have.has(r.id))
+        .map((r) => ({ ...r, paid_by: user.id, pending: true, queued: true }))
+      setAllItems([...waiting, ...rows])
+    }
     if (paid.data) setSettlements(paid.data)
     setPending(inbox.data ?? [])
     setRecurring(fixed.error ? null : fixed.data)
     setLoaded(true)
   }
+
+  // 待寄信箱补送完(有网络了):重新拿一次,"等待送出"的换成真的
+  useEffect(() => {
+    window.addEventListener('outbox-change', loadItems)
+    return () => window.removeEventListener('outbox-change', loadItems)
+  }, [])
 
   // 实时同步:对方记了一笔,这边马上看到(一次改好几张表也只重拿一次)
   useRealtime('expenses_changes', ['expenses', 'settlements', 'pending_expenses', 'recurring_expenses'], loadItems)
@@ -614,14 +643,16 @@ function Expenses() {
       document.querySelectorAll('[data-flip]').forEach((el) => {
         before[el.dataset.flip] = el.getBoundingClientRect().top
       })
-      const tempId = `temp-${Date.now()}`
-      const temp = { ...fields, id: tempId, is_private: isMine, paid_by: user.id, created_at: new Date().toISOString() }
+      // id 在手机上先给好:没网络时先放进待寄信箱,之后补送也不会变成两笔
+      const tempId = crypto.randomUUID()
+      const temp = { ...fields, id: tempId, is_private: isMine, paid_by: user.id, created_at: new Date().toISOString(), pending: true }
       if (from) flyRef.current = { id: tempId, from, text: `RM${yuan(fields.amount_cents)}`, before }
       setAllItems((list) => [temp, ...list])
       setOpen(false)
 
-      // paid_by 不用写,数据库会自动填成当前登入的人
-      const { error } = await supabase.from('expenses').insert({ ...fields, is_private: isMine })
+      // paid_by 不用写,数据库会自动填成当前登入的人。没网络:先存在手机上,有网络自动补送
+      const { error, queued: isQueued } = await insertOrQueue('expenses', { ...fields, id: tempId, is_private: isMine })
+      if (isQueued) setAllItems((list) => list.map((item) => (item.id === tempId ? { ...item, queued: true } : item)))
       if (error) {
         flyRef.current = null
         setAllItems((list) => list.filter((item) => item.id !== tempId))
@@ -931,6 +962,7 @@ function Expenses() {
                   <div className="expenses-item-body">
                     <p className="expenses-item-title">{item.title}</p>
                     <p className="expenses-item-meta">
+                      {item.queued && <span className="expenses-queued">等待送出 · </span>}
                       {getPayment(item.payment_method) && `${getPayment(item.payment_method).label} · `}
                       {item.fronted_cents > 0 && `垫 RM${yuan(item.fronted_cents)}${item.fronted_repaid_at ? ' 已还' : ''} · `}
                       {timeLabel(item.created_at)}
