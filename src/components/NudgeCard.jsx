@@ -40,9 +40,14 @@ export function NudgeBanner({ nudges }) {
   async function ack() {
     const ackedAt = new Date().toISOString()
     const id = theirs.id
-    supabase.from('nudges').update({ acked_at: ackedAt }).eq('id', id)
-    // 按了收到:这一条慢慢淡出、下面的滑上来补位,不是突然不见
-    await vanish(`nudge-${id}`, () => setRows((list) => list.map((r) => (r.id === id ? { ...r, acked_at: ackedAt } : r))))
+    // 存进数据库 + 这一条慢慢淡出(下面的滑上来补位),两件事一起做。
+    // 注意:supabase 的请求要 await(或 .then)才会真的送出去,只写一行不会送!
+    const [{ error }] = await Promise.all([
+      supabase.from('nudges').update({ acked_at: ackedAt }).eq('id', id),
+      vanish(`nudge-${id}`, () => setRows((list) => list.map((r) => (r.id === id ? { ...r, acked_at: ackedAt } : r)))),
+    ])
+    // 没存成功(例如没网络):放回来,可以再按一次
+    if (error) setRows((list) => list.map((r) => (r.id === id ? { ...r, acked_at: null } : r)))
   }
 
   return (
