@@ -13,12 +13,17 @@ const pages = {
   Anniversary: () => import('./pages/Anniversary'),
   Notes: () => import('./pages/Notes'),
   Feedback: () => import('./pages/Feedback'),
-  More: () => import('./pages/More'),
   Expenses: () => import('./pages/Expenses'),
   Analysis: () => import('./pages/Analysis'),
   Wishlist: () => import('./pages/Wishlist'),
   Wishes: () => import('./pages/Wishes'),
   Food: () => import('./pages/Food'),
+  Savings: () => import('./pages/Savings'),
+  DailyPhotos: () => import('./pages/DailyPhotos'),
+  Quiz: () => import('./pages/Quiz'),
+  Recap: () => import('./pages/Recap'),
+  Letters: () => import('./pages/Letters'),
+  Calendar: () => import('./pages/Calendar'),
   Memories: () => import('./pages/Memories'),
   Question: () => import('./pages/Question'),
   Moods: () => import('./pages/Moods'),
@@ -31,12 +36,17 @@ const Shopping = lazy(pages.Shopping)
 const Anniversary = lazy(pages.Anniversary)
 const Notes = lazy(pages.Notes)
 const Feedback = lazy(pages.Feedback)
-const More = lazy(pages.More)
 const Expenses = lazy(pages.Expenses)
 const Analysis = lazy(pages.Analysis)
 const Wishlist = lazy(pages.Wishlist)
 const Wishes = lazy(pages.Wishes)
 const Food = lazy(pages.Food)
+const Savings = lazy(pages.Savings)
+const DailyPhotos = lazy(pages.DailyPhotos)
+const Quiz = lazy(pages.Quiz)
+const Recap = lazy(pages.Recap)
+const Letters = lazy(pages.Letters)
+const Calendar = lazy(pages.Calendar)
 const Memories = lazy(pages.Memories)
 const Question = lazy(pages.Question)
 const Moods = lazy(pages.Moods)
@@ -107,13 +117,20 @@ function App() {
             <Route path="/wishlist" element={<Wishlist />} />
             <Route path="/wishes" element={<Wishes />} />
             <Route path="/food" element={<Food />} />
+            <Route path="/savings" element={<Savings />} />
+            <Route path="/daily" element={<DailyPhotos />} />
+            <Route path="/quiz" element={<Quiz />} />
+            <Route path="/recap" element={<Recap />} />
+            <Route path="/letters" element={<Letters />} />
+            <Route path="/calendar" element={<Calendar />} />
             <Route path="/memories" element={<Memories />} />
             <Route path="/question" element={<Question />} />
             <Route path="/moods" element={<Moods />} />
             <Route path="/dates" element={<Dates />} />
             <Route path="/fitness" element={<Fitness />} />
             <Route path="/map" element={<Places />} />
-            <Route path="/more" element={<More />} />
+            {/* "更多"现在是底部面板(TabBar 里),以前的网址回首页 */}
+            <Route path="/more" element={<Navigate to="/" replace />} />
             {/* 乱输的网址,一律回到首页 */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

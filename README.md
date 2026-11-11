@@ -66,6 +66,13 @@
 | 小纸条和未读红点 | `notes.sql` → `unread.sql` |
 | 意见单 | `feedback.sql` |
 | 记账 | `expenses.sql` → `expenses_private.sql` → `settlements.sql` → `expenses_category.sql` → `expenses_update.sql` → `expenses_payment.sql` → `expenses_category_more.sql` → `expenses_private_shared.sql` → `expenses_fronted.sql` |
+| 固定支出 | `recurring_expenses.sql` |
+| 一起存钱 | `savings.sql` |
+| 每天一张 | `daily_photos.sql`(会建私人存储桶 `daily`),通知要建 Webhook `notify_daily_photos` |
+| 我现在需要… | `nudges.sql`,通知要建 Webhook `notify_nudges`(Insert + Update) |
+| 默契小测验 | `quiz.sql`,通知要建 Webhook `notify_quiz` |
+| 时光胶囊 | `letters.sql`,通知要建 Webhook `notify_letters` |
+| 日历 | `calendar_events.sql` |
 | 想吃想看(以前叫心愿清单) | `wishlist.sql` → `wishlist_price_area.sql` → `wishlist_release_date.sql` → `wishlist_photo_location.sql` |
 | 心愿清单 + 留言 | `wishes.sql`(重复跑也没关系) |
 | 回忆 | `memories.sql` → `memories_tag.sql` |
@@ -73,7 +80,7 @@
 | 今天的状态 | `daily_status.sql` → `daily_status_custom.sql` |
 | 每日一问 | `daily_questions.sql` |
 | 想你 | `miss_you.sql` |
-| 饮食 | `meals.sql`,然后部署 Edge Function `food-estimate`(Secrets 放 `GEMINI_API_KEY`) |
+| 饮食、拍收据记账 | `meals.sql`,然后部署 Edge Function `food-estimate`(Secrets 放 `GEMINI_API_KEY`,可选 `GEMINI_MODEL`) |
 | 快捷指令自动记账 | `quick_expense.sql`,然后照 [SHORTCUTS_SETUP.md](SHORTCUTS_SETUP.md) 部署 `quick-expense` |
 | 通知 | `push.sql`,然后照 [supabase/PUSH_SETUP.md](supabase/PUSH_SETUP.md) 设置 Edge Function 和 Webhook |
 

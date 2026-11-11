@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { dayKey, dayLabel, timeLabel } from '../lib/dates'
@@ -47,6 +47,12 @@ function Notes() {
 
     return () => supabase.removeChannel(channel)
   }, [])
+
+  // 打开页面以后才进来的纸条(对方刚发、自己刚发):从下面冒上来。一开始就有的不用动
+  const seenRef = useRef(null)
+  useEffect(() => {
+    if (loaded) seenRef.current = new Set(notes.map((n) => n.id))
+  }, [notes, loaded])
 
   // 纸条变多时,自动滚到最底下
   useEffect(() => {
@@ -109,7 +115,7 @@ function Notes() {
             <div key={note.id} data-vanish={`note-${note.id}`}>
               {newDay && <p className="notes-day">{dayLabel(note.created_at)}</p>}
 
-              <div className={`note-row${mine ? ' is-mine' : ''}`}>
+              <div className={`note-row${mine ? ' is-mine' : ''}${seenRef.current && !seenRef.current.has(note.id) ? ' is-new' : ''}`}>
                 {!mine && <Avatar url={author?.avatar_url} name={author?.name} size={32} />}
 
                 <div className="note-body">

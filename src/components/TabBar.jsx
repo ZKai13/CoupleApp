@@ -1,5 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, lazy, Suspense } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { MORE_ROUTES } from '../lib/moreLinks'
+// 更多面板用到才下载(首页打开更快);手指一按下"更多"就先开始下载
+const loadMorePanel = () => import('./MorePanel')
+const MorePanel = lazy(loadMorePanel)
 import { supabase } from '../lib/supabase'
 import './TabBar.css'
 
@@ -22,7 +26,7 @@ const TABS = [
     to: '/more',
     icon: 'M5 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM15 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM5 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM15 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z',
     label: '更多',
-    also: ['/shopping', '/anniversary', '/feedback', '/wishlist', '/wishes', '/memories', '/food'],
+    also: MORE_ROUTES, // 底下全部的功能(lib/moreLinks.js)
   },
 ]
 
@@ -70,8 +74,13 @@ function TabBar() {
   const lastTargetRef = useRef(0) // 底色最近一次被安排去的那一格
   // 拖动途中,底色经过哪一格,那一格的图标就先亮起来
   const [previewIndex, setPreviewIndex] = useState(null)
+  // "更多"不换页:从下面拉出面板
+  const [panelOpen, setPanelOpen] = useState(false)
 
   const activeIndex = TABS.findIndex((tab) => [tab.to, ...(tab.also ?? [])].includes(pathname))
+  // 面板关掉时(可能已经换了页)要拿最新的这一页
+  const activeIndexRef = useRef(activeIndex)
+  activeIndexRef.current = activeIndex
   const shownIndex = previewIndex ?? activeIndex
 
   // 相邻两格之间的距离(像素)。用量的,所以屏幕多宽都准
@@ -217,7 +226,8 @@ function TabBar() {
     setPreviewIndex(null)
     // 松手:缩回原大小,同时用弹簧滑到那一格(带着手指的速度,有一点回弹)
     settleTo(target, velocity)
-    if (target !== activeIndex && !TABS[target].soon) navigate(TABS[target].to)
+    if (TABS[target].to === '/more') setPanelOpen(true)
+    else if (target !== activeIndex && !TABS[target].soon) navigate(TABS[target].to)
   }
 
   function onPointerCancel() {
@@ -351,6 +361,7 @@ function TabBar() {
   }, [pathname])
 
   return (
+    <>
     <nav
       className="tab-bar"
       ref={navRef}
@@ -401,6 +412,22 @@ function TabBar() {
         }
 
         const active = index === shownIndex
+        // "更多":按钮,打开底部面板(键盘按 Enter 也一样)
+        if (tab.to === '/more') {
+          return (
+            <button
+              key={tab.to}
+              type="button"
+              className={`tab-bar-item${active || panelOpen ? ' active' : ''}`}
+              aria-haspopup="dialog"
+              aria-expanded={panelOpen}
+              onPointerDown={loadMorePanel}
+              onClick={() => setPanelOpen(true)}
+            >
+              {content}
+            </button>
+          )
+        }
         return (
           <Link key={tab.to} to={tab.to} draggable={false} className={`tab-bar-item${active ? ' active' : ''}`}>
             {content}
@@ -408,6 +435,17 @@ function TabBar() {
         )
       })}
     </nav>
+    {panelOpen && (
+      <Suspense fallback={null}>
+      <MorePanel
+        onClose={() => {
+          setPanelOpen(false)
+          settleTo(Math.max(activeIndexRef.current, 0)) // 底色回到现在这一页
+        }}
+      />
+      </Suspense>
+    )}
+    </>
   )
 }
 

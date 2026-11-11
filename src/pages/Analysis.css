@@ -67,7 +67,9 @@
 
 .analysis-total {
   font-family: var(--font-display);
-  font-size: 48px;
+  /* 金额很大时(七位数)小一点,不会超出屏幕 */
+  font-size: clamp(32px, 11vw, 48px);
+  overflow-wrap: anywhere;
   font-weight: 800;
   line-height: 1.1;
 }

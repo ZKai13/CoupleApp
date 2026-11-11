@@ -52,3 +52,44 @@ export function topCategories(count, selected) {
   if (selected && !top.some((c) => c.value === selected)) top[count - 1] = getCategory(selected)
   return top
 }
+
+// ---- 分类自动猜:打名字时帮忙选好分类 ----
+// 先看以前记过的账(一样或差不多的名字,当时选了什么);没有的话再看常见的关键字。
+// 规则有先后:grabfood 要先算"吃饭",才轮到 grab 算"交通"
+const KEYWORDS = [
+  ['food', /grab ?food|food ?panda|shopee ?food|外卖/],
+  ['drink', /coffee|kopi|\bteh\b|boba|bubble ?tea|奶茶|咖啡|饮料|零食|蛋糕|甜品|雪糕|冰淇淋|ice ?cream|zus|tealive|chagee|starbucks|星巴克|mixue|蜜雪|luckin|瑞幸|chatime|gong ?cha|贡茶|dessert|snack/],
+  ['transport', /grab|taxi|petrol|petronas|\bshell\b|caltex|\bbhp\b|parking|\btoll\b|\blrt\b|\bmrt\b|\bktm\b|\bbus\b|打油|油钱|加油|停车|过路费|车费|打车|地铁|巴士|火车|德士/],
+  ['travel', /hotel|酒店|airasia|机票|flight|agoda|booking\.com|airbnb|旅行|旅游|民宿/],
+  ['bills', /电话费|话费|电费|水费|wifi|unifi|maxis|digi|celcom|hotlink|umobile|u mobile|yes ?5g|netflix|spotify|youtube|icloud|disney|订阅|subscription|\btnb\b|astro|房租|\brent\b|账单|bill/],
+  ['health', /药|pharmacy|guardian|watsons|clinic|klinik|诊所|医院|hospital|看医生|牙医|dental/],
+  ['study', /书|\bbooks?\b|popular|mph|文具|stationery|print|打印|学费|tuition|课本|课程|course/],
+  ['gift', /礼物|gift|花束|flower|生日礼/],
+  ['fun', /电影|movie|cinema|\bgsc\b|\btgv\b|\bmbo\b|ktv|karaoke|卡拉ok|game|steam|游戏|演唱会|concert|门票|ticket|bowling|保龄球/],
+  ['home', /99 ?speedmart|mydin|lotus|aeon|giant|tesco|jaya ?grocer|village ?grocer|econsave|日用品|纸巾|洗衣|洗发|沐浴|超市|grocer|mr ?diy|ikea|daiso|家用/],
+  ['shopping', /shopee|lazada|taobao|淘宝|uniqlo|h&m|zara|衣服|裤|鞋|包包|化妆品|sephora|电子|耳机|手机壳/],
+  ['food', /mamak|nasi|roti|\bmee\b|kuey ?teow|laksa|饭|面|粉|火锅|早餐|午餐|晚餐|宵夜|烧烤|kfc|mcd|mcdonald|麦当劳|肯德基|pizza|sushi|寿司|restaurant|餐|吃|bak ?kut ?teh|肉骨茶|chicken rice|鸡饭|dim ?sum|点心|kopitiam|haidilao|海底捞|subway|texas|burger|汉堡/],
+]
+
+const norm = (s) => String(s ?? '').trim().toLowerCase()
+
+// history:以前的账 [{ title, category }]。猜不到就回 null(不要乱改用户选的)
+export function guessCategory(title, history = []) {
+  const t = norm(title)
+  if (!t) return null
+
+  // 1. 以前记过一模一样的名字:用最常选的那个
+  // 2. 没有的话,名字互相包含(例如"海底捞 Pavilion"和"海底捞")也算
+  for (const match of [(h) => h === t, (h) => h.length >= 2 && t.length >= 2 && (h.includes(t) || t.includes(h))]) {
+    const count = {}
+    for (const item of history) {
+      if (item?.category && match(norm(item.title))) count[item.category] = (count[item.category] ?? 0) + 1
+    }
+    const best = Object.entries(count).sort((a, b) => b[1] - a[1])[0]
+    if (best) return best[0]
+  }
+
+  // 3. 常见的关键字
+  for (const [value, re] of KEYWORDS) if (re.test(t)) return value
+  return null
+}

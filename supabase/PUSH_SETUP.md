@@ -125,3 +125,20 @@ select net.http_post(
 ```sql
 select * from cron.job_run_details order by start_time desc limit 5;
 ```
+
+---
+
+## 加每天一张、我现在需要…、默契小测验、时光胶囊时要再做的
+
+1. **跑 SQL**:`daily_photos.sql`、`nudges.sql`、`quiz.sql`、`letters.sql`
+2. **更新 Edge Function**:把最新的 `supabase/functions/notify/index.ts` 整个贴进 `notify` → **Deploy**
+3. **再建 4 个 Webhook**,照第 4 步的表格填(暗号还是同一串),只有这几格不一样:
+
+| Name | Table | Events |
+|---|---|---|
+| `notify_daily_photos` | `daily_photos` | 只勾 **Insert** |
+| `notify_nudges` | `nudges` | 勾 **Insert** 和 **Update** |
+| `notify_quiz` | `quiz_answers` | 只勾 **Insert** |
+| `notify_letters` | `letters` | 只勾 **Insert** |
+
+早上 8 点的提醒(reminders.sql)不用改:更新 `notify` 以后,它会自动多提醒"今天可以打开的信"和"今天到期的固定支出"。

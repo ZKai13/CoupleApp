@@ -65,6 +65,11 @@
 
   /* 底部悬浮毛玻璃 Tab 栏占的高度:64px 本体 + 上下空隙(不含 iPhone 底部横杠) */
   --tabbar-height: 80px;
+  /* 右下角 + 按钮占的高度(56 + 上下留白),有 + 的页面最下面多留这么多 */
+  --fab-space: 80px;
+  /* 盖在页面上的东西(面板、更多面板、看大图、飞的纸片)都用同一层:
+     后打开的放在网页后面,自然就盖在先打开的上面,不用一个一个比大小 */
+  --z-overlay: 30;
 
   /* 动画曲线(来自 emil-design-eng):先快后慢,点下去马上有反应 */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -150,6 +155,23 @@ body {
   min-height: 100svh;
   /* 给底部 Tab 栏留位置,不然页面最后一行会被盖住 */
   padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+}
+
+/* 有右下角 + 的页面:再多留一个 + 的高度,滑到最下面时最后一行不会被 + 挡住 */
+#root:has(.fab) {
+  padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--fab-space));
+}
+
+/* 分页标签里有对方的名字(名字很长时):只排一行,太长就用"…" */
+.expenses-tab,
+.wishes-tab,
+.food-tab,
+.segment {
+  min-width: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 h1,
@@ -372,4 +394,40 @@ a:active,
   border: none;
   border-radius: var(--radius-full);
   cursor: pointer;
+}
+
+/* 分段条:几个选项装在同一个灰色胶囊里,选中的那一格浮起来(时光胶囊、一起存钱…共用) */
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: var(--surface-strong);
+  border-radius: var(--radius-full);
+}
+
+.segment {
+  flex: 1;
+  height: 40px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.segment.is-on {
+  color: var(--primary-ink);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow);
+}
+
+@media (prefers-color-scheme: dark) {
+  .segment.is-on {
+    color: var(--ink);
+    background: var(--border-strong);
+    box-shadow: none;
+  }
 }

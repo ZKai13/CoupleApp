@@ -61,3 +61,13 @@ export function resizeToFit(file, maxSide) {
     img.src = url
   })
 }
+
+// 照片(Blob)→ base64 文字,才能放进请求里送去云端小程序
+export function toBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result).split(',')[1])
+    reader.onerror = () => reject(new Error('照片读不了'))
+    reader.readAsDataURL(blob)
+  })
+}

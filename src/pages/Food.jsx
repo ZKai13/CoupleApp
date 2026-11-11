@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
-import { resizeToFit } from '../lib/image'
+import { resizeToFit, toBase64 } from '../lib/image'
 import { ACTIVITY_LEVELS, calculateTargets } from '../lib/nutrition'
 import { NOTE_MAX } from '../lib/food'
 import { takePhoto } from '../lib/photoHandoff'
 import { vanish } from '../lib/vanish'
 import { timeLabel } from '../lib/dates'
 import TopNav from '../components/TopNav'
+import Sheet from '../components/Sheet'
 import { Knot } from '../components/Graphics'
 import './Food.css'
 
@@ -20,16 +20,6 @@ function startOfToday() {
   const d = new Date()
   d.setHours(0, 0, 0, 0)
   return d.toISOString()
-}
-
-// 照片(Blob)→ base64 文字,才能放进请求里送去云端小程序
-function toBase64(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result).split(',')[1])
-    reader.onerror = () => reject(new Error('照片读不了'))
-    reader.readAsDataURL(blob)
-  })
 }
 
 // 加起来:卡路里、蛋白质、碳水、脂肪
@@ -83,24 +73,6 @@ function Bar({ label, value, target, unit }) {
 }
 
 // 底部面板的外框(和其他页面的面板一样)
-function Sheet({ title, onClose, children }) {
-  return createPortal(
-    <div className="sheet-scrim" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-header">
-          <h2 className="sheet-title">{title}</h2>
-          <button className="sheet-close" onClick={onClose} aria-label="关闭">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M2 2l10 10M12 2L2 12" />
-            </svg>
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>,
-    document.body,
-  )
-}
 
 // 饮食:拍照估算卡路里(Gemini,经过云端小程序 food-estimate),和每天的目标比
 function Food() {
@@ -130,12 +102,6 @@ function Food() {
     }
     if (goalRes.data) setGoals(goalRes.data)
   }
-
-  // 从首页按"拍一餐"选好照片跳过来的:直接打开"补一句话"那一步
-  useEffect(() => {
-    const file = takePhoto()
-    if (file) openPhoto(file)
-  }, [])
 
   useEffect(() => {
     load()
@@ -179,6 +145,12 @@ function Food() {
       setError(err.message)
     }
   }
+
+  // 从首页按"拍一餐"选好照片跳过来的:直接打开"补一句话"那一步
+  useEffect(() => {
+    const file = takePhoto()
+    if (file) openPhoto(file)
+  }, [])
 
   // 按"估算":照片 + 补的那句话 → 云端小程序 food-estimate → Gemini
   async function estimate() {
@@ -279,7 +251,7 @@ function Food() {
     <div className="food-page">
       <TopNav
         title="饮食"
-        backTo="/more"
+        back
         right={
           isMe && (
             <button className="food-goal-link" onClick={openGoal}>

@@ -110,7 +110,7 @@ function Shopping() {
 
   return (
     <div className="shopping-page">
-      <TopNav title="购物清单" backTo="/more" />
+      <TopNav title="购物清单" back />
 
       <button className="fab" onClick={() => setAdding(true)} aria-label="添加">
         <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

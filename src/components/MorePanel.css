@@ -1,0 +1,129 @@
+/* "更多"底部面板:盖在 Tab 栏上面 */
+.more-panel-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.more-panel-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.more-panel {
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  max-height: 88svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px var(--gutter) max(20px, env(safe-area-inset-bottom));
+  background: var(--surface-sheet);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding-top: 0;
+  outline: none;
+  will-change: transform;
+}
+
+/* 放得下的时候:往下拉交给我们自己处理(不让浏览器拿去滚动) */
+.more-panel.is-fit {
+  touch-action: pan-x;
+}
+
+/* 顶上的小横条:看起来就知道可以往下拉;可以拉的范围比横条大很多 */
+.more-panel-grabber {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  height: 28px;
+  margin: 0 calc(var(--gutter) * -1) 4px;
+  background: var(--surface-sheet);
+  touch-action: none;
+}
+
+.more-panel-grabber span {
+  width: 40px;
+  height: 5px;
+  background: var(--border-strong);
+  border-radius: var(--radius-full);
+}
+
+.more-panel-group + .more-panel-group {
+  margin-top: 10px;
+}
+
+.more-panel-title {
+  padding: 0 4px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.more-panel-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 10px;
+}
+
+.more-panel-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink);
+  white-space: nowrap;
+  background: none;
+  border: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.more-panel-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: var(--body);
+  background: var(--surface-strong);
+  border-radius: 16px;
+  transition: transform 120ms var(--ease-out);
+}
+
+.more-panel-icon.is-accent {
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+}
+
+/* 按下去:图标缩一点点(按的反馈) */
+.more-panel-item:active .more-panel-icon {
+  transform: scale(0.94);
+}
+
+.more-panel-settings {
+  margin-top: 18px;
+}
+
+.more-panel-settings button.more-row {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .more-panel-icon {
+    transition: none;
+  }
+}

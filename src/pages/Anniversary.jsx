@@ -106,7 +106,7 @@ function Anniversary() {
 
   return (
     <div className="anniv-page">
-      <TopNav title="纪念日" backTo="/more" />
+      <TopNav title="纪念日" back />
 
       {/* 最大的一块:在一起第几天 */}
       <section className="anniv-hero">

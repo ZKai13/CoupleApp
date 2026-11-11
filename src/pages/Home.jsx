@@ -8,12 +8,15 @@ import { LEFT_USER_ID } from '../lib/config'
 import { useSignedUrls } from '../lib/storage'
 import { useMissYou } from '../lib/missYou'
 import { handoffPhoto } from '../lib/photoHandoff'
+import { dueRecurring } from '../lib/recurring'
 import { dismissPushPrompt, shouldPromptPush, subscribe } from '../lib/push'
 import Avatar from '../components/Avatar'
 import { Doodle, Icon, RedThread } from '../components/Graphics'
 import TopNav from '../components/TopNav'
 import StatusCard from '../components/StatusCard'
 import DateInvitePopup from '../components/DateInvitePopup'
+import { NudgeBanner, NudgeButton, useNudges } from '../components/NudgeCard'
+import LetterNotice from '../components/LetterNotice'
 import './Home.css'
 
 function Home() {
@@ -24,6 +27,7 @@ function Home() {
   const coverUrls = useSignedUrls('memories', onThisDay.flatMap((m) => m.photos.slice(0, 1)))
   const [dates, setDates] = useState([]) // 答应了、还没到的约会,放进情侣卡"接下来的日子"
   const [question, setQuestion] = useState(null) // 今日一问:{ text, answered: 今天答了的人 };null = 还在加载,false = 没拿到
+  const nudges = useNudges() // 我现在需要…(上面的提示和想你旁边的按钮共用)
   const missYou = useMissYou(user.id) // 想你按钮:今天各点了几次
   const [hearts, setHearts] = useState([]) // 正在飞的小心心(每点一下多一颗,飞到右边的次数上就拿掉)
   const missButtonRef = useRef(null)
@@ -120,11 +124,12 @@ function Home() {
 
   // 待确认的账有几笔(只数自己的,数据库的 RLS 挡住了对方的;还没运行 quick_expense.sql 时当作 0)
   useEffect(() => {
+    // 加上到期、这个月还没记的固定支出(还没运行 recurring_expenses.sql 时当作 0)
     function loadPending() {
-      supabase
-        .from('pending_expenses')
-        .select('*', { count: 'exact', head: true })
-        .then(({ count }) => setPendingCount(count ?? 0))
+      Promise.all([
+        supabase.from('pending_expenses').select('*', { count: 'exact', head: true }),
+        supabase.from('recurring_expenses').select('day_of_month, done_month'),
+      ]).then(([p, r]) => setPendingCount((p.count ?? 0) + dueRecurring(r.data).length))
     }
     loadPending()
 
@@ -132,6 +137,7 @@ function Home() {
     const channel = supabase
       .channel('home_pending')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pending_expenses' }, loadPending)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'recurring_expenses' }, loadPending)
       .subscribe()
     return () => supabase.removeChannel(channel)
   }, [])
@@ -330,11 +336,17 @@ function Home() {
         </Link>
       )}
 
+      {/* 时光胶囊:有信到了日子就出现 */}
+      <LetterNotice />
+
       {/* 今天的状态:我和对方各选了什么 */}
       <StatusCard />
 
       {/* 想你:一整条大按钮,右边是今天自己点了几次;对方想你的次数写在下面 */}
       {partner && (
+        <>
+        {/* 对方说"需要…":还没按收到就一直在 */}
+        <NudgeBanner nudges={nudges} />
         <section className="home-miss-row">
           <button ref={missButtonRef} className="home-miss" onClick={sendMiss}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -357,6 +369,8 @@ function Home() {
               </span>
             ))}
           </button>
+          {/* 我现在需要…:按了从下面出来几个选项 */}
+          <NudgeButton nudges={nudges} />
           <p className="home-miss-mine">
             <span ref={missCountRef} className="home-miss-mine-number">
               {shownMine}
@@ -369,16 +383,16 @@ function Home() {
             </p>
           )}
         </section>
+        </>
       )}
 
-      {/* 饮食:左边今天吃了多少(点进饮食页),右边直接拍一餐 */}
+      {/* 饮食:一行小字 + 细细的进度条(点了去饮食页),右边小相机直接拍一餐 */}
       {food && (
         <section className="home-food">
           <Link to="/food" className="home-food-info">
-            <span className="home-food-kcal">
-              <Icon name="food" size={18} />
-              <span className="home-food-num">{food.kcal.toLocaleString('en-US')}</span>
-              <span className="home-food-unit">{food.goal ? ` / ${food.goal.toLocaleString('en-US')} kcal` : ' kcal'}</span>
+            <span className="home-food-text">
+              吃了 <span className="home-food-num">{food.kcal.toLocaleString('en-US')}</span>
+              {food.goal ? ` / ${food.goal.toLocaleString('en-US')}` : ''} kcal
             </span>
             {food.goal && (
               <span className="home-food-track">
@@ -389,9 +403,8 @@ function Home() {
               </span>
             )}
           </Link>
-          <button className="home-food-shoot" onClick={() => foodInputRef.current?.click()}>
+          <button className="home-food-shoot" onClick={() => foodInputRef.current?.click()} aria-label="拍一餐">
             <Icon name="camera" size={18} />
-            拍一餐
           </button>
           <input ref={foodInputRef} type="file" accept="image/*" hidden onChange={pickMealPhoto} />
         </section>

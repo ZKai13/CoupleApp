@@ -1,0 +1,166 @@
+/* 每天一张(首页卡片 + 全部的那一页共用) */
+
+
+.daily-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  padding: 10px 8px 0;
+}
+
+.daily-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.daily-slot:disabled {
+  cursor: default;
+}
+
+.daily-polaroid {
+  width: 100%;
+  max-width: 132px;
+}
+
+/* 右边那张往另一边歪,两张看起来像随手贴上去的 */
+.daily-slot.is-right .daily-polaroid {
+  transform: rotate(3deg);
+}
+
+
+.daily-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 看大图 / 拍好以后的面板 */
+.daily-viewer-img {
+  display: block;
+  width: 100%;
+  max-height: 60svh;
+  object-fit: contain;
+  background: var(--surface-strong);
+  border-radius: var(--radius-md);
+}
+
+.daily-viewer-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 12px;
+}
+
+.daily-viewer-caption {
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.daily-muted {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.daily-caption {
+  width: 100%;
+  margin: 12px 0;
+}
+
+.daily-full {
+  width: 100%;
+}
+
+.daily-secondary {
+  width: 100%;
+  height: 52px;
+  margin-top: 16px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.daily-delete {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--error);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.daily-all-link {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 15px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+/* 首页"今天"卡片里每个人的那一张:小小的拍立得框 */
+.today-photo {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  overflow: hidden;
+  color: var(--muted);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.today-photo:disabled {
+  cursor: default;
+}
+
+.today-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 拍立得显影:刚拍的照片从一片淡色慢慢浮出来(一天只有一两次,可以慢一点) */
+.today-photo img.is-developing {
+  animation: daily-develop 1400ms var(--ease-out) both;
+}
+
+@keyframes daily-develop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .today-photo img.is-developing {
+    animation-duration: 300ms;
+  }
+}

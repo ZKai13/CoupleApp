@@ -149,3 +149,132 @@
   border: none;
   cursor: pointer;
 }
+
+/* ---- 约会点子抽签 ---- */
+.dates-idea-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 8px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--primary-ink);
+  text-align: left;
+  background: var(--primary-soft);
+  border: none;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+
+.dates-idea-entry-text {
+  flex: 1;
+}
+
+.dates-idea-kinds {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.dates-idea-kind {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--body);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.dates-idea-kind.is-on {
+  color: var(--on-ink);
+  background: var(--ink);
+}
+
+/* 抽到的那张:像一张卡片翻过来 */
+.dates-idea-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+  padding: 22px 20px;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  animation: dates-idea-flip 360ms var(--ease-out) both;
+  transform-origin: center;
+}
+
+@keyframes dates-idea-flip {
+  from {
+    opacity: 0;
+    transform: perspective(800px) rotateY(-70deg) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dates-idea-card {
+    animation: none;
+  }
+}
+
+.dates-idea-tag {
+  align-self: flex-start;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+  border-radius: var(--radius-full);
+}
+
+.dates-idea-title {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.dates-idea-note {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--body);
+}
+
+.dates-idea-plan {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.dates-idea-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.dates-idea-actions > * {
+  flex: 1;
+}
+
+.dates-idea-again {
+  height: 56px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}

@@ -112,7 +112,7 @@ function Feedback() {
 
   return (
     <div className="fb-page">
-      <TopNav title="意见单" backTo="/more" />
+      <TopNav title="意见单" back />
 
       <button className="fab" onClick={() => setAdding(true)} aria-label="写意见">
         <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

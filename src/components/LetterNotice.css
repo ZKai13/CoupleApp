@@ -1,0 +1,19 @@
+.letter-notice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+  min-height: 64px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--primary-ink);
+  text-decoration: none;
+  background: var(--primary-soft);
+  border-radius: var(--radius-lg);
+}
+
+.letter-notice-text {
+  flex: 1;
+  min-width: 0;
+}

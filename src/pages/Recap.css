@@ -1,0 +1,204 @@
+.recap-page {
+  min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 0 24px;
+}
+
+.recap-page .top-nav {
+  padding-left: var(--gutter);
+  padding-right: var(--gutter);
+}
+
+.recap-years {
+  display: flex;
+  gap: 8px;
+  padding: 0 var(--gutter);
+  overflow-x: auto;
+}
+
+.recap-year {
+  flex: none;
+  height: 36px;
+  padding: 0 16px;
+  font: inherit;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.recap-year.is-on {
+  color: var(--on-ink);
+  background: var(--ink);
+}
+
+/* 一页一页横着排,手指一滑刚好停在下一页 */
+.recap-track {
+  display: flex;
+  margin-top: 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.recap-track::-webkit-scrollbar {
+  display: none;
+}
+
+.recap-slide {
+  flex: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: calc(100% - var(--gutter) * 2);
+  margin: 0 var(--gutter);
+  min-height: min(560px, calc(100svh - 260px));
+  padding: 32px 24px;
+  text-align: center;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  scroll-snap-align: center;
+  overflow: hidden;
+}
+
+/* 第一页和最后一页:淡胭脂色 */
+.recap-slide.is-intro,
+.recap-slide.is-outro {
+  background: var(--primary-soft);
+  border-color: transparent;
+}
+
+.recap-skeleton {
+  margin-top: 16px;
+}
+
+.recap-slide .recap-thread {
+  flex: none; /* 红线默认会撑满(首页用的),这里固定高度 */
+  width: 70%;
+  height: 56px;
+  margin-bottom: 8px;
+}
+
+.recap-kicker {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.recap-big {
+  font-family: var(--font-display);
+  font-size: clamp(44px, 16vw, 72px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.recap-slide.is-intro .recap-big,
+.recap-slide.is-outro .recap-big {
+  color: var(--primary-ink);
+}
+
+.recap-unit {
+  margin-left: 6px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.recap-line {
+  max-width: 280px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--body);
+}
+
+.recap-hint {
+  margin-top: 24px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.recap-knot {
+  margin-top: 16px;
+}
+
+/* 滑到这一页:数字和下面那句话轻轻浮上来(只动 transform、opacity) */
+.recap-slide .recap-kicker,
+.recap-slide .recap-big,
+.recap-slide .recap-line {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out);
+}
+
+.recap-slide.is-in .recap-kicker,
+.recap-slide.is-in .recap-big,
+.recap-slide.is-in .recap-line {
+  opacity: 1;
+  transform: none;
+}
+
+.recap-slide.is-in .recap-big {
+  transition-delay: 80ms;
+}
+
+.recap-slide.is-in .recap-line {
+  transition-delay: 180ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recap-slide .recap-kicker,
+  .recap-slide .recap-big,
+  .recap-slide .recap-line {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+.recap-dots {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 12px;
+}
+
+/* 点点本身小,按的范围大一点 */
+.recap-dot {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 28px;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.recap-dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--border-strong);
+  border-radius: var(--radius-full);
+  transition: width 200ms var(--ease-out), background-color 200ms var(--ease-out);
+}
+
+.recap-dot.is-on::before {
+  width: 16px;
+  background: var(--primary);
+}

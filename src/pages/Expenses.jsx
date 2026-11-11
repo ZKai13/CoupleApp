@@ -2,14 +2,18 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useRealtime } from '../lib/useRealtime'
 import { useProfile } from '../lib/ProfileContext'
-import { dayHeading, timeLabel, parseDate, today, daysBetween, toDateStr } from '../lib/dates'
-import { CATEGORIES, countCategoryUse, getCategory, topCategories } from '../lib/categories'
+import { dayHeading, daysBetween, parseDate, shiftMonth, timeLabel, toDateStr, today, todayStr } from '../lib/dates'
+import { CATEGORIES, countCategoryUse, getCategory, guessCategory, topCategories } from '../lib/categories'
+import { resizeToFit, toBase64 } from '../lib/image'
+import { dueDate, dueRecurring, monthStr } from '../lib/recurring'
 import { PAYMENTS, getPayment, loadLastPayment, saveLastPayment } from '../lib/payments'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
+import Sheet from '../components/Sheet'
 import CategoryIcon from '../components/CategoryIcon'
-import { Knot } from '../components/Graphics'
+import { Icon, Knot } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
 import './Expenses.css'
 import { vanish } from '../lib/vanish'
@@ -23,12 +27,6 @@ const SPLITS = [
 // 但改以前那样记的账时,还要显示出来让它保持选中
 const OLD_SPLIT_OTHER = { value: 'other', label: '算对方的' }
 
-// 今天的日期,格式 2026-10-26(日期输入框要这种格式)
-function todayStr() {
-  const d = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
 
 // 日期小标签上的字:今天 / 昨天 / 10 月 23 日
 function dateChipLabel(dateStr) {
@@ -38,6 +36,9 @@ function dateChipLabel(dateStr) {
   if (diff === 1) return '昨天'
   return `${d.getMonth() + 1} 月 ${d.getDate()} 日`
 }
+
+// 帮朋友垫钱时"我们"占几份:我的账本 = 我一个(1 份),我们的账本 = 两个人(2 份)
+const shareFor = (tab) => (tab === 'mine' ? 1 : 2)
 
 // 刚记、还在存的那一笔:先用临时 id("temp-..."),数据库存好、重新拿列表后才换成真的 id
 function isTemp(item) {
@@ -54,12 +55,6 @@ function money(cents) {
   return (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-// 月份加减:'2026-10' 加 -1 变成 '2026-09'(跨年也对)
-function shiftMonth(month, delta) {
-  const [y, m] = month.split('-').map(Number)
-  const d = new Date(y, m - 1 + delta, 1)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-}
 
 function Expenses() {
   const { user, partner, getProfile, partnerName } = useProfile()
@@ -78,6 +73,12 @@ function Expenses() {
   const [repaid, setRepaid] = useState(false) // 改一笔时:朋友还了没
   const [owedOpen, setOwedOpen] = useState(false) // "朋友还欠"清单开了没
   const [category, setCategory] = useState('food')
+  const [categoryTouched, setCategoryTouched] = useState(false) // 自己选过分类了:打名字时就不再帮忙猜
+  // 拍收据:AI 读出来的每一样(帮朋友垫钱时勾出我们的),读的过程中 scanning = true
+  const [receipt, setReceipt] = useState(null) // { total, items: [{ name, price }] }
+  const [ours, setOurs] = useState([]) // 收据上勾了哪几样是我们的(index)
+  const [scanning, setScanning] = useState(false)
+  const receiptInputRef = useRef(null)
   const [allCategories, setAllCategories] = useState(false) // 分类有没有点开"更多"
   const [payment, setPayment] = useState(loadLastPayment)
   const [month, setMonth] = useState(todayStr().slice(0, 7)) // 现在看的是哪个月,比如 '2026-10'
@@ -93,6 +94,11 @@ function Expenses() {
   // 快捷指令送进来、还没确认的账(只有自己的,数据库的 RLS 挡住了对方的)
   const [pending, setPending] = useState([])
   const pendingIdRef = useRef(null) // 现在面板里正在确认的是哪一笔待确认(记好了就把它删掉)
+  // 固定支出(房租、Netflix…):null = 还没运行 recurring_expenses.sql,整个功能先藏起来
+  const [recurring, setRecurring] = useState(null)
+  const [recurringId, setRecurringId] = useState(null) // 面板现在记的是哪一笔固定支出
+  const [repeat, setRepeat] = useState(false) // 记一笔时打开了"每个月都记"
+  const [recurringOpen, setRecurringOpen] = useState(false) // 固定支出清单开了没
   const [searchParams, setSearchParams] = useSearchParams() // 通知点进来会带 ?inbox=1
 
   async function loadItems() {
@@ -101,40 +107,25 @@ function Expenses() {
       reloadLaterRef.current = true
       return
     }
-    const { data, error } = await supabase
-      .from('expenses')
-      .select('*')
-      .order('spent_on', { ascending: false })
-      .order('created_at', { ascending: false })
-
-    if (error) setError(error.message)
-    else setAllItems(data)
-
-    const { data: paid } = await supabase
-      .from('settlements')
-      .select('*')
-      .order('created_at', { ascending: false })
-    if (paid) setSettlements(paid)
-
-    // 待确认:还没运行 quick_expense.sql 时会出错,当作没有就好
-    const { data: inbox } = await supabase.from('pending_expenses').select('*').order('created_at', { ascending: false })
-    setPending(inbox ?? [])
+    // 四样一起拿(不用一样等完才拿下一样)
+    const [items, paid, inbox, fixed] = await Promise.all([
+      supabase.from('expenses').select('*').order('spent_on', { ascending: false }).order('created_at', { ascending: false }),
+      supabase.from('settlements').select('*').order('created_at', { ascending: false }),
+      // 待确认:还没运行 quick_expense.sql 时会出错,当作没有就好
+      supabase.from('pending_expenses').select('*').order('created_at', { ascending: false }),
+      // 固定支出:还没运行 recurring_expenses.sql 时会出错,就当没有这个功能
+      supabase.from('recurring_expenses').select('*').order('day_of_month', { ascending: true }),
+    ])
+    if (items.error) setError(items.error.message)
+    else setAllItems(items.data)
+    if (paid.data) setSettlements(paid.data)
+    setPending(inbox.data ?? [])
+    setRecurring(fixed.error ? null : fixed.data)
     setLoaded(true)
   }
 
-  useEffect(() => {
-    loadItems()
-
-    // 实时同步:对方记了一笔,这边马上看到
-    const channel = supabase
-      .channel('expenses_changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, loadItems)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'settlements' }, loadItems)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pending_expenses' }, loadItems)
-      .subscribe()
-
-    return () => supabase.removeChannel(channel)
-  }, [])
+  // 实时同步:对方记了一笔,这边马上看到(一次改好几张表也只重拿一次)
+  useRealtime('expenses_changes', ['expenses', 'settlements', 'pending_expenses', 'recurring_expenses'], loadItems)
 
   // 点了"确认删除"才真的删:账单和还款走各自的表
   async function confirmDelete() {
@@ -264,19 +255,78 @@ function Expenses() {
   const canSave = title.trim() && cents > 0 && frontedOk
 
   // 我们占几份:我们的账本 = 两个人,我的账本 = 我一个
-  const ourShare = isMine ? 1 : 2
+  const ourShare = shareFor(tab)
   const minPeople = ourShare + 1
 
   // 几个人平分:总共 ÷ 人数 × 我们占几份,算出"我们的部分"
-  function splitAmong(n, total = cents) {
+  function splitAmong(n, total = cents, share = ourShare) {
     setPeople(n)
-    setOurPart(total > 0 ? yuan(Math.round((total * ourShare) / n)) : '')
+    setOurPart(total > 0 ? yuan(Math.round((total * share) / n)) : '')
   }
 
   function changeAmount(value) {
     setAmount(value)
     // 选了人数又改总额:我们的部分跟着重新算
     if (fronted && people) splitAmong(people, Math.round(parseFloat(value) * 100))
+  }
+
+  // 打名字:还没自己选分类的话,按以前的账和常见关键字帮忙选
+  function changeTitle(value) {
+    setTitle(value)
+    if (categoryTouched) return
+    const guess = guessCategory(value, allItems)
+    if (guess) setCategory(guess)
+  }
+
+  function pickCategory(value) {
+    setCategory(value)
+    setCategoryTouched(true)
+  }
+
+  // 拍收据 → 云端小程序(和饮食页同一个,task: 'receipt')问 Gemini → 填好金额、名字、日期、分类
+  async function scanReceipt(e) {
+    const file = e.target.files?.[0]
+    e.target.value = '' // 清空,下次选同一张也会触发
+    if (!file) return
+    setError('')
+    setScanning(true)
+    try {
+      // 收据的字小,缩得比食物照片少一点才看得清
+      const blob = await resizeToFit(file, 1600)
+      const { data, error } = await supabase.functions.invoke('food-estimate', {
+        body: { task: 'receipt', image: await toBase64(blob), mimeType: 'image/jpeg' },
+      })
+      if (error) {
+        const detail = await error.context?.json?.().catch(() => null)
+        throw new Error(detail?.error ?? '读不了这张收据,等一下再试')
+      }
+      if (!data.total && !data.merchant) throw new Error('看不出是收据,换一张试试')
+      if (data.total) changeAmount(data.total.toFixed(2))
+      if (data.merchant) setTitle(data.merchant)
+      // 收据上的日期:不是未来的才用
+      if (data.date && data.date <= todayStr()) setDate(data.date)
+      if (!categoryTouched || data.category !== 'other') {
+        setCategory(data.category)
+        setCategoryTouched(true)
+      }
+      setReceipt({ total: Math.round(data.total * 100), items: data.items })
+      setOurs([])
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setScanning(false)
+    }
+  }
+
+  // 帮朋友垫钱时,在收据上勾我们点的:我们的部分 = 勾的加起来,再按比例分摊税和服务费
+  function toggleOurs(index) {
+    const next = ours.includes(index) ? ours.filter((i) => i !== index) : [...ours, index]
+    setOurs(next)
+    setPeople(null)
+    const itemsSum = receipt.items.reduce((sum, item) => sum + Math.round(item.price * 100), 0)
+    const picked = next.reduce((sum, i) => sum + Math.round(receipt.items[i].price * 100), 0)
+    const total = cents > 0 ? cents : receipt.total
+    setOurPart(picked ? yuan(Math.round((picked * total) / (itemsSum || 1))) : '')
   }
 
   function toggleFronted() {
@@ -289,11 +339,6 @@ function Expenses() {
       splitAmong(Math.max(minPeople, 3))
     }
   }
-
-  // 在面板里切换"我们的 / 只有我":我们占的份数变了,平分的金额跟着重新算
-  useEffect(() => {
-    if (fronted && people) splitAmong(Math.max(minPeople, people))
-  }, [isMine])
 
   // 我垫的、朋友还没还的(我们的账本和我的账本都算,钱是我出的)
   const owedItems = allItems.filter(
@@ -322,6 +367,11 @@ function Expenses() {
     setOurPart('')
     setPeople(null)
     setRepaid(false)
+    setReceipt(null)
+    setOurs([])
+    setRepeat(false)
+    setRecurringId(null)
+    setCategoryTouched(false)
     setCategory('food')
     setAllCategories(false)
     setPayment(loadLastPayment())
@@ -344,10 +394,51 @@ function Expenses() {
     setEditing(null)
     if (p.amount_cents) setAmount(yuan(p.amount_cents))
     setTitle(p.merchant ?? (p.source === 'tng' ? 'TNG' : ''))
+    // 商家名字认得出分类的话,顺便选好
+    const guess = p.merchant && guessCategory(p.merchant, allItems)
+    if (guess) setCategory(guess)
     setDate(toDateStr(new Date(p.created_at)))
     if (p.source === 'tng') setPayment('tng')
     pendingIdRef.current = p.id
     setOpen(true)
+  }
+
+  // 到期的固定支出:按上次记的内容填好,金额变了(涨价)改一下再记
+  const dueFixed = dueRecurring(recurring)
+
+  function openRecurring(r) {
+    resetForm()
+    setEditing(null)
+    pendingIdRef.current = null
+    setTab(r.is_private ? 'mine' : 'shared')
+    setAmount(yuan(r.amount_cents))
+    setTitle(r.title)
+    setCategory(r.category)
+    setCategoryTouched(true)
+    if (r.payment_method) setPayment(r.payment_method)
+    setSplit(r.is_private ? 'half' : r.split) // 私人账不用选怎么分(存的时候固定记成自己花的)
+    setDate(dueDate(r))
+    setRecurringId(r.id)
+    setOpen(true)
+  }
+
+  // 这个月不记了(例如这个月没续订):跳过,下个月再出现
+  async function skipRecurring(r) {
+    const month = monthStr(new Date())
+    const { error } = await supabase.from('recurring_expenses').update({ done_month: month }).eq('id', r.id)
+    if (error) return setError(error.message)
+    await vanish(`fixed-${r.id}`, () =>
+      setRecurring((list) => list.map((x) => (x.id === r.id ? { ...x, done_month: month } : x))),
+    )
+  }
+
+  // 不再是固定支出了(退订、搬家)
+  async function deleteRecurring(r) {
+    const { error } = await supabase.from('recurring_expenses').delete().eq('id', r.id)
+    if (error) return setError(error.message)
+    const last = recurring.length === 1
+    await vanish(`fixed-list-${r.id}`, () => setRecurring((list) => list.filter((x) => x.id !== r.id)))
+    if (last) setRecurringOpen(false)
   }
 
   // 这笔不记了(比如是转账、重复了)
@@ -361,6 +452,7 @@ function Expenses() {
   useEffect(() => {
     if (searchParams.get('inbox') && loaded) {
       if (pending.length > 0) openPending(pending[0])
+      else if (dueFixed.length > 0) openRecurring(dueFixed[0])
       setSearchParams({}, { replace: true })
     }
   }, [searchParams, loaded])
@@ -387,6 +479,9 @@ function Expenses() {
     setPeople(n)
     setRepaid(Boolean(item.fronted_repaid_at))
     setSplit(item.split)
+    setReceipt(null)
+    setOurs([])
+    setCategoryTouched(true)
     setCategory(item.category)
     setAllCategories(false)
     // 以前的账没记过付款方式(null),改的时候就先用上次的,存了就补上了
@@ -536,14 +631,34 @@ function Expenses() {
       }
       saveLastPayment(payment)
       countCategoryUse(category)
+      // 固定支出:从"待确认"记的 → 这个月处理好了,顺便记住新的金额(涨价了下个月就对);
+      // 打开了"每个月都记" → 新增一笔固定支出,这个月(记的那天的月份)算已经记了
+      const fixedFields = {
+        title: fields.title,
+        amount_cents: cents,
+        category,
+        payment_method: payment,
+        split: fields.split,
+        is_private: isMine,
+      }
+      // 固定支出的更新、待确认的删除:互不相关,一起送出去
+      const followUps = []
+      if (recurringId) {
+        followUps.push(supabase.from('recurring_expenses').update({ ...fixedFields, done_month: monthStr(new Date()) }).eq('id', recurringId))
+      } else if (repeat) {
+        followUps.push(
+          supabase.from('recurring_expenses').insert({ ...fixedFields, day_of_month: parseDate(date).getDate(), done_month: date.slice(0, 7) }),
+        )
+      }
       resetForm()
       // 这一笔是从"待确认"来的:记好了,待确认那条就删掉
       if (pendingIdRef.current) {
         const pendingId = pendingIdRef.current
         pendingIdRef.current = null
         setPending((list) => list.filter((x) => x.id !== pendingId))
-        await supabase.from('pending_expenses').delete().eq('id', pendingId)
+        followUps.push(supabase.from('pending_expenses').delete().eq('id', pendingId))
       }
+      await Promise.all(followUps)
       loadItems() // 换成数据库里真的那一笔(正在飞的话会等飞完)
       return
     }
@@ -663,22 +778,51 @@ function Expenses() {
           </div>
         )}
 
-        {/* 帮朋友垫的钱还没还完:一行小字,点开看是哪几笔 */}
-        {loaded && !isTheirs && owedTotal > 0 && (
-          <button className="expenses-owed" onClick={() => setOwedOpen(true)}>
-            朋友还欠 RM{yuan(owedTotal)}
-            <svg width="7" height="12" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M1 1l6 6-6 6" />
-            </svg>
-          </button>
+        {/* 一行小字:帮朋友垫的钱还没还完、有固定支出,点开看是哪几笔 */}
+        {loaded && !isTheirs && (owedTotal > 0 || recurring?.length > 0) && (
+          <div className="expenses-links">
+            {owedTotal > 0 && (
+              <button className="expenses-owed" onClick={() => setOwedOpen(true)}>
+                朋友还欠 RM{yuan(owedTotal)}
+                <svg width="7" height="12" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M1 1l6 6-6 6" />
+                </svg>
+              </button>
+            )}
+            {recurring?.length > 0 && (
+              <button className="expenses-owed" onClick={() => setRecurringOpen(true)}>
+                固定支出 {recurring.length}
+                <svg width="7" height="12" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M1 1l6 6-6 6" />
+                </svg>
+              </button>
+            )}
+          </div>
         )}
       </section>
 
       {/* 待确认:快捷指令(Apple Pay / TNG 截图 / 敲手机背面)送进来的,点一下补完再记 */}
-      {pending.length > 0 && (
+      {pending.length + dueFixed.length > 0 && (
         <section className="expenses-inbox">
-          <h2 className="expenses-inbox-title">待确认 · {pending.length}</h2>
+          <h2 className="expenses-inbox-title">待确认 · {pending.length + dueFixed.length}</h2>
           <ul className="expenses-day-card">
+            {/* 到期的固定支出排前面 */}
+            {dueFixed.map((r) => (
+              <li key={r.id} className="expenses-item" data-vanish={`fixed-${r.id}`}>
+                <button type="button" className="expenses-inbox-main" onClick={() => openRecurring(r)}>
+                  <span className="expenses-item-body">
+                    <span className="expenses-item-title">{r.title}</span>
+                    <span className="expenses-item-meta">每月 {r.day_of_month} 号{r.is_private ? ' · 只有我' : ''}</span>
+                  </span>
+                  <span className="expenses-item-amount">RM{yuan(r.amount_cents)}</span>
+                </button>
+                <button type="button" className="expenses-inbox-dismiss" onClick={() => skipRecurring(r)} aria-label="这个月不记">
+                  <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M2 2l10 10M12 2L2 12" />
+                  </svg>
+                </button>
+              </li>
+            ))}
             {pending.map((p) => (
               <li key={p.id} className="expenses-item" data-vanish={`pending-${p.id}`}>
                 <button type="button" className="expenses-inbox-main" onClick={() => openPending(p)}>
@@ -875,6 +1019,32 @@ function Expenses() {
           document.body,
         )}
 
+      {recurringOpen && (
+        <Sheet title="固定支出" onClose={() => setRecurringOpen(false)}>
+          <ul className="expenses-owed-list">
+            {(recurring ?? []).map((r) => (
+              <li key={r.id} className="expenses-owed-row" data-vanish={`fixed-list-${r.id}`}>
+                <span className={`expenses-item-icon cat-${r.category}`}>
+                  <CategoryIcon value={r.category} />
+                </span>
+                <span className="expenses-item-body">
+                  <span className="expenses-item-title">{r.title}</span>
+                  <span className="expenses-item-meta">
+                    每月 {r.day_of_month} 号{r.is_private ? ' · 只有我' : ''}
+                  </span>
+                </span>
+                <span className="expenses-item-amount">RM{yuan(r.amount_cents)}</span>
+                <button className="expenses-inbox-dismiss" onClick={() => deleteRecurring(r)} aria-label={`不再固定记${r.title}`}>
+                  <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M2 2l10 10M12 2L2 12" />
+                  </svg>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      )}
+
       {settleOpen &&
         createPortal(
           <div className="sheet-scrim" onClick={() => setSettleOpen(false)}>
@@ -958,6 +1128,9 @@ function Expenses() {
                       // 私人账本来固定是"自己花的",搬到我们的账本时先改回平分
                       if (editing?.is_private && t.value === 'shared' && split === 'self') setSplit('half')
                       setTab(t.value)
+                      // 我们占的份数变了(我们 = 2 份,只有我 = 1 份):平分的金额跟着重新算
+                      const share = shareFor(t.value)
+                      if (fronted && people) splitAmong(Math.max(share + 1, people), cents, share)
                     }}
                   >
                     {t.label}
@@ -966,18 +1139,33 @@ function Expenses() {
               </div>
             )}
 
-            {/* 金额最大、放最上面:每次记账最先、也一定要填的就是它 */}
-            <input
-              className="expenses-input is-amount"
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
-              placeholder="RM 0.00"
-              aria-label="金额"
-              value={amount}
-              onChange={(e) => changeAmount(e.target.value)}
-            />
+            {/* 金额最大、放最上面:每次记账最先、也一定要填的就是它。右边可以拍收据让 AI 填 */}
+            <div className="expenses-amount-row">
+              <input
+                className={`expenses-input is-amount${scanning ? ' is-scanning' : ''}`}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                placeholder={scanning ? '读收据中…' : 'RM 0.00'}
+                aria-label="金额"
+                value={amount}
+                disabled={scanning}
+                onChange={(e) => changeAmount(e.target.value)}
+              />
+              {!editing && (
+                <button
+                  type="button"
+                  className="expenses-scan"
+                  aria-label="拍收据"
+                  disabled={scanning}
+                  onClick={() => receiptInputRef.current?.click()}
+                >
+                  {scanning ? <span className="expenses-scan-spinner" aria-hidden="true" /> : <Icon name="camera" size={24} />}
+                </button>
+              )}
+              <input ref={receiptInputRef} type="file" accept="image/*" hidden onChange={scanReceipt} />
+            </div>
 
             {/* 帮朋友垫钱:金额是总共付的,下面填我们自己的部分 */}
             <div className="expenses-front">
@@ -1016,6 +1204,26 @@ function Expenses() {
                       </button>
                     </div>
                   </div>
+                  {/* 拍了收据:直接勾出我们点的 */}
+                  {receipt?.items.length > 1 && (
+                    <ul className="expenses-receipt-items" aria-label="勾出我们的">
+                      {receipt.items.map((item, i) => (
+                        <li key={i}>
+                          <button
+                            type="button"
+                            role="checkbox"
+                            aria-checked={ours.includes(i)}
+                            className={`expenses-receipt-item${ours.includes(i) ? ' is-on' : ''}`}
+                            onClick={() => toggleOurs(i)}
+                          >
+                            <span className="expenses-receipt-check" aria-hidden="true" />
+                            <span className="expenses-receipt-name">{item.name}</span>
+                            <span className="expenses-receipt-price">{item.price.toFixed(2)}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   <label className="expenses-front-row">
                     <span>{isMine ? '我的部分' : '我们的部分'}</span>
                     <input
@@ -1067,7 +1275,7 @@ function Expenses() {
                 placeholder="花在哪了?比如:火锅"
                 value={title}
                 maxLength={50}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => changeTitle(e.target.value)}
               />
               <label className="expenses-date-chip">
                 {dateChipLabel(date)}
@@ -1085,7 +1293,7 @@ function Expenses() {
                   role="radio"
                   aria-checked={category === c.value}
                   className={`expenses-split expenses-category${category === c.value ? ' is-on' : ''}`}
-                  onClick={() => setCategory(c.value)}
+                  onClick={() => pickCategory(c.value)}
                 >
                   <CategoryIcon value={c.value} size={16} />
                   {c.label}
@@ -1135,7 +1343,24 @@ function Expenses() {
               ))}
             </div>
 
-            {error &&<p className="expenses-error">{error}</p>}
+            {/* 每个月都记:只有新的一笔、而且已经运行了 recurring_expenses.sql 才出现 */}
+            {!editing && !recurringId && recurring && (
+              <div className="expenses-front">
+                <div className="expenses-front-row">
+                  <span>每月 {parseDate(date).getDate()} 号都记</span>
+                  <button
+                    type="button"
+                    className={`switch${repeat ? ' is-on' : ''}`}
+                    role="switch"
+                    aria-checked={repeat}
+                    aria-label="每个月都记"
+                    onClick={() => setRepeat(!repeat)}
+                  />
+                </div>
+              </div>
+            )}
+
+            {error && <p className="expenses-error">{error}</p>}
     
             <button ref={submitRef} className="expenses-add" type="submit" disabled={!canSave}>
               {editing ? '保存修改' : '记下来'}

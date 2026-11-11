@@ -210,7 +210,7 @@ function Memories() {
 
   return (
     <div className="shopping-page mem-page">
-      <TopNav title="回忆" backTo="/more" />
+      <TopNav title="回忆" back />
 
       {error && <p className="shopping-error" role="alert">出错了:{error}</p>}
 

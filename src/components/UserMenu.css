@@ -1,5 +1,5 @@
 /* 右上角头像按钮 */
-/* 「更多」页"设置"里的那一行:长得和其他行一样(样式在 More.css 的 .more-row),这里只把按钮的默认样子清掉 */
+/* 「更多」页"设置"里的那一行:长得和其他行一样(样式在 MoreRows.css 的 .more-row),这里只把按钮的默认样子清掉 */
 .user-menu-row {
   width: 100%;
   font: inherit;
@@ -13,7 +13,7 @@
 .sheet-scrim {
   position: fixed;
   inset: 0;
-  z-index: 10;
+  z-index: var(--z-overlay);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -22,6 +22,7 @@
 
 /* 从底部升起的面板(深色模式比页面亮一层,和后面分开) */
 .sheet {
+  position: relative;
   width: 100%;
   max-width: 600px;
   max-height: 90svh;
@@ -30,6 +31,19 @@
   background: var(--surface-sheet);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   animation: sheet-up 0.3s var(--ease-drawer);
+}
+
+/* 顶上的小横条:看起来就知道可以往下拉(拉的动作在 lib/sheetGestures.js) */
+.sheet::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 36px;
+  height: 5px;
+  margin-left: -18px;
+  background: var(--border-strong);
+  border-radius: var(--radius-full);
 }
 
 @keyframes sheet-up {

@@ -1,26 +1,5 @@
-.more-page {
-  min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
-  max-width: 600px;
-  margin: 0 auto;
-  padding: 0 var(--gutter) 32px;
-}
-
+/* 「更多」面板最下面那组一行一行的列表(意见单、我的资料),样式和 iPhone 设置一样 */
 /* 一组:上面一个小标题,下面一块圆角列表(和"我的资料"一样的样子) */
-.more-group + .more-group {
-  margin-top: 24px;
-}
-
-.more-group:first-of-type {
-  margin-top: 8px;
-}
-
-.more-group-title {
-  margin: 0 0 8px 4px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
-}
-
 .more-list {
   overflow: hidden;
   background: var(--surface-soft);
@@ -99,9 +78,3 @@
 }
 
 /* 骨架屏:右边小字的位置放一条灰条 */
-.more-hint-skeleton {
-  flex: none;
-  width: 72px;
-  height: 12px;
-  margin-left: auto;
-}

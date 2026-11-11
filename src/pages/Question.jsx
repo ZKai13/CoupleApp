@@ -193,7 +193,7 @@ function Question() {
 
   return (
     <div className="q-page">
-      <TopNav title="每日一问" backTo="/more" />
+      <TopNav title="每日一问" back />
 
       {/* 题目:不放卡片,上面一小段带结的红线,下面是大大的题目 */}
       <section className="q-card">
