@@ -289,6 +289,14 @@ Deno.serve(async (req) => {
   if (table === 'nudges' && to.notify_miss) {
     const n = NUDGES[String(record.kind)] ?? { label: String(record.kind), body: '' }
     if (nudgeAck) {
+      // ta 一次回了好几个"收到"(数据库会一行一行叫我们):只为最新的那一个寄通知,不然会连收好几条
+      const { count: newer } = await supabase
+        .from('nudges')
+        .select('*', { count: 'exact', head: true })
+        .eq('from_user', record.from_user)
+        .gt('created_at', record.created_at)
+        .eq('acked_at', record.acked_at)
+      if ((newer ?? 0) > 0) return ok()
       message = { title: `${name} 收到了 ♥`, body: `你说的「${n.label}」`, url: '/', tag: 'nudge-ack' }
     } else {
       // 防刷屏:同一个 5 分钟内按好几次只寄一次
