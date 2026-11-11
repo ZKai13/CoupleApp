@@ -894,3 +894,9 @@
 .expenses-inbox-main .expenses-item-title {
   overflow-wrap: anywhere;
 }
+
+/* 没网络时记的:还在手机上,等有网络自动送出 */
+.expenses-queued {
+  color: var(--primary-ink);
+  font-weight: 600;
+}
