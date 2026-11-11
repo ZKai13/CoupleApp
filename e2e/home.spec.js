@@ -1,0 +1,98 @@
+// 首页:想你、我现在需要…(两个人)、更多面板
+import { test, expect } from '@playwright/test'
+import { HER, ME, collectErrors, inserts, minutesAgo, mockSupabase, updates } from './mock.js'
+
+test('想你:按一下次数 +1,送出一笔', async ({ page }) => {
+  const errors = collectErrors(page)
+  const log = await mockSupabase(page, { miss_you: [] }, { defaults: { miss_you: { from_user: ME } } })
+  await page.goto('/')
+  await expect(page.locator('.home-miss-mine-number')).toHaveText('0')
+  await page.locator('.home-miss').click()
+  await expect(page.locator('.home-miss-mine-number')).toHaveText('1')
+  await expect.poll(() => inserts(log, 'miss_you').length).toBe(1)
+  expect(errors).toEqual([])
+})
+
+test('需要:ta 连按了好几个,一次"收到"全部回掉,重新整理也不会再出现', async ({ page }) => {
+  const errors = collectErrors(page)
+  const tables = {
+    nudges: [
+      { id: 'n3', from_user: ME, kind: 'hug', acked_at: null, created_at: minutesAgo(2) },
+      { id: 'n2', from_user: ME, kind: 'call', acked_at: null, created_at: minutesAgo(10) },
+      { id: 'n1', from_user: ME, kind: 'comfort', acked_at: null, created_at: minutesAgo(30) },
+      { id: 'old', from_user: ME, kind: 'food', acked_at: null, created_at: minutesAgo(60 * 13) }, // 超过 12 小时:不显示
+    ],
+  }
+  const log = await mockSupabase(page, tables, { as: HER })
+  await page.goto('/')
+  const banner = page.locator('.nudge-incoming')
+  await expect(banner).toContainText('凯 想抱抱、想打电话、需要安慰')
+  await expect(banner).not.toContainText('想吃好吃的')
+  await page.locator('.nudge-ack').click()
+  await expect(banner).toHaveCount(0)
+  // 一次请求回掉三个(这个以前是 bug:没有 await 就不会送出去)
+  await expect.poll(() => updates(log, 'nudges').length).toBe(1)
+  expect(updates(log, 'nudges')[0][3]).toContain('in.')
+  await page.reload()
+  await expect(page.locator('.home-miss')).toBeVisible()
+  await expect(banner).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('需要:选一个告诉对方;没网络时不假装"已告诉"', async ({ page }) => {
+  const errors = collectErrors(page)
+  const log = await mockSupabase(page, { nudges: [] }, { defaults: { nudges: { from_user: ME } } })
+  await page.goto('/')
+  await page.locator('.nudge-open').click()
+  await page.locator('.nudge-chip', { hasText: '想抱抱' }).click()
+  await expect(page.locator('.nudge-chip.is-sent')).toHaveText('已告诉小美')
+  await expect.poll(() => inserts(log, 'nudges')).toEqual([{ kind: 'hug' }])
+  await expect(page.locator('.nudge-grid')).toHaveCount(0) // 自己收起来
+
+  // 断网:送不出去
+  await page.route('http://localhost:54321/rest/v1/nudges*', (r) =>
+    r.request().method() === 'POST' ? r.abort('internetdisconnected') : r.fallback(),
+  )
+  await page.locator('.nudge-open').click()
+  await page.locator('.nudge-chip', { hasText: '想被夸' }).click()
+  await expect(page.locator('.nudge-sheet .sheet-error')).toContainText('没送出去')
+  await expect(page.locator('.nudge-chip.is-sent')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('更多:从下面拉出面板;往下拉一点会弹回、拉多了会关;点功能会过去,返回回到首页', async ({ page }) => {
+  const errors = collectErrors(page)
+  await mockSupabase(page, {})
+  await page.goto('/')
+  await page.locator('.tab-bar-item', { hasText: '更多' }).click()
+  const panel = page.locator('.more-panel')
+  await expect(panel).toBeVisible()
+  await page.waitForTimeout(450) // 等打开的动画播完
+
+  const box = await panel.boundingBox()
+  const drag = async (dy) => {
+    await page.mouse.move(box.x + 200, box.y + 20)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 200, box.y + 20 + dy, { steps: 8 })
+    await page.mouse.up()
+  }
+  await drag(60)
+  await page.waitForTimeout(400)
+  await expect(panel).toBeVisible()
+  await drag(300)
+  await expect(panel).toHaveCount(0)
+
+  await page.locator('.tab-bar-item', { hasText: '更多' }).click()
+  await page.locator('.more-panel-item', { hasText: '一起存钱' }).click()
+  await expect(page).toHaveURL(/\/savings$/)
+  await expect(panel).toHaveCount(0)
+  await page.locator('.top-nav-back').click()
+  await expect(page).toHaveURL(/\/$/)
+  expect(errors).toEqual([])
+})
+
+test('以前的 /more 网址回到首页', async ({ page }) => {
+  await mockSupabase(page, {})
+  await page.goto('/more')
+  await expect(page).toHaveURL(/\/$/)
+})

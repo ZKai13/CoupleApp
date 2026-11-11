@@ -56,9 +56,10 @@ function Question() {
     const [q, a, s, h] = results
     setError('')
     setQuestion(q.data)
-    setAnswers(a.data)
-    setStatus(s.data)
-    setHistory(h.data)
+    // 没有资料时可能是 null:当成空的,页面才不会出错
+    setAnswers(a.data ?? [])
+    setStatus(s.data ?? [])
+    setHistory(h.data ?? [])
   }, [day, today])
 
   useEffect(() => {

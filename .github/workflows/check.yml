@@ -38,3 +38,25 @@ jobs:
           # 打包需要这两个,随便给一个就好(真的值在 Vercel 上)
           VITE_SUPABASE_URL: https://example.supabase.co
           VITE_SUPABASE_ANON_KEY: ci-placeholder
+
+  # 模拟手机测试:开一个本地网页 + 假的 Supabase,在模拟 iPhone 上把每个功能点一遍(npm run e2e)
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # 装测试用的浏览器(Chromium)
+      - run: npx playwright install --with-deps chromium
+      - name: 模拟手机测试
+        run: npm run e2e
+      # 失败的话,把报告(截图、每一步的记录)存起来,可以在 GitHub 上下载来看
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
