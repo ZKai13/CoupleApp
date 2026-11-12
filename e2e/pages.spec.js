@@ -43,6 +43,8 @@ for (const scheme of ['light', 'dark']) {
         })
         await page.goto(route)
         await expect(page.locator('.tab-bar')).toBeVisible()
+        // 换成比较宽的字体再看一次排版(不同电脑、不同手机的字宽不一样;这样最严格)
+        await page.addStyleTag({ content: '* { font-family: "DejaVu Sans", "Noto Sans CJK SC", sans-serif !important; }' })
         await page.waitForTimeout(800) // 等资料拿回来、排好
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
         expect(overflow, '页面不能左右滑(有东西超出屏幕)').toBeLessThanOrEqual(1)
