@@ -25,3 +25,7 @@ dist-ssr
 
 # 测试食物照片是私人的,不上传(npm run food:estimate 用)
 test-photos/
+
+# 模拟手机测试的结果(每次跑都会重新产生)
+test-results
+playwright-report

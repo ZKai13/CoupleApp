@@ -301,8 +301,11 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
+  min-width: 0;
   font-family: var(--font-display);
-  font-size: 48px;
+  /* 金额到几百万时小一点,不会超出屏幕(手机字体宽一点也一样) */
+  font-size: clamp(30px, 11vw, 48px);
+  overflow-wrap: anywhere;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;

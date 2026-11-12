@@ -54,6 +54,17 @@
 
 饮食功能的测试脚本(直接问 Gemini,不经过 app):在 `.env.local` 加 `GEMINI_API_KEY=你的钥匙`,然后 `npm run food:models`(看能用哪些模型)、`npm run food:estimate -- test-photos/照片.jpg`。改了 `src/lib/food.js` 或 `supabase/food-estimate-handler.ts` 后要跑 `npm run build-food-function`(重新产生要贴到 Supabase 的 `supabase/functions/food-estimate/index.ts`)。
 
+## 测试
+
+| 指令 | 测什么 | 多久 |
+|---|---|---|
+| `npm test` | 计算对不对(记账、饮食、测验、日历…),还有"supabase 请求写了却没 await" | 几秒 |
+| `npm run e2e` | 模拟手机测试:开本地网页 + 假的 Supabase(`e2e/mock.js`),在模拟 iPhone 上把每个功能点一遍,每一页浅色 / 深色都打开看有没有出错、超出屏幕 | 约 1.5 分钟 |
+| `npm run lint` | 代码检查 | 几秒 |
+
+开 PR 时 GitHub 会自动跑这三样(`.github/workflows/check.yml`),没过就是红叉。
+第一次在自己电脑跑 `npm run e2e` 前,先装浏览器:`npx playwright install chromium`。
+
 ## 数据库(Supabase)
 
 建表和权限规则都写在 [supabase/](supabase/) 文件夹的 SQL 文件里。新建一个 Supabase 项目后,到 SQL Editor 里,按功能把这些文件逐个运行一次(同一行里按顺序跑):
