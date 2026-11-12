@@ -82,7 +82,8 @@ function Analysis() {
   const byAmount = [...spent].sort((a, b) => b.cents - a.cents)
 
   // 环形图:有颜色的按调色板的顺序排(相邻的颜色才保证色盲也分得开),剩下的合成最后一块灰色"其他"
-  const restCents = sum(spent.filter((c) => !c.slot))
+  // 注意:spent 里每一样存的是 cents(不是账单的 amount_cents),所以自己加,不能用上面的 sum
+  const restCents = spent.filter((c) => !c.slot).reduce((total, c) => total + c.cents, 0)
   const slices = [
     ...spent.filter((c) => c.slot).sort((a, b) => a.slot - b.slot),
     ...(restCents > 0 ? [{ value: 'rest', label: '其他', cents: restCents, color: 'var(--chart-rest)' }] : []),

@@ -45,6 +45,14 @@
   --cat-study: #e9eeda;
   --cat-health: #f6e0dc;
   --cat-bills: #ece6dc;
+  --cat-housing: #f0dfeb;
+  --cat-subscription: #e4e3f2;
+  --cat-clothes: #f2e2ea;
+  --cat-beauty: #f7e0e6;
+  --cat-date: #f5dfe1;
+  --cat-sport: #dfece6;
+  --cat-haircut: #ece4f0;
+  --cat-electronics: #e0e7ec;
   --cat-other: #eae5df;
 
   /* 分析页图表的分类颜色(用 dataviz skill 的验证脚本检查过:浅色/深色各一套,
@@ -56,7 +64,7 @@
   --chart-home: #2e7a2c;
   --chart-drink: #d8743c;
   --chart-gift: #00968c;
-  --chart-travel: #8f3a78;
+  --chart-housing: #8f3a78; /* 第 8 号颜色:以前给旅行,现在给住房 */
   /* 第 9 个分类起不再给新颜色,合成一块"其他" */
   --chart-rest: #8a8078;
 
@@ -229,7 +237,7 @@ input {
     --chart-home: #3d7a2a;
     --chart-drink: #d47a44;
     --chart-gift: #00a196;
-    --chart-travel: #a54a8c;
+    --chart-housing: #a54a8c;
     --chart-rest: #7d746c;
     /* 分类图标底色(深色模式:暗一点的同色系) */
     --cat-food: #3a2227;
@@ -243,6 +251,14 @@ input {
     --cat-study: #2a301c;
     --cat-health: #3a221f;
     --cat-bills: #2c2721;
+    --cat-housing: #33202e;
+    --cat-subscription: #24233a;
+    --cat-clothes: #34222b;
+    --cat-beauty: #3a2229;
+    --cat-date: #3a2226;
+    --cat-sport: #1d2e27;
+    --cat-haircut: #2e2433;
+    --cat-electronics: #1f282e;
     --cat-other: #29241f;
   }
 }

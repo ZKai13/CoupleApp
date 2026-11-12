@@ -145,3 +145,31 @@ test('对方的私人账本只能看', async ({ page }) => {
   await expect(page.locator('.expenses-item-title', { hasText: '她的面包' })).toBeVisible()
   await expect(page.getByRole('button', { name: '修改她的面包' })).toHaveCount(0)
 })
+
+test('分析页环形图:没有自己颜色的分类合成灰色"其他",整圈画满', async ({ page }) => {
+  const rows = [
+    ['housing', 150000],
+    ['food', 8000],
+    ['bills', 22000],
+    ['electronics', 30000],
+  ].map(([category, amount_cents], i) => ({ id: `a${i}`, ...expense({ category, amount_cents, title: category }) }))
+  await mockSupabase(page, { expenses: rows })
+  await page.goto('/analysis')
+  const slices = page.locator('.analysis-slice')
+  await expect(slices).toHaveCount(3) // 吃饭、住房、其他(水电网费 + 电子产品)
+  expect(await slices.evaluateAll((els) => els.map((e) => e.getAttribute('stroke')))).toContain('var(--chart-rest)')
+  await expect(page.locator('.analysis-donut-center')).toContainText('住房')
+})
+
+test('新分类:记一笔时"更多"里看得到 20 个,打名字会自动选', async ({ page }) => {
+  await mockSupabase(page, { expenses: [] })
+  await page.goto('/expenses')
+  await page.getByRole('button', { name: '记一笔' }).click()
+  await page.locator('.expenses-category-more').click()
+  await expect(page.locator('[aria-label="分类"] [role=radio]')).toHaveCount(20)
+  const picked = page.locator('[aria-label="分类"] [aria-checked=true]')
+  for (const [title, label] of [['房租', '住房'], ['Sephora', '美妆护肤'], ['Netflix', '会员订阅'], ['TNB', '水电网费'], ['剪头发', '理发美容']]) {
+    await page.getByPlaceholder(/花在哪/).fill(title)
+    await expect(picked).toContainText(label)
+  }
+})

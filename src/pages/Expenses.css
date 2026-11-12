@@ -252,6 +252,14 @@
 .expenses-item-icon.cat-study { background: var(--cat-study); }
 .expenses-item-icon.cat-health { background: var(--cat-health); }
 .expenses-item-icon.cat-bills { background: var(--cat-bills); }
+.expenses-item-icon.cat-housing { background: var(--cat-housing); }
+.expenses-item-icon.cat-subscription { background: var(--cat-subscription); }
+.expenses-item-icon.cat-clothes { background: var(--cat-clothes); }
+.expenses-item-icon.cat-beauty { background: var(--cat-beauty); }
+.expenses-item-icon.cat-date { background: var(--cat-date); }
+.expenses-item-icon.cat-sport { background: var(--cat-sport); }
+.expenses-item-icon.cat-haircut { background: var(--cat-haircut); }
+.expenses-item-icon.cat-electronics { background: var(--cat-electronics); }
 .expenses-item-icon.cat-settle { background: var(--primary-soft); }
 
 /* 名字和日期上下叠在一起,左边对齐 */

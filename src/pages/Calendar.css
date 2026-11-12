@@ -11,7 +11,7 @@
 .kind-bill { --kind: var(--chart-shopping); }
 .kind-letter { --kind: var(--chart-fun); }
 .kind-exam { --kind: var(--chart-transport); }
-.kind-trip { --kind: var(--chart-travel); }
+.kind-trip { --kind: var(--chart-housing); }
 .kind-busy { --kind: var(--chart-rest); }
 .kind-other { --kind: var(--chart-home); }
 
