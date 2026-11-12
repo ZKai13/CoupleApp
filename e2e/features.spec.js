@@ -19,6 +19,34 @@ test('每天一张:首页拍一张、说一句,马上看得到', async ({ page }
   expect(errors).toEqual([])
 })
 
+test('每天一张像限时动态:首页只有头像和一圈,按下去才全屏看,看过圈变灰;5 秒自动关', async ({ page }) => {
+  const errors = collectErrors(page)
+  const tables = { daily_photos: [{ id: 'p1', user_id: HER, day: dayStr(), path: `${HER}/a.jpg`, caption: '在图书馆', created_at: new Date().toISOString() }] }
+  await mockSupabase(page, tables)
+  await page.goto('/')
+  const herRing = page.getByRole('button', { name: '看小美今天的一张' })
+  await expect(herRing).toHaveClass(/is-new/)
+  await expect(page.locator('.status-card img, .home-card .story-img')).toHaveCount(0) // 首页上看不到照片本身
+
+  await herRing.click()
+  const story = page.getByRole('dialog', { name: '小美今天的一张' })
+  await expect(story).toBeVisible()
+  await expect(story.locator('.story-caption')).toHaveText('在图书馆')
+  await expect(story.locator('.story-img')).toBeVisible()
+  await story.click({ position: { x: 200, y: 400 } }) // 点一下关掉
+  await expect(story).toHaveCount(0)
+  await expect(herRing).toHaveClass(/is-seen/)
+
+  // 重新整理:还是记得看过了
+  await page.reload()
+  await expect(page.getByRole('button', { name: '看小美今天的一张' })).toHaveClass(/is-seen/)
+  // 不动它:5 秒后自己关
+  await page.getByRole('button', { name: '看小美今天的一张' }).click()
+  await expect(page.getByRole('dialog', { name: '小美今天的一张' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: '小美今天的一张' })).toHaveCount(0, { timeout: 8000 })
+  expect(errors).toEqual([])
+})
+
 test('一起存钱:存到满会盖章、移到"存满了";新的目标', async ({ page }) => {
   const errors = collectErrors(page)
   const tables = {

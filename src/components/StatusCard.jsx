@@ -15,7 +15,7 @@ import { agoLabel, todayStr } from '../lib/dates'
 // 首页上的"今天"卡片:两个人并排,各自今天选的表情和一句话(点自己那一边来选),
 // 最下面一行是今天练了什么(点了去健身页)
 function StatusCard() {
-  const { user, partner, displayName, partnerName } = useProfile()
+  const { user, profile, partner, displayName, partnerName } = useProfile()
   const [rows, setRows] = useState(null) // 今天所有人的状态;null = 还在加载
   const [workouts, setWorkouts] = useState(null) // 今天的健身打卡(带着几次加油);null = 还在加载
   const [open, setOpen] = useState(false) // 选择面板开了没
@@ -114,8 +114,8 @@ function StatusCard() {
     setOpen(false)
   }
 
-  // 一个人的小块:最上面是今天的一张(每天一张),再来名字 + 几分钟前、大大的"在做什么"、一句话;最下面一行是今天的健身
-  function renderPerson({ id, name, status, isMe }) {
+  // 一个人的小块:最上面是头像(有今天的一张就有一圈),再来名字 + 几分钟前、大大的"在做什么"、一句话;最下面一行是今天的健身
+  function renderPerson({ id, name, avatarUrl, status, isMe }) {
     const label = statusLabel(status?.mood)
     const workout = workouts?.find((w) => w.user_id === id)
     const cheers = workout?.workout_cheers.length ?? 0
@@ -145,7 +145,10 @@ function StatusCard() {
     // 上半部:自己的可以点来选心情,对方的只看。下半部:点了去健身页
     return (
       <div className={`status-person${isMe ? ' is-me' : ''}`}>
-        {photos.rows && <TodayPhoto name={name} isMe={isMe} photo={photo} url={photo && photos.urls[photo.path]} onSaved={photos.reload} />}
+        {/* 每天一张:头像 + 一圈(像限时动态),按下去才看照片 */}
+        {photos.rows && (
+          <TodayPhoto name={name} isMe={isMe} avatarUrl={avatarUrl} photo={photo} url={photo && photos.urls[photo.path]} onSaved={photos.reload} />
+        )}
         {isMe ? (
           <button className="status-main" onClick={openSheet}>
             {content}
@@ -176,8 +179,8 @@ function StatusCard() {
   // 左右位置固定:LEFT_USER_ID 那个人永远在左边,两部手机上看到的顺序一样。
   // 没填(或对方还没出现)就保持"自己在左边"
   const people = [
-    { key: 'me', id: user.id, name: displayName, status: mine, isMe: true },
-    partner && { key: 'partner', id: partner.id, name: partnerName, status: theirs, isMe: false },
+    { key: 'me', id: user.id, name: displayName, avatarUrl: profile?.avatar_url, status: mine, isMe: true },
+    partner && { key: 'partner', id: partner.id, name: partnerName, avatarUrl: partner.avatar_url, status: theirs, isMe: false },
   ].filter(Boolean)
   if (partner && LEFT_USER_ID === partner.id) people.reverse()
 

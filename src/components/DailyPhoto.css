@@ -119,48 +119,227 @@
   text-decoration: none;
 }
 
-/* 首页"今天"卡片里每个人的那一张:小小的拍立得框 */
-.today-photo {
+/* ---- 首页"今天"卡片里:头像 + 一圈(像限时动态) ---- */
+.story-ring {
+  position: relative;
+  align-self: flex-start;
   display: grid;
   place-items: center;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  padding: 0;
-  overflow: hidden;
-  color: var(--muted);
-  background: var(--surface-strong);
+  padding: 3px;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   cursor: pointer;
 }
 
-.today-photo:disabled {
+/* 头像和圈之间留一圈纸色,圈看起来像外框 */
+.story-ring .avatar {
+  box-shadow: 0 0 0 2px var(--surface-raised);
+}
+
+/* 有新的照片、还没看过:暖色渐层的圈 */
+.story-ring.is-new {
+  background: linear-gradient(135deg, var(--primary), var(--chart-drink));
+}
+
+/* 看过了 / 自己的:灰色的圈 */
+.story-ring.is-seen {
+  background: var(--border-strong);
+}
+
+/* 自己还没拍:虚线圈 */
+.story-ring.is-empty {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--border-strong);
+}
+
+/* 对方还没拍:没有圈 */
+.story-ring.is-none {
+  background: none;
   cursor: default;
 }
 
-.today-photo img {
-  display: block;
+.story-plus {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: var(--on-primary);
+  background: var(--primary);
+  border: 2px solid var(--surface-raised);
+  border-radius: var(--radius-full);
+}
+
+/* ---- 全屏看照片(限时动态) ---- 照片的背景永远是黑的 */
+.story {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-overlay) + 2);
+  display: grid;
+  place-items: center;
+  background: #000;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: story-in 220ms var(--ease-out);
+}
+
+.story.is-closing {
+  animation: story-out 200ms var(--ease-out) forwards;
+}
+
+@keyframes story-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes story-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.story-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  pointer-events: none;
+  animation: story-img-in 400ms var(--ease-out);
 }
 
-/* 拍立得显影:刚拍的照片从一片淡色慢慢浮出来(一天只有一两次,可以慢一点) */
-.today-photo img.is-developing {
-  animation: daily-develop 1400ms var(--ease-out) both;
-}
-
-@keyframes daily-develop {
+@keyframes story-img-in {
   from {
     opacity: 0;
   }
+}
+
+.story-top {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 10px);
+  right: 12px;
+  left: 12px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 最上面的进度条:5 秒走完自动关(按住暂停) */
+.story-bar {
+  height: 3px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.35);
+  border-radius: var(--radius-full);
+}
+
+.story-bar-fill {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform-origin: left;
+  animation-name: story-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes story-progress {
+  from {
+    transform: scaleX(0);
+  }
   to {
-    opacity: 1;
+    transform: scaleX(1);
   }
 }
 
+.story-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.story-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.story-time {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.story-close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  padding: 0;
+  color: #fff;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.story-bottom {
+  position: absolute;
+  right: 16px;
+  bottom: calc(env(safe-area-inset-bottom) + 20px);
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: #fff;
+  text-align: center;
+}
+
+.story-caption {
+  max-width: 100%;
+  padding: 8px 14px;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: var(--radius-md);
+}
+
+.story-replace {
+  height: 40px;
+  padding: 0 18px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.story-all {
+  min-height: 32px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.8);
+  text-decoration: none;
+}
+
+/* 减少动态效果:不缩放,只淡入淡出;进度条照样走(它是"还剩几秒",不是装饰) */
 @media (prefers-reduced-motion: reduce) {
-  .today-photo img.is-developing {
-    animation-duration: 300ms;
+  .story,
+  .story.is-closing {
+    animation-name: story-fade;
+  }
+}
+
+@keyframes story-fade {
+  from {
+    opacity: 0;
   }
 }
