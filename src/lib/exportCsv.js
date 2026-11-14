@@ -40,7 +40,7 @@ export function buildExpensesCsv(expenses, settlements, names) {
     lines.push([], ['还钱的日期', '谁还的', '金额 (RM)'])
     for (const s of settlements) lines.push([String(s.created_at ?? '').slice(0, 10), who(s.payer), money(s.amount_cents)])
   }
-  // 开头的 ﻿(BOM):告诉 Excel 这是 UTF-8,中文才不会变成乱码
+  // 开头的 \uFEFF(BOM):告诉 Excel 这是 UTF-8,中文才不会变成乱码
   return '﻿' + lines.map((line) => line.map(cell).join(',')).join('\r\n')
 }
 

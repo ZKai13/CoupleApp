@@ -13,6 +13,7 @@ import './Shopping.css'
 import './Wishlist.css'
 import './Places.css'
 import { vanish } from '../lib/vanish'
+import Sheet, { SheetClose } from '../components/Sheet'
 
 const FILTERS = [
   { value: 'all', label: '全部' },
@@ -322,280 +323,257 @@ function Places() {
       )}
 
       {/* 查看一个地方:照片、地址、攻略(按分类)、大概要花多少 */}
-      {viewing &&
-        createPortal(
-          <div className="sheet-scrim" onClick={() => setViewingId(null)}>
-            <div className="sheet" role="dialog" aria-modal="true" aria-label={viewing.name} onClick={(e) => e.stopPropagation()}>
-              <div className="sheet-header">
-                <h2 className="sheet-title">{viewing.name}</h2>
-                <span className="places-view-actions">
-                  <button className="places-edit" onClick={() => openSheet(viewing)}>
-                    编辑
-                  </button>
-                  <button className="sheet-close" onClick={() => setViewingId(null)} aria-label="关闭">
-                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                      <path d="M2 2l10 10M12 2L2 12" />
-                    </svg>
-                  </button>
-                </span>
-              </div>
-
-              <div className="places-view">
-                {viewing.photo && (
-                  <button className="wish-photo-button" onClick={() => setBigPhoto(photoUrls[viewing.photo])} aria-label="查看大图">
-                    <img className="wish-photo-edit" src={photoUrls[viewing.photo]} alt="" />
-                  </button>
-                )}
-
-                <div className="places-view-row">
-                  <button
-                    className={`places-status${viewing.status === 'been' ? ' is-been' : ''}`}
-                    onClick={() => toggleStatus(viewing)}
-                    aria-pressed={viewing.status === 'been'}
-                  >
-                    {viewing.status === 'been' ? '去过了 ♥' : '想去 · 点一下标成去过'}
-                  </button>
-                  <a className="places-maps" href={placeMapsUrl(viewing)} target="_blank" rel="noreferrer">
-                    在地图打开
-                  </a>
-                </div>
-
-                {viewing.address && <p className="places-address">
-                <Icon name="pin" /> {viewing.address}
-              </p>}
-                {viewing.note && <p className="places-note">{viewing.note}</p>}
-
-                {tipsTotal(viewing.tips) > 0 && (
-                  <p className="places-total">
-                    加起来大概 <strong>{rm(tipsTotal(viewing.tips))}</strong>
-                  </p>
-                )}
-
-                {TIP_KINDS.map((kind) => {
-                  const list = viewing.tips.filter((t) => t.kind === kind.value)
-                  if (list.length === 0) return null
-                  return (
-                    <section key={kind.value} className="places-tips">
-                      <h3 className="places-tips-title">
-                        <Icon name={kind.value} /> {kind.label}
-                      </h3>
-                      <ul className="places-tips-list">
-                        {list.map((tip, i) => (
-                          <li key={i} className="places-tip">
-                            <span className="places-tip-text">
-                              <span className="places-tip-name">{tip.name}</span>
-                              {tip.note && <span className="places-tip-note">{tip.note}</span>}
-                            </span>
-                            {tip.price != null && <span className="places-tip-price">{tip.price === 0 ? '免费' : rm(tip.price)}</span>}
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  )
-                })}
-
-                {viewing.tips.length === 0 && !viewing.note && (
-                  <button className="places-add-tips" onClick={() => openSheet(viewing)}>
-                    + 写攻略(景点、美食、住宿、交通)
-                  </button>
-                )}
-              </div>
+      {viewing && (
+        <Sheet
+          label={viewing.name}
+          onClose={() => setViewingId(null)}
+          header={
+            <div className="sheet-header">
+              <h2 className="sheet-title">{viewing.name}</h2>
+              <span className="places-view-actions">
+                <button className="places-edit" onClick={() => openSheet(viewing)}>
+                  编辑
+                </button>
+                <SheetClose onClose={() => setViewingId(null)} />
+              </span>
             </div>
-          </div>,
-          document.body,
-        )}
+          }
+        >
+          <div className="places-view">
+            {viewing.photo && (
+              <button className="wish-photo-button" onClick={() => setBigPhoto(photoUrls[viewing.photo])} aria-label="查看大图">
+                <img className="wish-photo-edit" src={photoUrls[viewing.photo]} alt="" />
+              </button>
+            )}
+
+            <div className="places-view-row">
+              <button
+                className={`places-status${viewing.status === 'been' ? ' is-been' : ''}`}
+                onClick={() => toggleStatus(viewing)}
+                aria-pressed={viewing.status === 'been'}
+              >
+                {viewing.status === 'been' ? '去过了 ♥' : '想去 · 点一下标成去过'}
+              </button>
+              <a className="places-maps" href={placeMapsUrl(viewing)} target="_blank" rel="noreferrer">
+                在地图打开
+              </a>
+            </div>
+
+            {viewing.address && <p className="places-address">
+            <Icon name="pin" /> {viewing.address}
+          </p>}
+            {viewing.note && <p className="places-note">{viewing.note}</p>}
+
+            {tipsTotal(viewing.tips) > 0 && (
+              <p className="places-total">
+                加起来大概 <strong>{rm(tipsTotal(viewing.tips))}</strong>
+              </p>
+            )}
+
+            {TIP_KINDS.map((kind) => {
+              const list = viewing.tips.filter((t) => t.kind === kind.value)
+              if (list.length === 0) return null
+              return (
+                <section key={kind.value} className="places-tips">
+                  <h3 className="places-tips-title">
+                    <Icon name={kind.value} /> {kind.label}
+                  </h3>
+                  <ul className="places-tips-list">
+                    {list.map((tip, i) => (
+                      <li key={i} className="places-tip">
+                        <span className="places-tip-text">
+                          <span className="places-tip-name">{tip.name}</span>
+                          {tip.note && <span className="places-tip-note">{tip.note}</span>}
+                        </span>
+                        {tip.price != null && <span className="places-tip-price">{tip.price === 0 ? '免费' : rm(tip.price)}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )
+            })}
+
+            {viewing.tips.length === 0 && !viewing.note && (
+              <button className="places-add-tips" onClick={() => openSheet(viewing)}>
+                + 写攻略(景点、美食、住宿、交通)
+              </button>
+            )}
+          </div>
+        </Sheet>
+      )}
 
       {/* 添加 / 编辑一个地方 */}
-      {editing &&
-        createPortal(
-          <div className="sheet-scrim" onClick={closeSheet}>
-            <div
-              className="sheet"
-              role="dialog"
-              aria-modal="true"
-              aria-label={editing.isNew ? '加一个地方' : '编辑地方'}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="sheet-header">
-                <h2 className="sheet-title">{editing.isNew ? '想一起去哪里?' : '编辑'}</h2>
-                <button className="sheet-close" onClick={closeSheet} aria-label="关闭">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      {editing && (
+        <Sheet title={editing.isNew ? '想一起去哪里?' : '编辑'} label={editing.isNew ? '加一个地方' : '编辑地方'} onClose={closeSheet}>
+          {/* 搜地点:是一个单独的小表单,按键盘的"搜索"只会搜,不会保存整个地方 */}
+          <form className="places-search" onSubmit={search}>
+            <input
+              className="sheet-input"
+              type="search"
+              enterKeyHint="search"
+              value={query}
+              placeholder="搜地点,或在地图上点一下"
+              aria-label="搜地点"
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <button className="sheet-primary places-search-button" type="submit" disabled={!query.trim() || searching}>
+              {searching ? '...' : '搜索'}
+            </button>
+          </form>
+          {results && (
+            <ul className="places-results">
+              {results.length === 0 && <li className="places-results-empty">找不到,换个说法试试,或直接在地图上点</li>}
+              {results.map((r, i) => (
+                <li key={i}>
+                  <button type="button" className="places-result" onClick={() => pickResult(r)}>
+                    <span className="places-result-name">{r.name}</span>
+                    {r.address && <span className="places-result-address">{r.address}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <PickMap
+            lat={lat}
+            lng={lng}
+            onPick={(a, b) => {
+              setLat(a)
+              setLng(b)
+            }}
+          />
+
+          <form className="wish-form places-form" onSubmit={save}>
+            <input
+              className="sheet-input"
+              value={name}
+              maxLength={60}
+              placeholder="名字,比如:槟城"
+              aria-label="名字"
+              onChange={(e) => setName(e.target.value)}
+            />
+            <input
+              className="sheet-input"
+              value={address}
+              maxLength={300}
+              placeholder="地址或地图链接(选填)"
+              aria-label="地址"
+              onChange={(e) => setAddress(e.target.value)}
+            />
+
+            <div className="wish-segmented" role="radiogroup" aria-label="想去还是去过">
+              {FILTERS.slice(1).map((f) => (
+                <button
+                  key={f.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={status === f.value}
+                  className={`wish-segment${status === f.value ? ' is-on' : ''}`}
+                  onClick={() => setStatus(f.value)}
+                >
+                  {f.value === 'been' ? '去过 ♥' : f.label}
+                </button>
+              ))}
+            </div>
+
+            <input ref={fileInput} type="file" accept="image/*" hidden onChange={pickPhoto} />
+            {photoPreview ? (
+              <div>
+                <button type="button" className="wish-photo-button" onClick={() => setBigPhoto(photoPreview)} aria-label="查看大图">
+                  <img className="wish-photo-edit" src={photoPreview} alt="" />
+                </button>
+                <div className="wish-photo-actions">
+                  <button type="button" className="wish-link" onClick={() => fileInput.current.click()}>
+                    更换照片
+                  </button>
+                  <button type="button" className="wish-link" onClick={removePhoto}>
+                    移除
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" className="wish-photo-add places-photo-add" onClick={() => fileInput.current.click()}>
+                <Icon name="camera" /> 添加照片
+              </button>
+            )}
+
+            <textarea
+              className="sheet-input places-textarea"
+              value={note}
+              maxLength={1000}
+              rows={2}
+              placeholder="备注(选填)"
+              aria-label="备注"
+              onChange={(e) => setNote(e.target.value)}
+            />
+
+            <span className="sheet-label places-label">攻略</span>
+            {tips.map((tip, i) => (
+              <div key={i} className="places-tip-edit">
+                <select
+                  className="sheet-input places-tip-kind"
+                  value={tip.kind}
+                  aria-label={`第 ${i + 1} 条是什么`}
+                  onChange={(e) => setTip(i, 'kind', e.target.value)}
+                >
+                  {TIP_KINDS.map((k) => (
+                    <option key={k.value} value={k.value}>
+                      <Icon name={k.value} /> {k.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  className="sheet-input"
+                  value={tip.name}
+                  maxLength={100}
+                  placeholder="名字"
+                  aria-label={`第 ${i + 1} 条的名字`}
+                  onChange={(e) => setTip(i, 'name', e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="places-tip-remove"
+                  aria-label={`删掉第 ${i + 1} 条`}
+                  onClick={() => setTips(tips.filter((_, j) => j !== i))}
+                >
+                  <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <path d="M2 2l10 10M12 2L2 12" />
                   </svg>
                 </button>
+                <input
+                  className="sheet-input places-tip-price"
+                  value={tip.price}
+                  inputMode="decimal"
+                  placeholder="RM"
+                  aria-label={`第 ${i + 1} 条的参考价格`}
+                  onChange={(e) => setTip(i, 'price', e.target.value.replace(/[^\d.]/g, ''))}
+                />
+                <input
+                  className="sheet-input places-tip-note-input"
+                  value={tip.note}
+                  maxLength={200}
+                  placeholder="备注,比如:每人 / 一晚 / 要预约"
+                  aria-label={`第 ${i + 1} 条的备注`}
+                  onChange={(e) => setTip(i, 'note', e.target.value)}
+                />
               </div>
+            ))}
+            <button type="button" className="places-add-tip" onClick={() => setTips([...tips, emptyTip()])}>
+              + 加一条攻略
+            </button>
 
-              {/* 搜地点:是一个单独的小表单,按键盘的"搜索"只会搜,不会保存整个地方 */}
-              <form className="places-search" onSubmit={search}>
-                <input
-                  className="sheet-input"
-                  type="search"
-                  enterKeyHint="search"
-                  value={query}
-                  placeholder="搜地点,或在地图上点一下"
-                  aria-label="搜地点"
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-                <button className="sheet-primary places-search-button" type="submit" disabled={!query.trim() || searching}>
-                  {searching ? '...' : '搜索'}
-                </button>
-              </form>
-              {results && (
-                <ul className="places-results">
-                  {results.length === 0 && <li className="places-results-empty">找不到,换个说法试试,或直接在地图上点</li>}
-                  {results.map((r, i) => (
-                    <li key={i}>
-                      <button type="button" className="places-result" onClick={() => pickResult(r)}>
-                        <span className="places-result-name">{r.name}</span>
-                        {r.address && <span className="places-result-address">{r.address}</span>}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <PickMap
-                lat={lat}
-                lng={lng}
-                onPick={(a, b) => {
-                  setLat(a)
-                  setLng(b)
-                }}
-              />
+            {formError && <p className="sheet-error" role="alert">{formError}</p>}
 
-              <form className="wish-form places-form" onSubmit={save}>
-                <input
-                  className="sheet-input"
-                  value={name}
-                  maxLength={60}
-                  placeholder="名字,比如:槟城"
-                  aria-label="名字"
-                  onChange={(e) => setName(e.target.value)}
-                />
-                <input
-                  className="sheet-input"
-                  value={address}
-                  maxLength={300}
-                  placeholder="地址或地图链接(选填)"
-                  aria-label="地址"
-                  onChange={(e) => setAddress(e.target.value)}
-                />
-
-                <div className="wish-segmented" role="radiogroup" aria-label="想去还是去过">
-                  {FILTERS.slice(1).map((f) => (
-                    <button
-                      key={f.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={status === f.value}
-                      className={`wish-segment${status === f.value ? ' is-on' : ''}`}
-                      onClick={() => setStatus(f.value)}
-                    >
-                      {f.value === 'been' ? '去过 ♥' : f.label}
-                    </button>
-                  ))}
-                </div>
-
-                <input ref={fileInput} type="file" accept="image/*" hidden onChange={pickPhoto} />
-                {photoPreview ? (
-                  <div>
-                    <button type="button" className="wish-photo-button" onClick={() => setBigPhoto(photoPreview)} aria-label="查看大图">
-                      <img className="wish-photo-edit" src={photoPreview} alt="" />
-                    </button>
-                    <div className="wish-photo-actions">
-                      <button type="button" className="wish-link" onClick={() => fileInput.current.click()}>
-                        更换照片
-                      </button>
-                      <button type="button" className="wish-link" onClick={removePhoto}>
-                        移除
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <button type="button" className="wish-photo-add places-photo-add" onClick={() => fileInput.current.click()}>
-                    <Icon name="camera" /> 添加照片
-                  </button>
-                )}
-
-                <textarea
-                  className="sheet-input places-textarea"
-                  value={note}
-                  maxLength={1000}
-                  rows={2}
-                  placeholder="备注(选填)"
-                  aria-label="备注"
-                  onChange={(e) => setNote(e.target.value)}
-                />
-
-                <span className="sheet-label places-label">攻略</span>
-                {tips.map((tip, i) => (
-                  <div key={i} className="places-tip-edit">
-                    <select
-                      className="sheet-input places-tip-kind"
-                      value={tip.kind}
-                      aria-label={`第 ${i + 1} 条是什么`}
-                      onChange={(e) => setTip(i, 'kind', e.target.value)}
-                    >
-                      {TIP_KINDS.map((k) => (
-                        <option key={k.value} value={k.value}>
-                          <Icon name={k.value} /> {k.label}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      className="sheet-input"
-                      value={tip.name}
-                      maxLength={100}
-                      placeholder="名字"
-                      aria-label={`第 ${i + 1} 条的名字`}
-                      onChange={(e) => setTip(i, 'name', e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className="places-tip-remove"
-                      aria-label={`删掉第 ${i + 1} 条`}
-                      onClick={() => setTips(tips.filter((_, j) => j !== i))}
-                    >
-                      <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                        <path d="M2 2l10 10M12 2L2 12" />
-                      </svg>
-                    </button>
-                    <input
-                      className="sheet-input places-tip-price"
-                      value={tip.price}
-                      inputMode="decimal"
-                      placeholder="RM"
-                      aria-label={`第 ${i + 1} 条的参考价格`}
-                      onChange={(e) => setTip(i, 'price', e.target.value.replace(/[^\d.]/g, ''))}
-                    />
-                    <input
-                      className="sheet-input places-tip-note-input"
-                      value={tip.note}
-                      maxLength={200}
-                      placeholder="备注,比如:每人 / 一晚 / 要预约"
-                      aria-label={`第 ${i + 1} 条的备注`}
-                      onChange={(e) => setTip(i, 'note', e.target.value)}
-                    />
-                  </div>
-                ))}
-                <button type="button" className="places-add-tip" onClick={() => setTips([...tips, emptyTip()])}>
-                  + 加一条攻略
-                </button>
-
-                {formError && <p className="sheet-error" role="alert">{formError}</p>}
-
-                <button className="sheet-primary wish-save" type="submit" disabled={!name.trim() || saving}>
-                  {saving ? '保存中...' : editing.isNew ? '放上地图' : '保存'}
-                </button>
-                {!editing.isNew && (
-                  <button type="button" className="wish-delete-link" onClick={remove}>
-                    {confirmDelete ? '再点一次,确定删除' : '删除这个地方'}
-                  </button>
-                )}
-              </form>
-            </div>
-          </div>,
-          document.body,
-        )}
+            <button className="sheet-primary wish-save" type="submit" disabled={!name.trim() || saving}>
+              {saving ? '保存中...' : editing.isNew ? '放上地图' : '保存'}
+            </button>
+            {!editing.isNew && (
+              <button type="button" className="wish-delete-link" onClick={remove}>
+                {confirmDelete ? '再点一次,确定删除' : '删除这个地方'}
+              </button>
+            )}
+          </form>
+        </Sheet>
+      )}
 
       {/* 全屏看照片,点一下关掉 */}
       {bigPhoto &&

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { IDEA_KINDS, drawIdea } from '../lib/dateIdeas'
 import Sheet from '../components/Sheet'
-import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { toDateStr, today } from '../lib/dates'
@@ -261,130 +260,103 @@ function Dates() {
       )}
 
       {/* 对方发来的:看内容 + 回应(还没过的才能回应) */}
-      {viewing &&
-        createPortal(
-          <div className="sheet-scrim" onClick={() => setViewingId(null)}>
-            <div className="sheet" role="dialog" aria-modal="true" aria-label="约会邀请" onClick={(e) => e.stopPropagation()}>
-              <div className="sheet-header">
-                <h2 className="sheet-title">{partnerName ?? '对方'} 约你出去</h2>
-                <button className="sheet-close" onClick={() => setViewingId(null)} aria-label="关闭">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M2 2l10 10M12 2L2 12" />
-                  </svg>
-                </button>
-              </div>
-              <InviteDetails invite={viewing} />
-              {new Date(viewing.starts_at) >= todayStart && (
-                <InviteRespond key={viewing.id} invite={viewing} onDone={() => setViewingId(null)} />
-              )}
-            </div>
-          </div>,
-          document.body,
-        )}
+      {viewing && (
+        <Sheet title={<>{partnerName ?? '对方'} 约你出去</>} label="约会邀请" onClose={() => setViewingId(null)}>
+          <InviteDetails invite={viewing} />
+          {new Date(viewing.starts_at) >= todayStart && (
+            <InviteRespond key={viewing.id} invite={viewing} onDone={() => setViewingId(null)} />
+          )}
+        </Sheet>
+      )}
 
       {/* 发起 / 修改约会 */}
-      {editing &&
-        createPortal(
-          <div className="sheet-scrim" onClick={() => setEditing(null)}>
-            <div
-              className="sheet"
-              role="dialog"
-              aria-modal="true"
-              aria-label={editing.isNew ? '发起约会' : '修改约会'}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="sheet-header">
-                <h2 className="sheet-title">{editing.isNew ? `约 ${partnerName ?? 'ta'} 出去` : '修改约会'}</h2>
-                <button className="sheet-close" onClick={() => setEditing(null)} aria-label="关闭">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      {editing && (
+        <Sheet
+          title={editing.isNew ? `约 ${partnerName ?? 'ta'} 出去` : '修改约会'}
+          label={editing.isNew ? '发起约会' : '修改约会'}
+          onClose={() => setEditing(null)}
+        >
+          <form className="dates-form" onSubmit={save}>
+            <input
+              className="sheet-input"
+              value={title}
+              maxLength={50}
+              placeholder="主题,比如:周末看电影"
+              aria-label="主题"
+              onChange={(e) => setTitle(e.target.value)}
+            />
+
+            <span className="sheet-label dates-label">几时</span>
+            <div className="dates-when">
+              <input className="sheet-input" type="date" value={date} aria-label="日期" onChange={(e) => setDate(e.target.value)} />
+              <input
+                className="sheet-input dates-time"
+                type="time"
+                value={time}
+                aria-label="时间"
+                onChange={(e) => setTime(e.target.value)}
+              />
+            </div>
+
+            <input
+              className="sheet-input"
+              value={place}
+              maxLength={200}
+              placeholder="去哪里(店名、地址或地图链接)"
+              aria-label="去哪里"
+              onChange={(e) => setPlace(e.target.value)}
+            />
+
+            <span className="sheet-label dates-label">行程</span>
+            {plan.map((step, i) => (
+              <div key={i} className="dates-step">
+                <input
+                  className="sheet-input dates-time"
+                  type="time"
+                  value={step.time}
+                  aria-label={`第 ${i + 1} 条的时间`}
+                  onChange={(e) => setStep(i, 'time', e.target.value)}
+                />
+                <input
+                  className="sheet-input"
+                  value={step.text}
+                  maxLength={100}
+                  placeholder="做什么"
+                  aria-label={`第 ${i + 1} 条做什么`}
+                  onChange={(e) => setStep(i, 'text', e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="dates-step-remove"
+                  aria-label={`删掉第 ${i + 1} 条`}
+                  onClick={() => setPlan(plan.filter((_, j) => j !== i))}
+                >
+                  <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <path d="M2 2l10 10M12 2L2 12" />
                   </svg>
                 </button>
               </div>
+            ))}
+            <button type="button" className="dates-add-step" onClick={() => setPlan([...plan, emptyStep()])}>
+              + 加一条
+            </button>
 
-              <form className="dates-form" onSubmit={save}>
-                <input
-                  className="sheet-input"
-                  value={title}
-                  maxLength={50}
-                  placeholder="主题,比如:周末看电影"
-                  aria-label="主题"
-                  onChange={(e) => setTitle(e.target.value)}
-                />
-
-                <span className="sheet-label dates-label">几时</span>
-                <div className="dates-when">
-                  <input className="sheet-input" type="date" value={date} aria-label="日期" onChange={(e) => setDate(e.target.value)} />
-                  <input
-                    className="sheet-input dates-time"
-                    type="time"
-                    value={time}
-                    aria-label="时间"
-                    onChange={(e) => setTime(e.target.value)}
-                  />
-                </div>
-
-                <input
-                  className="sheet-input"
-                  value={place}
-                  maxLength={200}
-                  placeholder="去哪里(店名、地址或地图链接)"
-                  aria-label="去哪里"
-                  onChange={(e) => setPlace(e.target.value)}
-                />
-
-                <span className="sheet-label dates-label">行程</span>
-                {plan.map((step, i) => (
-                  <div key={i} className="dates-step">
-                    <input
-                      className="sheet-input dates-time"
-                      type="time"
-                      value={step.time}
-                      aria-label={`第 ${i + 1} 条的时间`}
-                      onChange={(e) => setStep(i, 'time', e.target.value)}
-                    />
-                    <input
-                      className="sheet-input"
-                      value={step.text}
-                      maxLength={100}
-                      placeholder="做什么"
-                      aria-label={`第 ${i + 1} 条做什么`}
-                      onChange={(e) => setStep(i, 'text', e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className="dates-step-remove"
-                      aria-label={`删掉第 ${i + 1} 条`}
-                      onClick={() => setPlan(plan.filter((_, j) => j !== i))}
-                    >
-                      <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                        <path d="M2 2l10 10M12 2L2 12" />
-                      </svg>
-                    </button>
-                  </div>
-                ))}
-                <button type="button" className="dates-add-step" onClick={() => setPlan([...plan, emptyStep()])}>
-                  + 加一条
-                </button>
-
-                <button className="sheet-primary" type="submit" disabled={!date || !time || saving}>
-                  {saving ? '送出中...' : editing.isNew ? '发出邀请' : '保存'}
-                </button>
-                {/* 改了内容,对方要重新回应一次 */}
-                {!editing.isNew && editing.status !== 'pending' && (
-                  <p className="dates-note">保存后 {partnerName ?? '对方'} 会收到通知,要重新回应一次</p>
-                )}
-                {formError && <p className="sheet-error" role="alert">{formError}</p>}
-                {!editing.isNew && (
-                  <button type="button" className="dates-delete" onClick={remove}>
-                    {confirmDelete ? '再点一次,确定取消' : '取消这个约会'}
-                  </button>
-                )}
-              </form>
-            </div>
-          </div>,
-          document.body,
-        )}
+            <button className="sheet-primary" type="submit" disabled={!date || !time || saving}>
+              {saving ? '送出中...' : editing.isNew ? '发出邀请' : '保存'}
+            </button>
+            {/* 改了内容,对方要重新回应一次 */}
+            {!editing.isNew && editing.status !== 'pending' && (
+              <p className="dates-note">保存后 {partnerName ?? '对方'} 会收到通知,要重新回应一次</p>
+            )}
+            {formError && <p className="sheet-error" role="alert">{formError}</p>}
+            {!editing.isNew && (
+              <button type="button" className="dates-delete" onClick={remove}>
+                {confirmDelete ? '再点一次,确定取消' : '取消这个约会'}
+              </button>
+            )}
+          </form>
+        </Sheet>
+      )}
     </div>
   )
 }

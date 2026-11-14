@@ -13,6 +13,7 @@ import './Shopping.css'
 import './Wishlist.css'
 import { Doodle, Icon } from '../components/Graphics'
 import { vanish } from '../lib/vanish'
+import Sheet from '../components/Sheet'
 
 // 两类心愿。value 对应数据库 category 字段(要和 supabase/wishlist.sql 里的一致)。
 // 以前的"想去"(place)搬去恋爱地图了(supabase/places.sql)
@@ -457,169 +458,154 @@ function Wishlist() {
       )}
 
       {/* 添加/编辑面板:名字、照片、位置(编辑时还有删除) */}
-      {editing &&
-        createPortal(
-          <div className="sheet-scrim" onClick={closeSheet}>
-            <div className="sheet" role="dialog" aria-modal="true" aria-label={editing.isNew ? '添加心愿' : '编辑心愿'} onClick={(e) => e.stopPropagation()}>
-              <div className="sheet-header">
-                <h2 className="sheet-title">
-                  <Icon name={current.value} /> {current.label}
-                </h2>
-                <button className="sheet-close" onClick={closeSheet} aria-label="关闭">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M2 2l10 10M12 2L2 12" />
-                  </svg>
+      {editing && (
+        <Sheet title={<><Icon name={current.value} /> {current.label}</>} label={editing.isNew ? '添加心愿' : '编辑心愿'} onClose={closeSheet}>
+          <form className="wish-form" onSubmit={saveSheet}>
+            {/* 手机上点"添加照片"会让你选:拍一张,或者从相册里选 */}
+            <input ref={fileInput} type="file" accept="image/*" hidden onChange={pickPhoto} />
+            {photoPreview ? (
+              <div>
+                {/* 照片按原来的比例完整显示;点一下,全屏看大图 */}
+                <button type="button" className="wish-photo-button" onClick={() => setViewing(true)} aria-label="查看大图">
+                  <img className="wish-photo-edit" src={photoPreview} alt="" />
                 </button>
-              </div>
-
-              <form className="wish-form" onSubmit={saveSheet}>
-                {/* 手机上点"添加照片"会让你选:拍一张,或者从相册里选 */}
-                <input ref={fileInput} type="file" accept="image/*" hidden onChange={pickPhoto} />
-                {photoPreview ? (
-                  <div>
-                    {/* 照片按原来的比例完整显示;点一下,全屏看大图 */}
-                    <button type="button" className="wish-photo-button" onClick={() => setViewing(true)} aria-label="查看大图">
-                      <img className="wish-photo-edit" src={photoPreview} alt="" />
-                    </button>
-                    <div className="wish-photo-actions">
-                      <button type="button" className="wish-link" onClick={() => fileInput.current.click()}>
-                        更换照片
-                      </button>
-                      <button type="button" className="wish-link" onClick={removePhoto}>
-                        移除
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <button type="button" className="wish-photo-add" onClick={() => fileInput.current.click()}>
-                    <Icon name="camera" /> 添加照片
+                <div className="wish-photo-actions">
+                  <button type="button" className="wish-link" onClick={() => fileInput.current.click()}>
+                    更换照片
                   </button>
-                )}
+                  <button type="button" className="wish-link" onClick={removePhoto}>
+                    移除
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" className="wish-photo-add" onClick={() => fileInput.current.click()}>
+                <Icon name="camera" /> 添加照片
+              </button>
+            )}
 
+            <input
+              className="sheet-input"
+              value={editName}
+              maxLength={50}
+              placeholder="名字"
+              aria-label="名字"
+              onChange={(e) => setEditName(e.target.value)}
+            />
+            {/* 上映日期:只有电影。选填 */}
+            {category === 'movie' && (
+              <div>
+                <p className="wish-field-label">上映日期</p>
+                <div className="wish-date-row">
+                  <input
+                    className="sheet-input"
+                    type="date"
+                    value={editRelease}
+                    aria-label="上映日期"
+                    onChange={(e) => setEditRelease(e.target.value)}
+                  />
+                  {editRelease && (
+                    <button type="button" className="wish-link" onClick={() => setEditRelease('')}>
+                      清除
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* 人均价位:只有想吃。点一个选上,再点一下取消 */}
+            {category === 'food' && (
+              <div>
+                <p className="wish-field-label">人均价位</p>
+                <div className="wish-chips wish-chips-wrap" role="radiogroup" aria-label="人均价位">
+                  {PRICES.map((p) => (
+                    <button
+                      key={p.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={editPrice === p.value}
+                      className={`wish-chip${editPrice === p.value ? ' is-on' : ''}`}
+                      onClick={() => setEditPrice(editPrice === p.value ? null : p.value)}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 地区:第一次自己打,以后以前用过的会变成小按钮,点一下就选上(写法也不会不一致) */}
+            {category !== 'movie' && (
+              <div>
                 <input
                   className="sheet-input"
-                  value={editName}
-                  maxLength={50}
-                  placeholder="名字"
-                  aria-label="名字"
-                  onChange={(e) => setEditName(e.target.value)}
+                  value={editArea}
+                  maxLength={40}
+                  placeholder="地区"
+                  aria-label="地区"
+                  onChange={(e) => setEditArea(e.target.value)}
                 />
-                {/* 上映日期:只有电影。选填 */}
-                {category === 'movie' && (
-                  <div>
-                    <p className="wish-field-label">上映日期</p>
-                    <div className="wish-date-row">
-                      <input
-                        className="sheet-input"
-                        type="date"
-                        value={editRelease}
-                        aria-label="上映日期"
-                        onChange={(e) => setEditRelease(e.target.value)}
-                      />
-                      {editRelease && (
-                        <button type="button" className="wish-link" onClick={() => setEditRelease('')}>
-                          清除
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* 人均价位:只有想吃。点一个选上,再点一下取消 */}
-                {category === 'food' && (
-                  <div>
-                    <p className="wish-field-label">人均价位</p>
-                    <div className="wish-chips wish-chips-wrap" role="radiogroup" aria-label="人均价位">
-                      {PRICES.map((p) => (
-                        <button
-                          key={p.value}
-                          type="button"
-                          role="radio"
-                          aria-checked={editPrice === p.value}
-                          className={`wish-chip${editPrice === p.value ? ' is-on' : ''}`}
-                          onClick={() => setEditPrice(editPrice === p.value ? null : p.value)}
-                        >
-                          {p.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* 地区:第一次自己打,以后以前用过的会变成小按钮,点一下就选上(写法也不会不一致) */}
-                {category !== 'movie' && (
-                  <div>
-                    <input
-                      className="sheet-input"
-                      value={editArea}
-                      maxLength={40}
-                      placeholder="地区"
-                      aria-label="地区"
-                      onChange={(e) => setEditArea(e.target.value)}
-                    />
-                    {areas.length > 0 && (
-                      <div className="wish-chips wish-chips-wrap wish-area-suggest">
-                        {areas.map((a) => (
-                          <button
-                            key={a}
-                            type="button"
-                            className={`wish-chip${editArea.trim() && areaKey(editArea) === areaKey(a) ? ' is-on' : ''}`}
-                            onClick={() => setEditArea(editArea.trim() && areaKey(editArea) === areaKey(a) ? '' : a)}
-                          >
-                            {a}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* 想去、想吃才有位置;电影没有 */}
-                {category !== 'movie' && (
-                  <>
-                    {showLocation ? (
-                      <input
-                        className="sheet-input"
-                        value={editLocation}
-                        maxLength={300}
-                        placeholder="店名、地址,或粘贴地图链接"
-                        aria-label="位置"
-                        onChange={(e) => setEditLocation(e.target.value)}
-                      />
-                    ) : (
-                      <button type="button" className="wish-link wish-link-left" onClick={() => setShowLocation(true)}>
-                        + 添加位置(选填)
-                      </button>
-                    )}
-                    {/* 只有填了位置才有地图按钮("想吃火锅"这种还没想好去哪家的,就不显示) */}
-                    {editLocation.trim() && (
-                      <a
-                        className="sheet-secondary wish-maps"
-                        href={mapsUrl(editLocation)}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                {areas.length > 0 && (
+                  <div className="wish-chips wish-chips-wrap wish-area-suggest">
+                    {areas.map((a) => (
+                      <button
+                        key={a}
+                        type="button"
+                        className={`wish-chip${editArea.trim() && areaKey(editArea) === areaKey(a) ? ' is-on' : ''}`}
+                        onClick={() => setEditArea(editArea.trim() && areaKey(editArea) === areaKey(a) ? '' : a)}
                       >
-                        在地图打开
-                      </a>
-                    )}
-                  </>
+                        {a}
+                      </button>
+                    ))}
+                  </div>
                 )}
+              </div>
+            )}
 
-                {sheetError && <p className="sheet-error" role="alert">{sheetError}</p>}
-
-                <button className="sheet-primary wish-save" type="submit" disabled={!editName.trim() || busy}>
-                  {busy ? '保存中...' : editing.isNew ? '添加' : '保存'}
-                </button>
-                {!editing.isNew && (
-                  <button type="button" className="wish-delete-link" onClick={deleteEditing}>
-                    {confirmDelete ? '再点一次,确定删除' : '删除这个心愿'}
+            {/* 想去、想吃才有位置;电影没有 */}
+            {category !== 'movie' && (
+              <>
+                {showLocation ? (
+                  <input
+                    className="sheet-input"
+                    value={editLocation}
+                    maxLength={300}
+                    placeholder="店名、地址,或粘贴地图链接"
+                    aria-label="位置"
+                    onChange={(e) => setEditLocation(e.target.value)}
+                  />
+                ) : (
+                  <button type="button" className="wish-link wish-link-left" onClick={() => setShowLocation(true)}>
+                    + 添加位置(选填)
                   </button>
                 )}
-              </form>
-            </div>
-          </div>,
-          document.body,
-        )}
+                {/* 只有填了位置才有地图按钮("想吃火锅"这种还没想好去哪家的,就不显示) */}
+                {editLocation.trim() && (
+                  <a
+                    className="sheet-secondary wish-maps"
+                    href={mapsUrl(editLocation)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    在地图打开
+                  </a>
+                )}
+              </>
+            )}
+
+            {sheetError && <p className="sheet-error" role="alert">{sheetError}</p>}
+
+            <button className="sheet-primary wish-save" type="submit" disabled={!editName.trim() || busy}>
+              {busy ? '保存中...' : editing.isNew ? '添加' : '保存'}
+            </button>
+            {!editing.isNew && (
+              <button type="button" className="wish-delete-link" onClick={deleteEditing}>
+                {confirmDelete ? '再点一次,确定删除' : '删除这个心愿'}
+              </button>
+            )}
+          </form>
+        </Sheet>
+      )}
 
       {/* 全屏看大图:黑底,照片完整显示,点哪里都关闭 */}
       {viewing &&
@@ -637,25 +623,21 @@ function Wishlist() {
         )}
 
       {/* 今天吃什么:抽中的那一家 */}
-      {picked &&
-        createPortal(
-          <div className="sheet-scrim" onClick={closePicked}>
-            <div className="sheet" role="dialog" aria-modal="true" aria-label="今天吃什么" onClick={(e) => e.stopPropagation()}>
-              <p className="wish-result" aria-live="polite">
-                {picked.name}
-              </p>
-              <div className="wish-result-actions">
-                <button className="sheet-secondary" onClick={() => draw(picked.id)} disabled={rolling || todo.length < 2}>
-                  再抽一次
-                </button>
-                <button className="sheet-primary" onClick={closePicked} disabled={rolling}>
-                  就这个
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )}
+      {picked && (
+        <Sheet label="今天吃什么" onClose={closePicked} header={false}>
+          <p className="wish-result" aria-live="polite">
+            {picked.name}
+          </p>
+          <div className="wish-result-actions">
+            <button className="sheet-secondary" onClick={() => draw(picked.id)} disabled={rolling || todo.length < 2}>
+              再抽一次
+            </button>
+            <button className="sheet-primary" onClick={closePicked} disabled={rolling}>
+              就这个
+            </button>
+          </div>
+        </Sheet>
+      )}
     </div>
   )
 }

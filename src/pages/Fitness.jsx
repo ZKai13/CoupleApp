@@ -17,6 +17,7 @@ import './Memories.css'
 import './Fitness.css'
 import { Icon } from '../components/Graphics'
 import { vanish } from '../lib/vanish'
+import Sheet from '../components/Sheet'
 
 const MAX_PHOTOS = 4
 
@@ -428,86 +429,73 @@ function Fitness() {
       )}
 
       {/* 打卡面板:选练了哪些部位 + 一句话 */}
-      {editing &&
-        createPortal(
-          <div className="sheet-scrim" onClick={closeSheet}>
-            <div className="sheet" role="dialog" aria-modal="true" aria-label="打卡" onClick={(e) => e.stopPropagation()}>
-              <div className="sheet-header">
-                <h2 className="sheet-title">{editing.day === today ? '今天' : dayHeading(editing.day)} 练了什么</h2>
-                <button className="sheet-close" onClick={closeSheet} aria-label="关闭">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M2 2l10 10M12 2L2 12" />
-                  </svg>
+      {editing && (
+        <Sheet title={<>{editing.day === today ? '今天' : dayHeading(editing.day)} 练了什么</>} label="打卡" onClose={closeSheet}>
+          <form className="fit-form" onSubmit={save}>
+            <div className="fit-parts" role="group" aria-label="练了哪些部位">
+              {PARTS.map((p) => (
+                <button
+                  key={p.value}
+                  type="button"
+                  role="checkbox"
+                  aria-checked={parts.includes(p.value)}
+                  className={`fit-part${parts.includes(p.value) ? ' is-on' : ''}`}
+                  onClick={() => togglePart(p.value)}
+                >
+                  {p.label}
                 </button>
-              </div>
-
-              <form className="fit-form" onSubmit={save}>
-                <div className="fit-parts" role="group" aria-label="练了哪些部位">
-                  {PARTS.map((p) => (
-                    <button
-                      key={p.value}
-                      type="button"
-                      role="checkbox"
-                      aria-checked={parts.includes(p.value)}
-                      className={`fit-part${parts.includes(p.value) ? ' is-on' : ''}`}
-                      onClick={() => togglePart(p.value)}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-
-                {/* 照片:一次可以选好几张,最多 4 张 */}
-                <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={pickPhotos} />
-                <div className="mem-thumbs fit-photo-picker">
-                  {photos.map((p, i) => (
-                    <div key={p.path ?? p.url} className="mem-thumb">
-                      <button
-                        type="button"
-                        className="mem-thumb-img"
-                        onClick={() => setViewer({ urls: photos.map((x) => x.url), index: i })}
-                        aria-label="查看大图"
-                      >
-                        <img src={p.url} alt="" />
-                      </button>
-                      <button type="button" className="mem-thumb-remove" onClick={() => removePhoto(i)} aria-label="移除这张照片">
-                        <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                          <path d="M2 2l10 10M12 2L2 12" />
-                        </svg>
-                      </button>
-                    </div>
-                  ))}
-                  {photos.length < MAX_PHOTOS && (
-                    <button type="button" className="mem-thumb mem-thumb-add" onClick={() => fileInput.current.click()} aria-label="添加照片">
-                      <Icon name="camera" size={22} />
-                    </button>
-                  )}
-                </div>
-
-                <input
-                  className="sheet-input"
-                  value={note}
-                  maxLength={60}
-                  placeholder="想说点什么?(选填)比如:深蹲破纪录了"
-                  aria-label="一句话"
-                  onChange={(e) => setNote(e.target.value)}
-                />
-
-                {formError && <p className="sheet-error" role="alert">{formError}</p>}
-
-                <button className="sheet-primary" type="submit" disabled={parts.length === 0 || saving}>
-                  {saving ? '保存中...' : editing.workout ? '保存' : '打卡'}
-                </button>
-                {editing.workout && (
-                  <button type="button" className="fit-delete" onClick={remove}>
-                    {confirmDelete ? '再点一次,确定删除' : '删掉这天的打卡'}
-                  </button>
-                )}
-              </form>
+              ))}
             </div>
-          </div>,
-          document.body,
-        )}
+
+            {/* 照片:一次可以选好几张,最多 4 张 */}
+            <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={pickPhotos} />
+            <div className="mem-thumbs fit-photo-picker">
+              {photos.map((p, i) => (
+                <div key={p.path ?? p.url} className="mem-thumb">
+                  <button
+                    type="button"
+                    className="mem-thumb-img"
+                    onClick={() => setViewer({ urls: photos.map((x) => x.url), index: i })}
+                    aria-label="查看大图"
+                  >
+                    <img src={p.url} alt="" />
+                  </button>
+                  <button type="button" className="mem-thumb-remove" onClick={() => removePhoto(i)} aria-label="移除这张照片">
+                    <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                      <path d="M2 2l10 10M12 2L2 12" />
+                    </svg>
+                  </button>
+                </div>
+              ))}
+              {photos.length < MAX_PHOTOS && (
+                <button type="button" className="mem-thumb mem-thumb-add" onClick={() => fileInput.current.click()} aria-label="添加照片">
+                  <Icon name="camera" size={22} />
+                </button>
+              )}
+            </div>
+
+            <input
+              className="sheet-input"
+              value={note}
+              maxLength={60}
+              placeholder="想说点什么?(选填)比如:深蹲破纪录了"
+              aria-label="一句话"
+              onChange={(e) => setNote(e.target.value)}
+            />
+
+            {formError && <p className="sheet-error" role="alert">{formError}</p>}
+
+            <button className="sheet-primary" type="submit" disabled={parts.length === 0 || saving}>
+              {saving ? '保存中...' : editing.workout ? '保存' : '打卡'}
+            </button>
+            {editing.workout && (
+              <button type="button" className="fit-delete" onClick={remove}>
+                {confirmDelete ? '再点一次,确定删除' : '删掉这天的打卡'}
+              </button>
+            )}
+          </form>
+        </Sheet>
+      )}
 
       {/* 全屏看图:左右滑看下一张,点一下关掉 */}
       {viewer &&

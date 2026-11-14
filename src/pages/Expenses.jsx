@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useRealtime } from '../lib/useRealtime'
@@ -1077,74 +1076,43 @@ function Expenses() {
         </div>
       )}
 
-      {toDelete &&
-        createPortal(
-          <div className="sheet-scrim" onClick={() => setToDelete(null)}>
-            <div
-              className="sheet"
-              role="alertdialog"
-              aria-modal="true"
-              aria-label="确认删除"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="sheet-header">
-                <h2 className="sheet-title">要删掉这笔吗?</h2>
-                <button className="sheet-close" onClick={() => setToDelete(null)} aria-label="关闭">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M2 2l10 10M12 2L2 12" />
-                  </svg>
-                </button>
-              </div>
+      {toDelete && (
+        <Sheet title="要删掉这笔吗?" label="确认删除" role="alertdialog" onClose={() => setToDelete(null)}>
+          <div className="expenses-form">
+            <p className="expenses-delete-name">
+              {toDelete.name} · RM{yuan(toDelete.record.amount_cents)}
+            </p>
+            <p className="expenses-delete-warn">删掉以后找不回来,欠款和统计也会跟着重新算。</p>
+            <button className="expenses-danger" onClick={confirmDelete}>
+              确认删除
+            </button>
+            <button className="expenses-cancel" onClick={() => setToDelete(null)}>
+              先不删
+            </button>
+          </div>
+        </Sheet>
+      )}
 
-              <div className="expenses-form">
-                <p className="expenses-delete-name">
-                  {toDelete.name} · RM{yuan(toDelete.record.amount_cents)}
-                </p>
-                <p className="expenses-delete-warn">删掉以后找不回来,欠款和统计也会跟着重新算。</p>
-                <button className="expenses-danger" onClick={confirmDelete}>
-                  确认删除
+      {owedOpen && (
+        <Sheet title={<>朋友还欠 RM{yuan(owedTotal)}</>} label="朋友还欠" onClose={() => setOwedOpen(false)}>
+          <ul className="expenses-owed-list">
+            {owedItems.map((item) => (
+              <li key={item.id} className="expenses-owed-row" data-vanish={`owed-${item.id}`}>
+                <span className="expenses-item-body">
+                  <span className="expenses-item-title">{item.title}</span>
+                  <span className="expenses-item-meta">
+                    {dateChipLabel(item.spent_on)} · 付了 RM{yuan(item.amount_cents + item.fronted_cents)}
+                  </span>
+                </span>
+                <span className="expenses-item-amount">RM{yuan(item.fronted_cents)}</span>
+                <button className="expenses-owed-done" onClick={() => markRepaid(item)}>
+                  已还
                 </button>
-                <button className="expenses-cancel" onClick={() => setToDelete(null)}>
-                  先不删
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )}
-
-      {owedOpen &&
-        createPortal(
-          <div className="sheet-scrim" onClick={() => setOwedOpen(false)}>
-            <div className="sheet" role="dialog" aria-modal="true" aria-label="朋友还欠" onClick={(e) => e.stopPropagation()}>
-              <div className="sheet-header">
-                <h2 className="sheet-title">朋友还欠 RM{yuan(owedTotal)}</h2>
-                <button className="sheet-close" onClick={() => setOwedOpen(false)} aria-label="关闭">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M2 2l10 10M12 2L2 12" />
-                  </svg>
-                </button>
-              </div>
-              <ul className="expenses-owed-list">
-                {owedItems.map((item) => (
-                  <li key={item.id} className="expenses-owed-row" data-vanish={`owed-${item.id}`}>
-                    <span className="expenses-item-body">
-                      <span className="expenses-item-title">{item.title}</span>
-                      <span className="expenses-item-meta">
-                        {dateChipLabel(item.spent_on)} · 付了 RM{yuan(item.amount_cents + item.fronted_cents)}
-                      </span>
-                    </span>
-                    <span className="expenses-item-amount">RM{yuan(item.fronted_cents)}</span>
-                    <button className="expenses-owed-done" onClick={() => markRepaid(item)}>
-                      已还
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>,
-          document.body,
-        )}
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      )}
 
       {recurringOpen && (
         <Sheet title="固定支出" onClose={() => setRecurringOpen(false)}>
@@ -1172,70 +1140,33 @@ function Expenses() {
         </Sheet>
       )}
 
-      {settleOpen &&
-        createPortal(
-          <div className="sheet-scrim" onClick={() => setSettleOpen(false)}>
-            <div
-              className="sheet"
-              role="dialog"
-              aria-modal="true"
-              aria-label="结清"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="sheet-header">
-                <h2 className="sheet-title">结清</h2>
-                <button className="sheet-close" onClick={() => setSettleOpen(false)} aria-label="关闭">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M2 2l10 10M12 2L2 12" />
-                  </svg>
-                </button>
-              </div>
+      {settleOpen && (
+        <Sheet title="结清" onClose={() => setSettleOpen(false)}>
+          <form className="expenses-form" onSubmit={addSettlement}>
+            <p className="expenses-settle-text">
+              {balance > 0 ? `${other}还我多少?` : `我还${other}多少?`}
+              <span className="expenses-settle-hint">一共欠 RM{yuan(Math.abs(balance))}</span>
+            </p>
+            <input
+              className="expenses-input"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              placeholder="金额(RM)"
+              value={settleAmount}
+              onChange={(e) => setSettleAmount(e.target.value)}
+            />
+            <button className="expenses-add" type="submit" disabled={!canSettle}>
+              记下这笔还款
+            </button>
+          </form>
+        </Sheet>
+      )}
 
-              <form className="expenses-form" onSubmit={addSettlement}>
-                <p className="expenses-settle-text">
-                  {balance > 0 ? `${other}还我多少?` : `我还${other}多少?`}
-                  <span className="expenses-settle-hint">一共欠 RM{yuan(Math.abs(balance))}</span>
-                </p>
-                <input
-                  className="expenses-input"
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="0.01"
-                  placeholder="金额(RM)"
-                  value={settleAmount}
-                  onChange={(e) => setSettleAmount(e.target.value)}
-                />
-                <button className="expenses-add" type="submit" disabled={!canSettle}>
-                  记下这笔还款
-                </button>
-              </form>
-            </div>
-          </div>,
-          document.body,
-        )}
-
-      {open &&
-        // 用 portal 把弹窗放到 body 最外层(样式和"我的资料"弹窗共用)
-        createPortal(
-          <div className="sheet-scrim" onClick={() => setOpen(false)}>
-            <div
-              className="sheet"
-              role="dialog"
-              aria-modal="true"
-              aria-label="记一笔"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="sheet-header">
-                <h2 className="sheet-title">{editing ? '改一笔' : '记一笔'}</h2>
-                <button className="sheet-close" onClick={() => setOpen(false)} aria-label="关闭">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M2 2l10 10M12 2L2 12" />
-                  </svg>
-                </button>
-              </div>
-
-      <form className="expenses-form" onSubmit={addExpense}>
+      {open && (
+        <Sheet title={editing ? '改一笔' : '记一笔'} label="记一笔" onClose={() => setOpen(false)}>
+          <form className="expenses-form" onSubmit={addExpense}>
             {/* 记到哪一本:我们的(一起算谁欠谁)还是我的(只有我看得到)。
                 直接切换页面的分页,记好后纸片就飞进那一本(从"待确认"点进来时最常用到)。
                 改一笔时也能换:存好以后它就搬到那一本 */}
@@ -1488,7 +1419,7 @@ function Expenses() {
             )}
 
             {error && <p className="expenses-error">{error}</p>}
-    
+
             <button ref={submitRef} className="expenses-add" type="submit" disabled={!canSave}>
               {editing ? '保存修改' : '记下来'}
             </button>
@@ -1507,10 +1438,8 @@ function Expenses() {
               </button>
             )}
           </form>
-            </div>
-          </div>,
-          document.body,
-        )}
+        </Sheet>
+      )}
     </div>
   )
 }
