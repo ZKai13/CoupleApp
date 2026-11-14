@@ -3,13 +3,15 @@ import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { isSubscribed, pushSupported, subscribe, unsubscribe } from '../lib/push'
+import { ACCENTS, getAccent, setAccent } from '../lib/accent'
+import { buildExpensesCsv, downloadText } from '../lib/exportCsv'
 import Avatar from './Avatar'
 import './UserMenu.css'
 
 // "我的资料与设置":放在「更多」页最下面的一行(头像 + 名字)。点一下,从底部弹出面板:
 // 改头像、改名字、通知开关、退出登录(排成 iPhone 设置的样子)
 function UserMenu() {
-  const { user, profile, displayName, saveName, saveAvatar } = useProfile()
+  const { user, profile, displayName, partner, partnerName, saveName, saveAvatar } = useProfile()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
@@ -23,6 +25,9 @@ function UserMenu() {
   // 快捷指令记账的钥匙(null = 还在拿);copied = 刚复制好,按钮显示"已复制"
   const [token, setToken] = useState(null)
   const [copied, setCopied] = useState(false)
+  // 主题颜色(只存在这部手机)、导出中
+  const [accent, setAccentState] = useState(getAccent)
+  const [exporting, setExporting] = useState(false)
 
   function openMenu() {
     setName(displayName)
@@ -58,6 +63,31 @@ function UserMenu() {
     await supabase.from('shortcut_tokens').delete().eq('user_id', user.id)
     setToken(null)
     loadToken()
+  }
+
+  function pickAccent(value) {
+    setAccent(value)
+    setAccentState(value)
+  }
+
+  // 导出备份:把所有看得到的账(加上还钱记录)存成一个表格文件
+  async function exportExpenses() {
+    setExporting(true)
+    setError('')
+    const [items, paid] = await Promise.all([
+      supabase.from('expenses').select('*').order('spent_on', { ascending: false }).order('created_at', { ascending: false }),
+      supabase.from('settlements').select('*').order('created_at', { ascending: false }),
+    ])
+    if (items.error) {
+      setError(`导出不了:${items.error.message}`)
+    } else {
+      const names = { [user.id]: displayName }
+      if (partner) names[partner.id] = partnerName
+      const csv = buildExpensesCsv(items.data ?? [], paid.data ?? [], names)
+      const today = new Date().toLocaleDateString('sv-SE') // sv-SE 刚好是 2026-11-14 这种格式。文件名用英文:有的浏览器遇到中文文件名会改成 "download"
+      await downloadText(csv, `expenses-${today}.csv`)
+    }
+    setExporting(false)
   }
 
   // 打开面板时查一下通知的状态。单独查,就算还没运行 push.sql,头像和名字也照常能用
@@ -261,6 +291,34 @@ function UserMenu() {
                     ))}
                 </div>
               )}
+
+              {/* 主题颜色:四个小圆点,选一个整个 app 马上换色(每个色块自己带 data-accent,显示自己的颜色) */}
+              <h3 className="settings-label">主题颜色</h3>
+              <div className="settings-group settings-accents" role="radiogroup" aria-label="主题颜色">
+                {ACCENTS.map((a) => (
+                  <button
+                    key={a.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={accent === a.value}
+                    className="settings-accent"
+                    onClick={() => pickAccent(a.value)}
+                  >
+                    <span className="settings-accent-dot" data-accent={a.value} aria-hidden="true" />
+                    {a.label}
+                  </button>
+                ))}
+              </div>
+
+              <h3 className="settings-label">备份</h3>
+              <div className="settings-group">
+                <div className="settings-row">
+                  <span>导出全部记账</span>
+                  <button className="settings-action" onClick={exportExpenses} disabled={exporting}>
+                    {exporting ? '…' : '导出'}
+                  </button>
+                </div>
+              </div>
 
               {/* 快捷指令记账:Apple Pay / TNG 截图 / 敲手机背面自动记一笔。设定步骤在 SHORTCUTS_SETUP.md */}
               {token !== false && (

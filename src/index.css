@@ -448,3 +448,70 @@ a:active,
     box-shadow: none;
   }
 }
+
+/* 主题颜色(设置里选,lib/accent.js)。
+   写成 [data-accent] 而不是 :root[data-accent]:设置里的小色块也加同一个属性,就能显示自己的颜色 */
+[data-accent='rose'] {
+  --primary: #a8434f;
+  --primary-active: #8e3540;
+  --primary-disabled: #e4c3c6;
+  --primary-soft: #f2e1df;
+  --primary-ink: #8e3540;
+}
+[data-accent='blue'] {
+  --primary: #46688f;
+  --primary-active: #385575;
+  --primary-disabled: #c8d4e2;
+  --primary-soft: #e2e9f1;
+  --primary-ink: #385575;
+}
+[data-accent='tea'] {
+  --primary: #8a6040;
+  --primary-active: #714e33;
+  --primary-disabled: #e0cfbf;
+  --primary-soft: #efe4d8;
+  --primary-ink: #714e33;
+}
+[data-accent='lilac'] {
+  --primary: #6f5a9a;
+  --primary-active: #5b4882;
+  --primary-disabled: #d6cee6;
+  --primary-soft: #ebe5f3;
+  --primary-ink: #5b4882;
+}
+
+/* 深色模式的那一组(要写在上面那组后面,才盖得过) */
+@media (prefers-color-scheme: dark) {
+  [data-accent='rose'] {
+    --primary: #e58a92;
+    --primary-active: #d27880;
+    --primary-disabled: #4a2e31;
+    --primary-soft: #3a2327;
+    --primary-ink: #f0a6ac;
+    --on-primary: #2a0f13;
+  }
+  [data-accent='blue'] {
+    --primary: #8fb0d8;
+    --primary-active: #7c9dc6;
+    --primary-disabled: #2c3646;
+    --primary-soft: #1f2733;
+    --primary-ink: #aac6e8;
+    --on-primary: #0f1a28;
+  }
+  [data-accent='tea'] {
+    --primary: #d2a57e;
+    --primary-active: #c0936c;
+    --primary-disabled: #43342a;
+    --primary-soft: #2f251d;
+    --primary-ink: #e2bc98;
+    --on-primary: #241608;
+  }
+  [data-accent='lilac'] {
+    --primary: #b4a0dc;
+    --primary-active: #a28ecb;
+    --primary-disabled: #3a3247;
+    --primary-soft: #2a2433;
+    --primary-ink: #c8b8ea;
+    --on-primary: #1c1428;
+  }
+}

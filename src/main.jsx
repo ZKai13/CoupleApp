@@ -6,6 +6,10 @@ import ErrorBoundary from './components/ErrorBoundary'
 import { registerServiceWorker } from './lib/push'
 import { installSheetGestures } from './lib/sheetGestures'
 import { installOutbox } from './lib/outbox'
+import { applyAccent } from './lib/accent'
+
+// 主题颜色:画面出来之前先换好,不会先闪一下默认色
+applyAccent()
 
 // 装好在后台收通知的小程序(Service Worker)
 registerServiceWorker()
