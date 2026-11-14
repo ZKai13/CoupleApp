@@ -29,7 +29,8 @@ function Login() {
   return (
     <main className="login-page">
       <header className="login-header">
-        <div className="login-logo">♥</div>
+        {/* 我们的插画(登录前看到的第一个画面) */}
+        <img className="login-art" src="/login-art.jpg" alt="" width="600" height="582" />
         <h1 className="login-title">我们的小窝</h1>
         <p className="login-tagline">今天也要好好在一起</p>
       </header>
