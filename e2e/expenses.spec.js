@@ -173,3 +173,14 @@ test('新分类:记一笔时"更多"里看得到 20 个,打名字会自动选', 
     await expect(picked).toContainText(label)
   }
 })
+
+test('帮对方出:对方欠全部,列表写"帮小美出"', async ({ page }) => {
+  const log = await mockSupabase(page, { expenses: [] }, { defaults: { expenses: { paid_by: ME } } })
+  await page.goto('/expenses')
+  await openAdd(page, '30', '帮她买药')
+  await page.getByRole('radiogroup', { name: '怎么分' }).getByRole('radio', { name: '帮小美出' }).click()
+  await page.getByRole('button', { name: '记下来' }).click()
+  await expect.poll(() => inserts(log, 'expenses')[0]).toMatchObject({ split: 'other', amount_cents: 3000 })
+  await expect(page.locator('.expenses-summary-balance')).toHaveText('小美欠我 RM30.00')
+  await expect(page.locator('.expenses-item-meta', { hasText: '帮小美出' })).toBeVisible()
+})

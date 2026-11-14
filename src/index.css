@@ -172,6 +172,7 @@ body {
 
 /* 分页标签里有对方的名字(名字很长时):只排一行,太长就用"…" */
 .expenses-tab,
+.expenses-segment,
 .wishes-tab,
 .food-tab,
 .segment {

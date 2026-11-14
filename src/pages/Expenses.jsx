@@ -19,14 +19,13 @@ import SkeletonRows from '../components/SkeletonRows'
 import './Expenses.css'
 import { vanish } from '../lib/vanish'
 
-// 两种分法,站在"我付钱"的角度。value 对应数据库 split 字段
-const SPLITS = [
+// 三种分法,站在"我付钱"的角度。value 对应数据库 split 字段:
+//   half = 平分(对方欠我一半);self = 我请客(谁也不欠谁);other = 帮对方出(对方欠我全部,例如帮 ta 买东西、垫 ta 的车费)
+const splitOptions = (other) => [
   { value: 'half', label: '平分' },
   { value: 'self', label: '我请客' },
+  { value: 'other', label: `帮${other}出` },
 ]
-// 以前还有"全算对方的"(替对方付,对方欠全部)。新的一笔不能选了,
-// 但改以前那样记的账时,还要显示出来让它保持选中
-const OLD_SPLIT_OTHER = { value: 'other', label: '算对方的' }
 
 
 // 日期小标签上的字:今天 / 昨天 / 10 月 23 日
@@ -964,6 +963,8 @@ function Expenses() {
                     <p className="expenses-item-meta">
                       {item.queued && <span className="expenses-queued">等待送出 · </span>}
                       {getPayment(item.payment_method) && `${getPayment(item.payment_method).label} · `}
+                      {/* 帮对方出的:对方要还全部,列表上写出来 */}
+                      {item.split === 'other' && !item.is_private && (item.paid_by === user.id ? `帮${other}出 · ` : `${other}帮我出 · `)}
                       {item.fronted_cents > 0 && `垫 RM${yuan(item.fronted_cents)}${item.fronted_repaid_at ? ' 已还' : ''} · `}
                       {timeLabel(item.created_at)}
                     </p>
@@ -1344,7 +1345,7 @@ function Expenses() {
             {/* 私人账不用选怎么分 */}
             {!isMine && (
             <div className="expenses-segmented" role="radiogroup" aria-label="怎么分">
-              {(split === 'other' ? [...SPLITS, OLD_SPLIT_OTHER] : SPLITS).map((s) => (
+              {splitOptions(other).map((s) => (
                 <button
                   key={s.value}
                   type="button"
