@@ -1,0 +1,51 @@
+/* 首页"今天发生了":一条细细的时间线 */
+.today-feed-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.today-feed-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px 0;
+}
+
+.today-feed-item + .today-feed-item {
+  border-top: 1px solid var(--hairline-soft);
+}
+
+.today-feed-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--body);
+  overflow-wrap: anywhere;
+}
+
+.today-feed-text strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.today-feed-time {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.today-feed-more {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--primary-ink);
+  background: none;
+  border: none;
+  cursor: pointer;
+}

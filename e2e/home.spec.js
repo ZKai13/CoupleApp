@@ -96,3 +96,30 @@ test('以前的 /more 网址回到首页', async ({ page }) => {
   await page.goto('/more')
   await expect(page).toHaveURL(/\/$/)
 })
+
+test('今天发生了:两个人今天做的事排成时间线,太多就收起来', async ({ page }) => {
+  const errors = collectErrors(page)
+  const now = (m) => minutesAgo(m)
+  const today = new Date()
+  const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  await mockSupabase(page, {
+    daily_photos: [{ id: 'p', user_id: HER, day, path: `${HER}/a.jpg`, created_at: now(5) }],
+    expenses: [{ id: 'e', paid_by: ME, title: '奶茶', amount_cents: 1290, is_private: false, created_at: now(1), spent_on: day, category: 'drink', split: 'half' }],
+    notes: [
+      { id: 'n1', added_by: HER, content: 'a', created_at: now(20) },
+      { id: 'n2', added_by: HER, content: 'b', created_at: now(10) },
+    ],
+    miss_you: [...Array(3)].map((_, i) => ({ id: `m${i}`, from_user: ME, created_at: now(30 + i) })),
+    nudges: [{ id: 'nu', from_user: HER, kind: 'hug', created_at: now(40), acked_at: now(39) }],
+    workouts: [{ id: 'w', user_id: ME, day, parts: ['chest'], created_at: now(50), workout_cheers: [] }],
+  })
+  await page.goto('/')
+  const feed = page.locator('.today-feed-item')
+  await expect(feed.first()).toContainText('凯 记了一笔「奶茶」RM12.90')
+  await expect(feed).toHaveCount(5)
+  await expect(page.locator('.today-feed')).toContainText('小美 传了 2 张小纸条')
+  await page.getByRole('button', { name: '全部 6 条' }).click()
+  await expect(feed).toHaveCount(6)
+  await expect(feed.last()).toContainText('练了')
+  expect(errors).toEqual([])
+})
