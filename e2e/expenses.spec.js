@@ -184,3 +184,32 @@ test('帮对方出:对方欠全部,列表写"帮小美出"', async ({ page }) =>
   await expect(page.locator('.expenses-summary-balance')).toHaveText('小美欠我 RM30.00')
   await expect(page.locator('.expenses-item-meta', { hasText: '帮小美出' })).toBeVisible()
 })
+
+test('搜索 / 筛选:搜名字看所有月份的总额;筛谁付的、分类;关掉就回到这个月', async ({ page }) => {
+  const old = new Date()
+  old.setMonth(old.getMonth() - 2)
+  const oldDay = `${old.getFullYear()}-${String(old.getMonth() + 1).padStart(2, '0')}-10`
+  await mockSupabase(page, {
+    expenses: [
+      { id: 's1', ...expense({ title: '海底捞火锅', amount_cents: 15000, category: 'food' }) },
+      { id: 's2', ...expense({ title: '火锅外卖', amount_cents: 5000, category: 'food', paid_by: HER, spent_on: oldDay }) },
+      { id: 's3', ...expense({ title: 'Grab', amount_cents: 1200, category: 'transport' }) },
+    ],
+  })
+  await page.goto('/expenses')
+  await page.getByRole('button', { name: '搜索' }).click()
+  await page.getByLabel('搜索账单').fill('火锅')
+  await expect(page.locator('.expenses-summary-label')).toHaveText('所有月份 · 找到 2 笔')
+  await expect(page.locator('.expenses-summary-total')).toContainText('200.00')
+  await page.locator('.expenses-filter', { hasText: '我付的' }).click()
+  await expect(page.locator('.expenses-summary-label')).toHaveText('所有月份 · 找到 1 笔')
+
+  await page.getByLabel('搜索账单').fill('')
+  await page.locator('.expenses-filter', { hasText: '我付的' }).click()
+  await page.locator('.expenses-filter', { hasText: '交通' }).click()
+  await expect(page.locator('.expenses-item-title')).toHaveText(['Grab'])
+
+  await page.getByRole('button', { name: '搜索' }).click() // 关掉
+  await expect(page.locator('.expenses-summary-label')).toContainText('一共花了')
+  await expect(page.locator('.expenses-item-title')).toHaveCount(2) // 回到这个月
+})

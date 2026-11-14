@@ -73,6 +73,12 @@ function Expenses() {
   const [people, setPeople] = useState(null) // 几个人平分(null = 我们的部分是自己填的)
   const [repaid, setRepaid] = useState(false) // 改一笔时:朋友还了没
   const [owedOpen, setOwedOpen] = useState(false) // "朋友还欠"清单开了没
+  // 搜索 / 筛选:打字搜名字,或者只看某个分类、某种付款方式、谁付的。有在筛的时候,看的是所有月份
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [fCat, setFCat] = useState(null)
+  const [fPay, setFPay] = useState(null)
+  const [fPayer, setFPayer] = useState(null) // 'me' | 'them'
   const [category, setCategory] = useState('food')
   const [categoryTouched, setCategoryTouched] = useState(false) // 自己选过分类了:打名字时就不再帮忙猜
   // 拍收据:AI 读出来的每一样(帮朋友垫钱时勾出我们的),读的过程中 scanning = true
@@ -187,6 +193,28 @@ function Expenses() {
   // 现在看的这个月:只留日期以 "2026-10" 开头的账
   const currentMonth = todayStr().slice(0, 7)
   const isCurrentMonth = month === currentMonth
+  // 有在搜索 / 筛选:看所有月份里符合的;没有:看这个月的
+  const q = query.trim().toLowerCase()
+  const filtering = searchOpen && Boolean(q || fCat || fPay || fPayer)
+  const matchesFilter = (item) =>
+    (!q || item.title.toLowerCase().includes(q) || getCategory(item.category).label.includes(q)) &&
+    (!fCat || item.category === fCat) &&
+    (!fPay || item.payment_method === fPay) &&
+    (!fPayer || (fPayer === 'me') === (item.paid_by === user.id))
+  const found = filtering ? items.filter(matchesFilter) : []
+  const foundTotal = found.reduce((sum, item) => sum + item.amount_cents, 0)
+  // 筛选用的选项:只列出这本账里真的有用过的分类、付款方式
+  const usedCats = CATEGORIES.filter((c) => items.some((item) => item.category === c.value))
+  const usedPays = PAYMENTS.filter((p) => items.some((item) => item.payment_method === p.value))
+
+  function closeSearch() {
+    setSearchOpen(false)
+    setQuery('')
+    setFCat(null)
+    setFPay(null)
+    setFPayer(null)
+  }
+
   const monthItems = items.filter((item) => item.spent_on.startsWith(month))
   const monthTotal = monthItems.reduce((sum, item) => sum + item.amount_cents, 0)
 
@@ -257,8 +285,8 @@ function Expenses() {
 
   // 列表:账单和还款按日期混在一起,新的在上面。私人账里没有还款
   const rows = [
-    ...monthItems.map((item) => ({ kind: 'expense', day: item.spent_on, created: item.created_at, item })),
-    ...(!isShared
+    ...(filtering ? found : monthItems).map((item) => ({ kind: 'expense', day: item.spent_on, created: item.created_at, item })),
+    ...(!isShared || filtering
       ? []
       : settlements.filter((pay) => pay.created_at.startsWith(month)).map((pay) => ({ kind: 'settlement', day: pay.created_at.slice(0, 10), created: pay.created_at, pay }))),
   ].sort((a, b) => (a.day === b.day ? b.created.localeCompare(a.created) : b.day.localeCompare(a.day)))
@@ -712,11 +740,25 @@ function Expenses() {
       <TopNav
         title="记账"
         right={
-          <Link to="/analysis" className="top-nav-action" aria-label="分析">
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M3 15V9M9 15V3M15 15v-4" />
-            </svg>
-          </Link>
+          <>
+            <button
+              type="button"
+              className={`top-nav-action${searchOpen ? ' is-on' : ''}`}
+              aria-label="搜索"
+              aria-expanded={searchOpen}
+              onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+            >
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <circle cx="8" cy="8" r="5.5" />
+                <path d="M12 12l4 4" />
+              </svg>
+            </button>
+            <Link to="/analysis" className="top-nav-action" aria-label="分析">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M3 15V9M9 15V3M15 15v-4" />
+              </svg>
+            </Link>
+          </>
         }
       />
       <div className="expenses-month">
@@ -763,7 +805,58 @@ function Expenses() {
         ))}
       </div>
 
+      {/* 搜索 / 筛选:打字、点选分类、付款方式、谁付的 */}
+      {searchOpen && (
+        <section className="expenses-search">
+          <input
+            className="expenses-input expenses-search-input"
+            type="search"
+            placeholder="搜名字,例如:火锅"
+            aria-label="搜索账单"
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <div className="expenses-filters">
+            {isShared &&
+              [
+                { value: 'me', label: '我付的' },
+                { value: 'them', label: `${other}付的` },
+              ].map((f) => (
+                <button key={f.value} type="button" className={`expenses-filter${fPayer === f.value ? ' is-on' : ''}`} onClick={() => setFPayer(fPayer === f.value ? null : f.value)}>
+                  {f.label}
+                </button>
+              ))}
+            {usedPays.map((p) => (
+              <button key={p.value} type="button" className={`expenses-filter${fPay === p.value ? ' is-on' : ''}`} onClick={() => setFPay(fPay === p.value ? null : p.value)}>
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <div className="expenses-filters">
+            {usedCats.map((c) => (
+              <button key={c.value} type="button" className={`expenses-filter${fCat === c.value ? ' is-on' : ''}`} onClick={() => setFCat(fCat === c.value ? null : c.value)}>
+                <CategoryIcon value={c.value} size={14} />
+                {c.label}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 有在筛:上面换成"找到几笔、一共多少"(所有月份) */}
+      {filtering && (
+        <section className="expenses-summary">
+          <p className="expenses-summary-label">所有月份 · 找到 {found.length} 笔</p>
+          <p className="expenses-summary-total">
+            <span className="expenses-summary-currency">RM</span>
+            {money(foundTotal)}
+          </p>
+        </section>
+      )}
+
       {/* 本月一共花了多少:大圆体数字;下面是谁付了多少、分类色条、谁欠谁(DESIGN.md 记账页) */}
+      {!filtering && (
       <section className="expenses-summary">
         <p className="expenses-summary-label">{isCurrentMonth ? '本月' : '这个月'}一共花了</p>
         {/* 还在加载:总额先用灰块占位(里面一个空格,高度和真数字一样),不然会先闪一下 RM0.00 */}
@@ -830,9 +923,10 @@ function Expenses() {
           </div>
         )}
       </section>
+      )}
 
       {/* 待确认:快捷指令(Apple Pay / TNG 截图 / 敲手机背面)送进来的,点一下补完再记 */}
-      {pending.length + dueFixed.length > 0 && (
+      {!filtering && pending.length + dueFixed.length > 0 && (
         <section className="expenses-inbox">
           <h2 className="expenses-inbox-title">待确认 · {pending.length + dueFixed.length}</h2>
           <ul className="expenses-day-card">
@@ -890,7 +984,7 @@ function Expenses() {
       ) : rows.length === 0 ? (
         <p className="expenses-empty">
           <Knot width={96} className="expenses-empty-icon" />
-          这个月还没有账单
+          {filtering ? '没有符合的账' : '这个月还没有账单'}
         </p>
       ) : (
         <div className="expenses-days">
