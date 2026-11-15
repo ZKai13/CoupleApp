@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { dayHeading, parseDate, toDateStr, todayStr } from '../lib/dates'
@@ -9,6 +8,7 @@ import TopNav from '../components/TopNav'
 import { Doodle, Knot, WavyDivider } from '../components/Graphics'
 import './Question.css'
 import { vanish } from '../lib/vanish'
+import Sheet from '../components/Sheet'
 
 // 每日一问:每天一道题,两个人各自回答,自己答完才能看到对方的答案(这条规则在数据库里,见 supabase/daily_questions.sql)
 function Question() {
@@ -337,57 +337,44 @@ function Question() {
         </svg>
       </button>
 
-      {asking &&
-        createPortal(
-          <div className="sheet-scrim" onClick={() => setAsking(false)}>
-            <div className="sheet" role="dialog" aria-modal="true" aria-label="出一道题" onClick={(e) => e.stopPropagation()}>
-              <div className="sheet-header">
-                <h2 className="sheet-title">出一道题</h2>
-                <button className="sheet-close" onClick={() => setAsking(false)} aria-label="关闭">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M2 2l10 10M12 2L2 12" />
-                  </svg>
-                </button>
-              </div>
+      {asking && (
+        <Sheet title="出一道题" onClose={() => setAsking(false)}>
+          <form className="q-form" onSubmit={addQuestion}>
+            <input
+              className="sheet-input"
+              value={newQuestion}
+              maxLength={100}
+              placeholder="想问 ta 什么?"
+              aria-label="题目"
+              onChange={(e) => setNewQuestion(e.target.value)}
+            />
+            <button className="sheet-primary" type="submit" disabled={!newQuestion.trim() || busy}>
+              {busy ? '保存中...' : '加进题库'}
+            </button>
+          </form>
 
-              <form className="q-form" onSubmit={addQuestion}>
-                <input
-                  className="sheet-input"
-                  value={newQuestion}
-                  maxLength={100}
-                  placeholder="想问 ta 什么?"
-                  aria-label="题目"
-                  onChange={(e) => setNewQuestion(e.target.value)}
-                />
-                <button className="sheet-primary" type="submit" disabled={!newQuestion.trim() || busy}>
-                  {busy ? '保存中...' : '加进题库'}
-                </button>
-              </form>
+          {askError && <p className="sheet-error" role="alert">{askError}</p>}
 
-              {askError && <p className="sheet-error" role="alert">{askError}</p>}
-
-              {/* 我出的、还没轮到的题(对方看不到,轮到那天才揭晓) */}
-              {queue.length > 0 && (
-                <>
-                  <h3 className="q-queue-title">排队中</h3>
-                  <ul className="q-queue">
-                    {queue.map((item) => (
-                      <li key={item.id} className="q-queue-item" data-vanish={`q-${item.id}`}>
-                        <span className="q-queue-text">{item.text}</span>
-                        <button className="q-queue-remove" onClick={() => removeQuestion(item.id)} aria-label={`删除 ${item.text}`}>
-                          <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                            <path d="M2 2l10 10M12 2L2 12" />
-                          </svg>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </div>
-          </div>,
-          document.body,
-        )}
+          {/* 我出的、还没轮到的题(对方看不到,轮到那天才揭晓) */}
+          {queue.length > 0 && (
+            <>
+              <h3 className="q-queue-title">排队中</h3>
+              <ul className="q-queue">
+                {queue.map((item) => (
+                  <li key={item.id} className="q-queue-item" data-vanish={`q-${item.id}`}>
+                    <span className="q-queue-text">{item.text}</span>
+                    <button className="q-queue-remove" onClick={() => removeQuestion(item.id)} aria-label={`删除 ${item.text}`}>
+                      <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                        <path d="M2 2l10 10M12 2L2 12" />
+                      </svg>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </Sheet>
+      )}
     </div>
   )
 }

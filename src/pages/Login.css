@@ -5,7 +5,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 48px;
+  gap: 32px;
   /* 左右留 24px;上下避开 iPhone 刘海和底部横条 */
   padding: max(48px, env(safe-area-inset-top)) 24px max(48px, env(safe-area-inset-bottom));
 }
@@ -15,16 +15,30 @@
   text-align: center;
 }
 
-.login-logo {
-  width: 64px;
-  height: 64px;
+.login-art {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  height: auto;
   margin: 0 auto 24px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-full);
-  background: var(--primary);
-  color: var(--on-primary);
-  font-size: 32px;
+  /* 像一张明信片:圆角 + 很淡的影子(深色模式也看得出边) */
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  animation: login-art-in 600ms var(--ease-out) both;
+}
+
+/* 打开时轻轻浮上来(一天最多一次,可以慢一点) */
+@keyframes login-art-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-art {
+    animation: none;
+  }
 }
 
 .login-title {

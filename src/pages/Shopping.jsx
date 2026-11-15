@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import Avatar from '../components/Avatar'
@@ -8,6 +7,7 @@ import SkeletonRows from '../components/SkeletonRows'
 import './Shopping.css'
 import { Doodle } from '../components/Graphics'
 import { vanish } from '../lib/vanish'
+import Sheet from '../components/Sheet'
 
 function Shopping() {
   const { getProfile } = useProfile()
@@ -139,35 +139,23 @@ function Shopping() {
         </>
       )}
       {/* 添加面板:加完不关,输入框清空,可以接着加下一样。加好了点右上角的 × */}
-      {adding &&
-        createPortal(
-          <div className="sheet-scrim" onClick={() => setAdding(false)}>
-            <div className="sheet" role="dialog" aria-modal="true" aria-label="添加" onClick={(e) => e.stopPropagation()}>
-              <div className="sheet-header">
-                <h2 className="sheet-title">要买什么?</h2>
-                <button className="sheet-close" onClick={() => setAdding(false)} aria-label="关闭">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M2 2l10 10M12 2L2 12" />
-                  </svg>
-                </button>
-              </div>
-              <form className="shopping-sheet-form" onSubmit={addItem}>
-                <input
-                  className="sheet-input"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  aria-label="要买什么"
-                  autoFocus
-                />
-                <button className="sheet-primary" type="submit" disabled={!newName.trim()}>
-                  添加
-                </button>
-                {lastAdded && <p className="shopping-added" aria-live="polite">已添加 ✓ {lastAdded}</p>}
-              </form>
-            </div>
-          </div>,
-          document.body,
-        )}
+      {adding && (
+        <Sheet title="要买什么?" label="添加" onClose={() => setAdding(false)}>
+          <form className="shopping-sheet-form" onSubmit={addItem}>
+            <input
+              className="sheet-input"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              aria-label="要买什么"
+              autoFocus
+            />
+            <button className="sheet-primary" type="submit" disabled={!newName.trim()}>
+              添加
+            </button>
+            {lastAdded && <p className="shopping-added" aria-live="polite">已添加 ✓ {lastAdded}</p>}
+          </form>
+        </Sheet>
+      )}
     </div>
   )
 }

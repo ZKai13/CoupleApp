@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { daysTogether, daysUntilNext, formatDate, nextMilestone } from '../lib/dates'
 import { useProfile } from '../lib/ProfileContext'
@@ -9,6 +8,7 @@ import { Knot, Seal } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
 import './Anniversary.css'
 import { vanish } from '../lib/vanish'
+import Sheet from '../components/Sheet'
 
 function Anniversary() {
   const { getProfile } = useProfile()
@@ -172,47 +172,35 @@ function Anniversary() {
       </button>
 
       {/* 添加 / 修改纪念日:名字和日期 */}
-      {editing &&
-        createPortal(
-          <div className="sheet-scrim" onClick={() => setEditing(null)}>
-            <div className="sheet" role="dialog" aria-modal="true" aria-label={editing.isNew ? "添加纪念日" : "修改纪念日"} onClick={(e) => e.stopPropagation()}>
-              <div className="sheet-header">
-                <h2 className="sheet-title">{editing.isNew ? "添加纪念日" : "修改纪念日"}</h2>
-                <button className="sheet-close" onClick={() => setEditing(null)} aria-label="关闭">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M2 2l10 10M12 2L2 12" />
-                  </svg>
-                </button>
-              </div>
-              <form className="anniv-edit-form" onSubmit={saveEdit}>
-                <input
-                  className="sheet-input"
-                  value={editTitle}
-                  maxLength={50}
-                  placeholder="名字,比如:她的生日"
-                  aria-label="名字"
-                  onChange={(e) => setEditTitle(e.target.value)}
-                />
-                <input
-                  className="sheet-input"
-                  type="date"
-                  value={editDate}
-                  aria-label="日期"
-                  onChange={(e) => setEditDate(e.target.value)}
-                />
-                <button className="sheet-primary" type="submit" disabled={!editTitle.trim() || !editDate || saving}>
-                  {saving ? '保存中...' : editing.isNew ? '添加' : '保存'}
-                </button>
-                {!editing.isNew && (
-                  <button type="button" className="anniv-delete-link" onClick={deleteEditing}>
-                    {confirmDelete ? '再点一次,确定删除' : '删除这个纪念日'}
-                  </button>
-                )}
-              </form>
-            </div>
-          </div>,
-          document.body,
-        )}
+      {editing && (
+        <Sheet title={editing.isNew ? "添加纪念日" : "修改纪念日"} onClose={() => setEditing(null)}>
+          <form className="anniv-edit-form" onSubmit={saveEdit}>
+            <input
+              className="sheet-input"
+              value={editTitle}
+              maxLength={50}
+              placeholder="名字,比如:她的生日"
+              aria-label="名字"
+              onChange={(e) => setEditTitle(e.target.value)}
+            />
+            <input
+              className="sheet-input"
+              type="date"
+              value={editDate}
+              aria-label="日期"
+              onChange={(e) => setEditDate(e.target.value)}
+            />
+            <button className="sheet-primary" type="submit" disabled={!editTitle.trim() || !editDate || saving}>
+              {saving ? '保存中...' : editing.isNew ? '添加' : '保存'}
+            </button>
+            {!editing.isNew && (
+              <button type="button" className="anniv-delete-link" onClick={deleteEditing}>
+                {confirmDelete ? '再点一次,确定删除' : '删除这个纪念日'}
+              </button>
+            )}
+          </form>
+        </Sheet>
+      )}
     </div>
   )
 }

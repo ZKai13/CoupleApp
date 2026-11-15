@@ -11,6 +11,7 @@ import './Wishlist.css'
 import './Memories.css'
 import { Icon } from '../components/Graphics'
 import { vanish } from '../lib/vanish'
+import Sheet, { SheetClose } from '../components/Sheet'
 
 const MAX_PHOTOS = 9
 
@@ -283,146 +284,129 @@ function Memories() {
 
       {/* 查看一条回忆:点卡片先打开这里,想改再点"编辑"。编辑面板开着时先不显示它 */}
       {viewing &&
-        !editing &&
-        createPortal(
-          <div className="sheet-scrim" onClick={() => setViewingId(null)}>
-            <div className="sheet" role="dialog" aria-modal="true" aria-label={viewing.title} onClick={(e) => e.stopPropagation()}>
-              <div className="sheet-header mem-view-header">
-                <span className="mem-top">
-                  <span className="mem-date">{dayLabel(viewing.happened_on)}</span>
-                  {viewing.tag && <span className="mem-tag">{viewing.tag}</span>}
-                </span>
-                <span className="mem-view-actions">
-                  <button className="mem-view-edit" onClick={() => openSheet(viewing)}>
-                    编辑
+        !editing && (
+        <Sheet
+          label={viewing.title}
+          onClose={() => setViewingId(null)}
+          header={
+            <div className="sheet-header mem-view-header">
+              <span className="mem-top">
+                <span className="mem-date">{dayLabel(viewing.happened_on)}</span>
+                {viewing.tag && <span className="mem-tag">{viewing.tag}</span>}
+              </span>
+              <span className="mem-view-actions">
+                <button className="mem-view-edit" onClick={() => openSheet(viewing)}>
+                  编辑
+                </button>
+                <SheetClose onClose={() => setViewingId(null)} />
+              </span>
+            </div>
+          }
+        >
+          <h2 className="mem-view-title">{viewing.title}</h2>
+
+          {viewing.photos.length > 0 && (
+            // 只有一张就放大一整行,多张就三个一排
+            <div className={`mem-thumbs mem-view-photos${viewing.photos.length === 1 ? ' is-single' : ''}`}>
+              {viewing.photos.map((path, i) => (
+                <button
+                  key={path}
+                  className="mem-thumb mem-thumb-img"
+                  onClick={() => setViewer({ urls: viewing.photos.map((p) => photoUrls[p]), index: i })}
+                  aria-label="查看大图"
+                >
+                  <img src={photoUrls[path]} alt="" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {viewing.description && <p className="mem-view-desc">{viewing.description}</p>}
+        </Sheet>
+      )}
+
+      {editing && (
+        <Sheet title={editing.isNew ? '新回忆' : '编辑回忆'} label={editing.isNew ? '添加回忆' : '编辑回忆'} onClose={closeSheet}>
+          <form className="wish-form" onSubmit={saveSheet}>
+            {/* 一次可以选好几张 */}
+            <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={pickPhotos} />
+            <div className="mem-thumbs">
+              {photos.map((p, i) => (
+                <div key={p.path ?? p.url} className="mem-thumb">
+                  <button
+                    type="button"
+                    className="mem-thumb-img"
+                    onClick={() => setViewer({ urls: photos.map((x) => x.url), index: i })}
+                    aria-label="查看大图"
+                  >
+                    <img src={p.url} alt="" />
                   </button>
-                  <button className="sheet-close" onClick={() => setViewingId(null)} aria-label="关闭">
-                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <button type="button" className="mem-thumb-remove" onClick={() => removePhoto(i)} aria-label="移除这张照片">
+                    <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                       <path d="M2 2l10 10M12 2L2 12" />
                     </svg>
                   </button>
-                </span>
-              </div>
-
-              <h2 className="mem-view-title">{viewing.title}</h2>
-
-              {viewing.photos.length > 0 && (
-                // 只有一张就放大一整行,多张就三个一排
-                <div className={`mem-thumbs mem-view-photos${viewing.photos.length === 1 ? ' is-single' : ''}`}>
-                  {viewing.photos.map((path, i) => (
-                    <button
-                      key={path}
-                      className="mem-thumb mem-thumb-img"
-                      onClick={() => setViewer({ urls: viewing.photos.map((p) => photoUrls[p]), index: i })}
-                      aria-label="查看大图"
-                    >
-                      <img src={photoUrls[path]} alt="" loading="lazy" />
-                    </button>
-                  ))}
                 </div>
+              ))}
+              {photos.length < MAX_PHOTOS && (
+                <button type="button" className="mem-thumb mem-thumb-add" onClick={() => fileInput.current.click()} aria-label="添加照片">
+                  <Icon name="camera" size={22} />
+                </button>
               )}
-
-              {viewing.description && <p className="mem-view-desc">{viewing.description}</p>}
             </div>
-          </div>,
-          document.body,
-        )}
 
-      {editing &&
-        createPortal(
-          <div className="sheet-scrim" onClick={closeSheet}>
-            <div className="sheet" role="dialog" aria-modal="true" aria-label={editing.isNew ? '添加回忆' : '编辑回忆'} onClick={(e) => e.stopPropagation()}>
-              <div className="sheet-header">
-                <h2 className="sheet-title">{editing.isNew ? '新回忆' : '编辑回忆'}</h2>
-                <button className="sheet-close" onClick={closeSheet} aria-label="关闭">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M2 2l10 10M12 2L2 12" />
-                  </svg>
+            <input
+              className="sheet-input"
+              value={title}
+              maxLength={60}
+              placeholder="标题"
+              aria-label="标题"
+              onChange={(e) => setTitle(e.target.value)}
+            />
+            <input
+              className="sheet-input"
+              type="date"
+              value={date}
+              aria-label="日期"
+              onChange={(e) => setDate(e.target.value)}
+            />
+            <div className="wish-chips wish-chips-wrap" role="radiogroup" aria-label="标签">
+              {TAGS.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="radio"
+                  aria-checked={tag === t}
+                  className={`wish-chip${tag === t ? ' is-on' : ''}`}
+                  onClick={() => setTag(tag === t ? null : t)}
+                >
+                  {t}
                 </button>
-              </div>
-
-              <form className="wish-form" onSubmit={saveSheet}>
-                {/* 一次可以选好几张 */}
-                <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={pickPhotos} />
-                <div className="mem-thumbs">
-                  {photos.map((p, i) => (
-                    <div key={p.path ?? p.url} className="mem-thumb">
-                      <button
-                        type="button"
-                        className="mem-thumb-img"
-                        onClick={() => setViewer({ urls: photos.map((x) => x.url), index: i })}
-                        aria-label="查看大图"
-                      >
-                        <img src={p.url} alt="" />
-                      </button>
-                      <button type="button" className="mem-thumb-remove" onClick={() => removePhoto(i)} aria-label="移除这张照片">
-                        <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                          <path d="M2 2l10 10M12 2L2 12" />
-                        </svg>
-                      </button>
-                    </div>
-                  ))}
-                  {photos.length < MAX_PHOTOS && (
-                    <button type="button" className="mem-thumb mem-thumb-add" onClick={() => fileInput.current.click()} aria-label="添加照片">
-                      <Icon name="camera" size={22} />
-                    </button>
-                  )}
-                </div>
-
-                <input
-                  className="sheet-input"
-                  value={title}
-                  maxLength={60}
-                  placeholder="标题"
-                  aria-label="标题"
-                  onChange={(e) => setTitle(e.target.value)}
-                />
-                <input
-                  className="sheet-input"
-                  type="date"
-                  value={date}
-                  aria-label="日期"
-                  onChange={(e) => setDate(e.target.value)}
-                />
-                <div className="wish-chips wish-chips-wrap" role="radiogroup" aria-label="标签">
-                  {TAGS.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      role="radio"
-                      aria-checked={tag === t}
-                      className={`wish-chip${tag === t ? ' is-on' : ''}`}
-                      onClick={() => setTag(tag === t ? null : t)}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-                <textarea
-                  className="sheet-input mem-textarea"
-                  value={description}
-                  maxLength={1000}
-                  rows={3}
-                  placeholder="简介"
-                  aria-label="简介"
-                  onChange={(e) => setDescription(e.target.value)}
-                />
-
-                {sheetError && <p className="sheet-error" role="alert">{sheetError}</p>}
-
-                <button className="sheet-primary wish-save" type="submit" disabled={!title.trim() || !date || busy}>
-                  {busy ? '保存中...' : editing.isNew ? '添加' : '保存'}
-                </button>
-                {!editing.isNew && (
-                  <button type="button" className="wish-delete-link" onClick={deleteEditing}>
-                    {confirmDelete ? '再点一次,确定删除' : '删除这条回忆'}
-                  </button>
-                )}
-              </form>
+              ))}
             </div>
-          </div>,
-          document.body,
-        )}
+            <textarea
+              className="sheet-input mem-textarea"
+              value={description}
+              maxLength={1000}
+              rows={3}
+              placeholder="简介"
+              aria-label="简介"
+              onChange={(e) => setDescription(e.target.value)}
+            />
+
+            {sheetError && <p className="sheet-error" role="alert">{sheetError}</p>}
+
+            <button className="sheet-primary wish-save" type="submit" disabled={!title.trim() || !date || busy}>
+              {busy ? '保存中...' : editing.isNew ? '添加' : '保存'}
+            </button>
+            {!editing.isNew && (
+              <button type="button" className="wish-delete-link" onClick={deleteEditing}>
+                {confirmDelete ? '再点一次,确定删除' : '删除这条回忆'}
+              </button>
+            )}
+          </form>
+        </Sheet>
+      )}
 
       {/* 全屏看图:左右滑看下一张 */}
       {viewer &&

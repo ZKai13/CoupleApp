@@ -76,7 +76,7 @@
 | 纪念日 | `anniversaries.sql` |
 | 小纸条和未读红点 | `notes.sql` → `unread.sql` |
 | 意见单 | `feedback.sql` |
-| 记账 | `expenses.sql` → `expenses_private.sql` → `settlements.sql` → `expenses_category.sql` → `expenses_update.sql` → `expenses_payment.sql` → `expenses_category_more.sql` → `expenses_private_shared.sql` → `expenses_fronted.sql` |
+| 记账 | `expenses.sql` → `expenses_private.sql` → `settlements.sql` → `expenses_category.sql` → `expenses_update.sql` → `expenses_payment.sql` → `expenses_category_more.sql` → `expenses_private_shared.sql` → `expenses_fronted.sql` → `expenses_category_20.sql` |
 | 固定支出 | `recurring_expenses.sql` |
 | 一起存钱 | `savings.sql` |
 | 每天一张 | `daily_photos.sql`(会建私人存储桶 `daily`),通知要建 Webhook `notify_daily_photos` |

@@ -145,3 +145,71 @@ test('对方的私人账本只能看', async ({ page }) => {
   await expect(page.locator('.expenses-item-title', { hasText: '她的面包' })).toBeVisible()
   await expect(page.getByRole('button', { name: '修改她的面包' })).toHaveCount(0)
 })
+
+test('分析页环形图:没有自己颜色的分类合成灰色"其他",整圈画满', async ({ page }) => {
+  const rows = [
+    ['housing', 150000],
+    ['food', 8000],
+    ['bills', 22000],
+    ['electronics', 30000],
+  ].map(([category, amount_cents], i) => ({ id: `a${i}`, ...expense({ category, amount_cents, title: category }) }))
+  await mockSupabase(page, { expenses: rows })
+  await page.goto('/analysis')
+  const slices = page.locator('.analysis-slice')
+  await expect(slices).toHaveCount(3) // 吃饭、住房、其他(水电网费 + 电子产品)
+  expect(await slices.evaluateAll((els) => els.map((e) => e.getAttribute('stroke')))).toContain('var(--chart-rest)')
+  await expect(page.locator('.analysis-donut-center')).toContainText('住房')
+})
+
+test('新分类:记一笔时"更多"里看得到 20 个,打名字会自动选', async ({ page }) => {
+  await mockSupabase(page, { expenses: [] })
+  await page.goto('/expenses')
+  await page.getByRole('button', { name: '记一笔' }).click()
+  await page.locator('.expenses-category-more').click()
+  await expect(page.locator('[aria-label="分类"] [role=radio]')).toHaveCount(20)
+  const picked = page.locator('[aria-label="分类"] [aria-checked=true]')
+  for (const [title, label] of [['房租', '住房'], ['Sephora', '美妆护肤'], ['Netflix', '会员订阅'], ['TNB', '水电网费'], ['剪头发', '理发美容']]) {
+    await page.getByPlaceholder(/花在哪/).fill(title)
+    await expect(picked).toContainText(label)
+  }
+})
+
+test('帮对方出:对方欠全部,列表写"帮小美出"', async ({ page }) => {
+  const log = await mockSupabase(page, { expenses: [] }, { defaults: { expenses: { paid_by: ME } } })
+  await page.goto('/expenses')
+  await openAdd(page, '30', '帮她买药')
+  await page.getByRole('radiogroup', { name: '怎么分' }).getByRole('radio', { name: '帮小美出' }).click()
+  await page.getByRole('button', { name: '记下来' }).click()
+  await expect.poll(() => inserts(log, 'expenses')[0]).toMatchObject({ split: 'other', amount_cents: 3000 })
+  await expect(page.locator('.expenses-summary-balance')).toHaveText('小美欠我 RM30.00')
+  await expect(page.locator('.expenses-item-meta', { hasText: '帮小美出' })).toBeVisible()
+})
+
+test('搜索 / 筛选:搜名字看所有月份的总额;筛谁付的、分类;关掉就回到这个月', async ({ page }) => {
+  const old = new Date()
+  old.setMonth(old.getMonth() - 2)
+  const oldDay = `${old.getFullYear()}-${String(old.getMonth() + 1).padStart(2, '0')}-10`
+  await mockSupabase(page, {
+    expenses: [
+      { id: 's1', ...expense({ title: '海底捞火锅', amount_cents: 15000, category: 'food' }) },
+      { id: 's2', ...expense({ title: '火锅外卖', amount_cents: 5000, category: 'food', paid_by: HER, spent_on: oldDay }) },
+      { id: 's3', ...expense({ title: 'Grab', amount_cents: 1200, category: 'transport' }) },
+    ],
+  })
+  await page.goto('/expenses')
+  await page.getByRole('button', { name: '搜索' }).click()
+  await page.getByLabel('搜索账单').fill('火锅')
+  await expect(page.locator('.expenses-summary-label')).toHaveText('所有月份 · 找到 2 笔')
+  await expect(page.locator('.expenses-summary-total')).toContainText('200.00')
+  await page.locator('.expenses-filter', { hasText: '我付的' }).click()
+  await expect(page.locator('.expenses-summary-label')).toHaveText('所有月份 · 找到 1 笔')
+
+  await page.getByLabel('搜索账单').fill('')
+  await page.locator('.expenses-filter', { hasText: '我付的' }).click()
+  await page.locator('.expenses-filter', { hasText: '交通' }).click()
+  await expect(page.locator('.expenses-item-title')).toHaveText(['Grab'])
+
+  await page.getByRole('button', { name: '搜索' }).click() // 关掉
+  await expect(page.locator('.expenses-summary-label')).toContainText('一共花了')
+  await expect(page.locator('.expenses-item-title')).toHaveCount(2) // 回到这个月
+})

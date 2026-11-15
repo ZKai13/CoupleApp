@@ -1,5 +1,4 @@
 import { Fragment, useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
@@ -10,6 +9,7 @@ import { Icon } from './Graphics'
 import { TodayPhoto, useTodayPhotos } from './DailyPhoto'
 import './StatusCard.css'
 import { agoLabel, todayStr } from '../lib/dates'
+import Sheet from './Sheet'
 
 
 // 首页上的"今天"卡片:两个人并排,各自今天选的表情和一句话(点自己那一边来选),
@@ -202,68 +202,55 @@ function StatusCard() {
         ))}
       </div>
 
-      {open &&
-        createPortal(
-          <div className="sheet-scrim" onClick={() => setOpen(false)}>
-            <div className="sheet" role="dialog" aria-modal="true" aria-label="今天的状态" onClick={(e) => e.stopPropagation()}>
-              <div className="sheet-header">
-                <h2 className="sheet-title">今天的状态</h2>
-                <button className="sheet-close" onClick={() => setOpen(false)} aria-label="关闭">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M2 2l10 10M12 2L2 12" />
-                  </svg>
+      {open && (
+        <Sheet title="今天的状态" onClose={() => setOpen(false)}>
+          <form onSubmit={save}>
+            {/* 7 个现成的 + 最后一个「自己写」 */}
+            <div className="status-moods" role="radiogroup" aria-label="在做什么">
+              {[...STATUSES, { value: 'custom', label: '自己写' }].map((m) => (
+                <button
+                  key={m.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={mood === m.value}
+                  className={`status-mood-option${mood === m.value ? ' is-on' : ''}${m.value === 'custom' ? ' is-custom' : ''}`}
+                  onClick={() => setMood(m.value)}
+                >
+                  {m.label}
                 </button>
-              </div>
-
-              <form onSubmit={save}>
-                {/* 7 个现成的 + 最后一个「自己写」 */}
-                <div className="status-moods" role="radiogroup" aria-label="在做什么">
-                  {[...STATUSES, { value: 'custom', label: '自己写' }].map((m) => (
-                    <button
-                      key={m.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={mood === m.value}
-                      className={`status-mood-option${mood === m.value ? ' is-on' : ''}${m.value === 'custom' ? ' is-custom' : ''}`}
-                      onClick={() => setMood(m.value)}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-
-                {/* 选了「自己写」:多一个框,写什么首页大字就显示什么 */}
-                {mood === 'custom' && (
-                  <input
-                    className="sheet-input status-note-input"
-                    placeholder="在做什么?"
-                    aria-label="自己写在做什么"
-                    value={custom}
-                    maxLength={CUSTOM_MAX}
-                    autoFocus
-                    onChange={(e) => setCustom(e.target.value)}
-                  />
-                )}
-
-                <input
-                  className="sheet-input status-note-input"
-                  placeholder="想说点什么?(选填)"
-                  aria-label="一句话"
-                  value={note}
-                  maxLength={30}
-                  onChange={(e) => setNote(e.target.value)}
-                />
-
-                {error && <p className="sheet-error" role="alert">{error}</p>}
-
-                <button className="sheet-primary status-save" type="submit" disabled={!value || busy}>
-                  保存
-                </button>
-              </form>
+              ))}
             </div>
-          </div>,
-          document.body,
-        )}
+
+            {/* 选了「自己写」:多一个框,写什么首页大字就显示什么 */}
+            {mood === 'custom' && (
+              <input
+                className="sheet-input status-note-input"
+                placeholder="在做什么?"
+                aria-label="自己写在做什么"
+                value={custom}
+                maxLength={CUSTOM_MAX}
+                autoFocus
+                onChange={(e) => setCustom(e.target.value)}
+              />
+            )}
+
+            <input
+              className="sheet-input status-note-input"
+              placeholder="想说点什么?(选填)"
+              aria-label="一句话"
+              value={note}
+              maxLength={30}
+              onChange={(e) => setNote(e.target.value)}
+            />
+
+            {error && <p className="sheet-error" role="alert">{error}</p>}
+
+            <button className="sheet-primary status-save" type="submit" disabled={!value || busy}>
+              保存
+            </button>
+          </form>
+        </Sheet>
+      )}
     </section>
   )
 }

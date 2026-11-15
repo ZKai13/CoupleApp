@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { laterInvites } from '../lib/dateInvites'
 import { InviteDetails, InviteRespond } from './DateInvite'
+import Sheet from './Sheet'
 
 // 首页弹窗:对方发来、我还没回应、还没过期的约会邀请,一打开首页就跳出来。
 // 回应了才不再出现;按"等下再看"先收起来,下次打开 app 再提醒
@@ -42,21 +42,15 @@ function DateInvitePopup() {
 
   if (!invite) return null
 
-  return createPortal(
-    <div className="sheet-scrim" onClick={later}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label="约会邀请" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-header">
-          <h2 className="sheet-title">{partnerName ?? '对方'} 约你出去</h2>
-        </div>
-        <InviteDetails invite={invite} />
-        {/* key:换成下一个邀请时整块重新来过,不会留着上一个的"送出中..." */}
-        <InviteRespond key={invite.id} invite={invite} onDone={load} />
-        <button className="invite-link invite-later" onClick={later}>
-          等下再看
-        </button>
-      </div>
-    </div>,
-    document.body,
+  return (
+    <Sheet title={<>{partnerName ?? '对方'} 约你出去</>} label="约会邀请" onClose={later} closable={false}>
+      <InviteDetails invite={invite} />
+      {/* key:换成下一个邀请时整块重新来过,不会留着上一个的"送出中..." */}
+      <InviteRespond key={invite.id} invite={invite} onDone={load} />
+      <button className="invite-link invite-later" onClick={later}>
+        等下再看
+      </button>
+    </Sheet>
   )
 }
 

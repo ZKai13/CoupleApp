@@ -17,6 +17,7 @@ import StatusCard from '../components/StatusCard'
 import DateInvitePopup from '../components/DateInvitePopup'
 import { NudgeBanner, NudgeButton, useNudges } from '../components/NudgeCard'
 import LetterNotice from '../components/LetterNotice'
+import TodayFeed from '../components/TodayFeed'
 import './Home.css'
 
 function Home() {
@@ -432,6 +433,9 @@ function Home() {
           </p>
         </Link>
       )}
+
+      {/* 今天发生了什么:两个人今天做了什么,排成一条时间线 */}
+      <TodayFeed />
 
       {/* 那年今天:往年今天有回忆才出现,点一下直接打开那条 */}
       {onThisDay.length > 0 && (

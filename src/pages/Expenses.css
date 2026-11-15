@@ -252,6 +252,14 @@
 .expenses-item-icon.cat-study { background: var(--cat-study); }
 .expenses-item-icon.cat-health { background: var(--cat-health); }
 .expenses-item-icon.cat-bills { background: var(--cat-bills); }
+.expenses-item-icon.cat-housing { background: var(--cat-housing); }
+.expenses-item-icon.cat-subscription { background: var(--cat-subscription); }
+.expenses-item-icon.cat-clothes { background: var(--cat-clothes); }
+.expenses-item-icon.cat-beauty { background: var(--cat-beauty); }
+.expenses-item-icon.cat-date { background: var(--cat-date); }
+.expenses-item-icon.cat-sport { background: var(--cat-sport); }
+.expenses-item-icon.cat-haircut { background: var(--cat-haircut); }
+.expenses-item-icon.cat-electronics { background: var(--cat-electronics); }
 .expenses-item-icon.cat-settle { background: var(--primary-soft); }
 
 /* 名字和日期上下叠在一起,左边对齐 */
@@ -902,4 +910,57 @@
 .expenses-queued {
   color: var(--primary-ink);
   font-weight: 600;
+}
+
+/* ---- 搜索 / 筛选 ---- */
+.expenses-search {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.expenses-search-input {
+  height: 48px;
+}
+
+/* 一排小药丸,太多就左右滑 */
+.expenses-filters {
+  display: flex;
+  gap: 6px;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 0 var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.expenses-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.expenses-filters:empty {
+  display: none;
+}
+
+.expenses-filter {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--body);
+  white-space: nowrap;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.expenses-filter.is-on {
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+  border-color: var(--primary);
 }

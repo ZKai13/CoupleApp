@@ -359,3 +359,52 @@ form > .settings-label {
 .settings-action:disabled {
   opacity: 0.5;
 }
+
+/* 主题颜色:四个圆点排一排,下面写名字;选中的那个外面多一圈 */
+.settings-accents {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 14px 8px;
+}
+
+.settings-accent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.settings-accent[aria-checked='true'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.settings-accent-dot {
+  width: 32px;
+  height: 32px;
+  background: var(--primary);
+  border-radius: var(--radius-full);
+  /* 外圈用页面底色隔开,再画一圈主色:选中时才看得到 */
+  box-shadow: 0 0 0 3px var(--surface-soft), 0 0 0 5px transparent;
+  transition: box-shadow 0.2s var(--ease-out), transform 120ms var(--ease-out);
+}
+
+.settings-accent[aria-checked='true'] .settings-accent-dot {
+  box-shadow: 0 0 0 3px var(--surface-soft), 0 0 0 5px var(--primary);
+}
+
+.settings-accent:active .settings-accent-dot {
+  transform: scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-accent-dot { transition: none; }
+  .settings-accent:active .settings-accent-dot { transform: none; }
+}

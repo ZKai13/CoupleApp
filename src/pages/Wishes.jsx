@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { vanish } from '../lib/vanish'
@@ -9,6 +8,7 @@ import { Doodle, Icon, Knot, Seal } from '../components/Graphics'
 import Avatar from '../components/Avatar'
 import { dayLabel, timeLabel } from '../lib/dates'
 import './Wishes.css'
+import Sheet from '../components/Sheet'
 
 // 10/30 这样的短日期(实现的那天)
 function shortDate(iso) {
@@ -270,131 +270,106 @@ function Wishes() {
       )}
 
       {/* 看一个心愿 + 留言 */}
-      {viewing &&
-        createPortal(
-          <div className="sheet-scrim" onClick={() => setViewingId(null)}>
-            <div className="sheet" role="dialog" aria-modal="true" aria-label={viewing.title} onClick={(e) => e.stopPropagation()}>
-              <div className="sheet-header">
-                <h2 className="sheet-title">{viewing.title}</h2>
-                <button className="sheet-close" onClick={() => setViewingId(null)} aria-label="关闭">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M2 2l10 10M12 2L2 12" />
-                  </svg>
+      {viewing && (
+        <Sheet title={viewing.title} onClose={() => setViewingId(null)}>
+          <div className="wishes-view">
+            {viewing.note && <p className="wishes-note">{viewing.note}</p>}
+            <p className="wishes-view-meta">
+              {viewing.added_by === user.id ? '我的心愿' : `${other}的心愿`}
+              {viewing.added_by === user.id && (
+                <button type="button" className="wishes-edit-link" onClick={() => openEdit(viewing)}>
+                  编辑
                 </button>
-              </div>
+              )}
+            </p>
 
-              <div className="wishes-view">
-                {viewing.note && <p className="wishes-note">{viewing.note}</p>}
-                <p className="wishes-view-meta">
-                  {viewing.added_by === user.id ? '我的心愿' : `${other}的心愿`}
-                  {viewing.added_by === user.id && (
-                    <button type="button" className="wishes-edit-link" onClick={() => openEdit(viewing)}>
-                      编辑
-                    </button>
-                  )}
-                </p>
-
-                {/* 留言:一条一条,最新的在最下面 */}
-                {viewingComments.length > 0 ? (
-                  <ul className="wishes-comments">
-                    {viewingComments.map((c) => {
-                      const author = getProfile(c.added_by)
-                      return (
-                        <li key={c.id} className="wishes-comment" data-vanish={`comment-${c.id}`}>
-                          <Avatar url={author?.avatar_url} name={author?.name} size={28} />
-                          <span className="wishes-comment-text">
-                            <span className="wishes-comment-who">
-                              {c.added_by === user.id ? '我' : author?.name}
-                              <span className="wishes-comment-time">
-                                {dayLabel(c.created_at)} {timeLabel(c.created_at)}
-                              </span>
-                            </span>
-                            <span className="wishes-comment-body">{c.body}</span>
+            {/* 留言:一条一条,最新的在最下面 */}
+            {viewingComments.length > 0 ? (
+              <ul className="wishes-comments">
+                {viewingComments.map((c) => {
+                  const author = getProfile(c.added_by)
+                  return (
+                    <li key={c.id} className="wishes-comment" data-vanish={`comment-${c.id}`}>
+                      <Avatar url={author?.avatar_url} name={author?.name} size={28} />
+                      <span className="wishes-comment-text">
+                        <span className="wishes-comment-who">
+                          {c.added_by === user.id ? '我' : author?.name}
+                          <span className="wishes-comment-time">
+                            {dayLabel(c.created_at)} {timeLabel(c.created_at)}
                           </span>
-                          {c.added_by === user.id && (
-                            <button type="button" className="wishes-comment-delete" onClick={() => deleteComment(c.id)} aria-label="删除这条留言">
-                              <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                                <path d="M2 2l10 10M12 2L2 12" />
-                              </svg>
-                            </button>
-                          )}
-                        </li>
-                      )
-                    })}
-                  </ul>
-                ) : (
-                  <p className="wishes-no-comment">还没有留言</p>
-                )}
+                        </span>
+                        <span className="wishes-comment-body">{c.body}</span>
+                      </span>
+                      {c.added_by === user.id && (
+                        <button type="button" className="wishes-comment-delete" onClick={() => deleteComment(c.id)} aria-label="删除这条留言">
+                          <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                            <path d="M2 2l10 10M12 2L2 12" />
+                          </svg>
+                        </button>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : (
+              <p className="wishes-no-comment">还没有留言</p>
+            )}
 
-                {sheetError && <p className="sheet-error" role="alert">{sheetError}</p>}
+            {sheetError && <p className="sheet-error" role="alert">{sheetError}</p>}
 
-                <form className="wishes-comment-form" onSubmit={sendComment}>
-                  <input
-                    className="sheet-input"
-                    value={draft}
-                    maxLength={200}
-                    placeholder="留言…"
-                    aria-label="留言"
-                    onChange={(e) => setDraft(e.target.value)}
-                  />
-                  <button className="wishes-send" type="submit" disabled={!draft.trim() || sending} aria-label="发送">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M12 19V5M6 11l6-6 6 6" />
-                    </svg>
-                  </button>
-                </form>
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )}
+            <form className="wishes-comment-form" onSubmit={sendComment}>
+              <input
+                className="sheet-input"
+                value={draft}
+                maxLength={200}
+                placeholder="留言…"
+                aria-label="留言"
+                onChange={(e) => setDraft(e.target.value)}
+              />
+              <button className="wishes-send" type="submit" disabled={!draft.trim() || sending} aria-label="发送">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 19V5M6 11l6-6 6 6" />
+                </svg>
+              </button>
+            </form>
+          </div>
+        </Sheet>
+      )}
 
       {/* 写 / 改心愿的面板 */}
-      {editing &&
-        createPortal(
-          <div className="sheet-scrim" onClick={() => setEditing(null)}>
-            <div className="sheet" role="dialog" aria-modal="true" aria-label="心愿" onClick={(e) => e.stopPropagation()}>
-              <div className="sheet-header">
-                <h2 className="sheet-title">{editing.isNew ? '写一个心愿' : '改一下心愿'}</h2>
-                <button className="sheet-close" onClick={() => setEditing(null)} aria-label="关闭">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M2 2l10 10M12 2L2 12" />
-                  </svg>
-                </button>
-              </div>
-              <form className="wishes-form" onSubmit={save}>
-                <input
-                  className="sheet-input"
-                  value={title}
-                  maxLength={60}
-                  placeholder="想要什么、想做什么?"
-                  aria-label="心愿"
-                  autoFocus
-                  onChange={(e) => setTitle(e.target.value)}
-                />
-                <textarea
-                  className="sheet-input wishes-note-input"
-                  value={note}
-                  maxLength={200}
-                  rows={3}
-                  placeholder="多说几句(选填)"
-                  aria-label="多说几句"
-                  onChange={(e) => setNote(e.target.value)}
-                />
-                {sheetError && <p className="sheet-error" role="alert">{sheetError}</p>}
-                <button className="sheet-primary" type="submit" disabled={!title.trim() || saving}>
-                  {saving ? '保存中...' : '保存'}
-                </button>
-                {!editing.isNew && (
-                  <button type="button" className="wishes-delete" onClick={remove}>
-                    {confirmDelete ? '再点一次,确定删除' : '删除这个心愿'}
-                  </button>
-                )}
-              </form>
-            </div>
-          </div>,
-          document.body,
-        )}
+      {editing && (
+        <Sheet title={editing.isNew ? '写一个心愿' : '改一下心愿'} label="心愿" onClose={() => setEditing(null)}>
+          <form className="wishes-form" onSubmit={save}>
+            <input
+              className="sheet-input"
+              value={title}
+              maxLength={60}
+              placeholder="想要什么、想做什么?"
+              aria-label="心愿"
+              autoFocus
+              onChange={(e) => setTitle(e.target.value)}
+            />
+            <textarea
+              className="sheet-input wishes-note-input"
+              value={note}
+              maxLength={200}
+              rows={3}
+              placeholder="多说几句(选填)"
+              aria-label="多说几句"
+              onChange={(e) => setNote(e.target.value)}
+            />
+            {sheetError && <p className="sheet-error" role="alert">{sheetError}</p>}
+            <button className="sheet-primary" type="submit" disabled={!title.trim() || saving}>
+              {saving ? '保存中...' : '保存'}
+            </button>
+            {!editing.isNew && (
+              <button type="button" className="wishes-delete" onClick={remove}>
+                {confirmDelete ? '再点一次,确定删除' : '删除这个心愿'}
+              </button>
+            )}
+          </form>
+        </Sheet>
+      )}
     </div>
   )
 }

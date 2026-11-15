@@ -45,6 +45,14 @@
   --cat-study: #e9eeda;
   --cat-health: #f6e0dc;
   --cat-bills: #ece6dc;
+  --cat-housing: #f0dfeb;
+  --cat-subscription: #e4e3f2;
+  --cat-clothes: #f2e2ea;
+  --cat-beauty: #f7e0e6;
+  --cat-date: #f5dfe1;
+  --cat-sport: #dfece6;
+  --cat-haircut: #ece4f0;
+  --cat-electronics: #e0e7ec;
   --cat-other: #eae5df;
 
   /* 分析页图表的分类颜色(用 dataviz skill 的验证脚本检查过:浅色/深色各一套,
@@ -56,7 +64,7 @@
   --chart-home: #2e7a2c;
   --chart-drink: #d8743c;
   --chart-gift: #00968c;
-  --chart-travel: #8f3a78;
+  --chart-housing: #8f3a78; /* 第 8 号颜色:以前给旅行,现在给住房 */
   /* 第 9 个分类起不再给新颜色,合成一块"其他" */
   --chart-rest: #8a8078;
 
@@ -164,6 +172,7 @@ body {
 
 /* 分页标签里有对方的名字(名字很长时):只排一行,太长就用"…" */
 .expenses-tab,
+.expenses-segment,
 .wishes-tab,
 .food-tab,
 .segment {
@@ -229,7 +238,7 @@ input {
     --chart-home: #3d7a2a;
     --chart-drink: #d47a44;
     --chart-gift: #00a196;
-    --chart-travel: #a54a8c;
+    --chart-housing: #a54a8c;
     --chart-rest: #7d746c;
     /* 分类图标底色(深色模式:暗一点的同色系) */
     --cat-food: #3a2227;
@@ -243,6 +252,14 @@ input {
     --cat-study: #2a301c;
     --cat-health: #3a221f;
     --cat-bills: #2c2721;
+    --cat-housing: #33202e;
+    --cat-subscription: #24233a;
+    --cat-clothes: #34222b;
+    --cat-beauty: #3a2229;
+    --cat-date: #3a2226;
+    --cat-sport: #1d2e27;
+    --cat-haircut: #2e2433;
+    --cat-electronics: #1f282e;
     --cat-other: #29241f;
   }
 }
@@ -429,5 +446,72 @@ a:active,
     color: var(--ink);
     background: var(--border-strong);
     box-shadow: none;
+  }
+}
+
+/* 主题颜色(设置里选,lib/accent.js)。
+   写成 [data-accent] 而不是 :root[data-accent]:设置里的小色块也加同一个属性,就能显示自己的颜色 */
+[data-accent='rose'] {
+  --primary: #a8434f;
+  --primary-active: #8e3540;
+  --primary-disabled: #e4c3c6;
+  --primary-soft: #f2e1df;
+  --primary-ink: #8e3540;
+}
+[data-accent='blue'] {
+  --primary: #46688f;
+  --primary-active: #385575;
+  --primary-disabled: #c8d4e2;
+  --primary-soft: #e2e9f1;
+  --primary-ink: #385575;
+}
+[data-accent='tea'] {
+  --primary: #8a6040;
+  --primary-active: #714e33;
+  --primary-disabled: #e0cfbf;
+  --primary-soft: #efe4d8;
+  --primary-ink: #714e33;
+}
+[data-accent='lilac'] {
+  --primary: #6f5a9a;
+  --primary-active: #5b4882;
+  --primary-disabled: #d6cee6;
+  --primary-soft: #ebe5f3;
+  --primary-ink: #5b4882;
+}
+
+/* 深色模式的那一组(要写在上面那组后面,才盖得过) */
+@media (prefers-color-scheme: dark) {
+  [data-accent='rose'] {
+    --primary: #e58a92;
+    --primary-active: #d27880;
+    --primary-disabled: #4a2e31;
+    --primary-soft: #3a2327;
+    --primary-ink: #f0a6ac;
+    --on-primary: #2a0f13;
+  }
+  [data-accent='blue'] {
+    --primary: #8fb0d8;
+    --primary-active: #7c9dc6;
+    --primary-disabled: #2c3646;
+    --primary-soft: #1f2733;
+    --primary-ink: #aac6e8;
+    --on-primary: #0f1a28;
+  }
+  [data-accent='tea'] {
+    --primary: #d2a57e;
+    --primary-active: #c0936c;
+    --primary-disabled: #43342a;
+    --primary-soft: #2f251d;
+    --primary-ink: #e2bc98;
+    --on-primary: #241608;
+  }
+  [data-accent='lilac'] {
+    --primary: #b4a0dc;
+    --primary-active: #a28ecb;
+    --primary-disabled: #3a3247;
+    --primary-soft: #2a2433;
+    --primary-ink: #c8b8ea;
+    --on-primary: #1c1428;
   }
 }
