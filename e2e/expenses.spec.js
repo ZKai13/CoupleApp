@@ -27,7 +27,7 @@ test('帮朋友垫钱:只有我们的部分算花费,朋友还欠的另外记,�
   const errors = collectErrors(page)
   const log = await mockSupabase(page, { expenses: [] }, { defaults: { expenses: { paid_by: ME } } })
   await page.goto('/expenses')
-  await openAdd(page, '200', '火锅')
+  await openAdd(page, '20000', '火锅')
   await page.getByRole('switch', { name: '帮别人垫了' }).click()
   await page.getByRole('button', { name: '多一个人' }).click()
   await page.getByRole('button', { name: '多一个人' }).click() // 5 个人,我们 2 份
@@ -115,12 +115,12 @@ test('固定支出:到期出现在待确认,记的时候记住新金额;"每月�
   await expect(inbox).toContainText('Netflix')
   await inbox.locator('.expenses-inbox-main').click()
   await expect(page.getByLabel('金额')).toHaveValue('55.00')
-  await page.getByLabel('金额').fill('59.90')
+  await page.getByLabel('金额').fill('5990')
   await page.getByRole('button', { name: '记下来' }).click()
   await expect(inbox).toHaveCount(0)
   await expect.poll(() => updates(log, 'recurring_expenses')[0]?.[2]).toMatchObject({ amount_cents: 5990, done_month: dayStr().slice(0, 7) })
 
-  await openAdd(page, '800', '房租')
+  await openAdd(page, '80000', '房租')
   await page.getByRole('switch', { name: '每个月都记' }).click()
   await page.getByRole('button', { name: '记下来' }).click()
   await expect.poll(() => inserts(log, 'recurring_expenses')[0]).toMatchObject({ title: '房租', amount_cents: 80000, day_of_month: new Date().getDate() })
@@ -177,7 +177,7 @@ test('新分类:记一笔时"更多"里看得到 20 个,打名字会自动选', 
 test('帮对方出:对方欠全部,列表写"帮小美出"', async ({ page }) => {
   const log = await mockSupabase(page, { expenses: [] }, { defaults: { expenses: { paid_by: ME } } })
   await page.goto('/expenses')
-  await openAdd(page, '30', '帮她买药')
+  await openAdd(page, '3000', '帮她买药')
   await page.getByRole('radiogroup', { name: '怎么分' }).getByRole('radio', { name: '帮小美出' }).click()
   await page.getByRole('button', { name: '记下来' }).click()
   await expect.poll(() => inserts(log, 'expenses')[0]).toMatchObject({ split: 'other', amount_cents: 3000 })
@@ -212,4 +212,19 @@ test('搜索 / 筛选:搜名字看所有月份的总额;筛谁付的、分类;�
   await page.getByRole('button', { name: '搜索' }).click() // 关掉
   await expect(page.locator('.expenses-summary-label')).toContainText('一共花了')
   await expect(page.locator('.expenses-item-title')).toHaveCount(2) // 回到这个月
+})
+
+test('金额像 TNG:只打数字,最后两位是仙;删一个往回退', async ({ page }) => {
+  await mockSupabase(page, { expenses: [] })
+  await page.goto('/expenses')
+  await page.getByRole('button', { name: '记一笔' }).click()
+  const input = page.getByLabel('金额')
+  await expect(input).toHaveAttribute('inputmode', 'numeric')
+  await input.pressSequentially('1348')
+  await expect(input).toHaveValue('13.48')
+  await input.press('0')
+  await expect(input).toHaveValue('134.80')
+  await input.press('Backspace')
+  await input.press('Backspace')
+  await expect(input).toHaveValue('1.34')
 })
