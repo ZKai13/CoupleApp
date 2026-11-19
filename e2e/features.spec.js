@@ -56,7 +56,7 @@ test('一起存钱:存到满会盖章、移到"存满了";新的目标', async (
   const log = await mockSupabase(page, tables, { defaults: { saving_deposits: { user_id: ME }, saving_goals: { created_by: ME } } })
   await page.goto('/savings')
   await page.locator('.savings-card', { hasText: '新年礼物' }).getByRole('button', { name: '存一笔' }).click()
-  await page.getByLabel('金额').fill('100')
+  await page.getByLabel('金额').fill('10000')
   await page.locator('.savings-form .sheet-primary').click()
   await expect(page.locator('.savings-seal')).toBeVisible()
   await expect(page.locator('.savings-section')).toHaveText('存满了')
@@ -64,7 +64,7 @@ test('一起存钱:存到满会盖章、移到"存满了";新的目标', async (
 
   await page.getByRole('button', { name: '新的存钱目标' }).click()
   await page.getByPlaceholder(/存来做什么/).fill('买相机')
-  await page.getByLabel('目标金额').fill('2500')
+  await page.getByLabel('目标金额').fill('250000')
   await page.locator('.savings-form .sheet-primary').click()
   await expect.poll(() => inserts(log, 'saving_goals')[0]).toEqual({ title: '买相机', target_cents: 250000 })
   expect(errors).toEqual([])

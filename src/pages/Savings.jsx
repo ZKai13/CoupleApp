@@ -8,6 +8,7 @@ import { vanish } from '../lib/vanish'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import Sheet from '../components/Sheet'
+import MoneyInput from '../components/MoneyInput'
 import { Knot, Seal } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
 import './Savings.css'
@@ -62,7 +63,7 @@ function Savings() {
     setConfirmDelete(false)
     setForm({
       title: goal?.title ?? '',
-      target: goal ? String(goal.target_cents / 100) : '',
+      target: goal ? (goal.target_cents / 100).toFixed(2) : '',
       amount: '',
       out: false,
     })
@@ -241,16 +242,12 @@ function Savings() {
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
             />
-            <input
+            <MoneyInput
               className="sheet-input savings-big-input"
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
-              placeholder="目标 RM 0"
+              placeholder="目标 RM 0.00"
               aria-label="目标金额"
               value={form.target}
-              onChange={(e) => setForm({ ...form, target: e.target.value })}
+              onChange={(value) => setForm({ ...form, target: value })}
             />
             {error && <p className="sheet-error">{error}</p>}
             <button className="sheet-primary savings-full" disabled={!canSaveGoal || busy}>
@@ -285,17 +282,13 @@ function Savings() {
                 </button>
               ))}
             </div>
-            <input
+            <MoneyInput
               className="sheet-input savings-big-input"
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
               placeholder="RM 0.00"
               aria-label="金额"
               autoFocus
               value={form.amount}
-              onChange={(e) => setForm({ ...form, amount: e.target.value })}
+              onChange={(value) => setForm({ ...form, amount: value })}
             />
             {error && <p className="sheet-error">{error}</p>}
             <button className="sheet-primary savings-full" disabled={!(amountCents > 0) || busy}>

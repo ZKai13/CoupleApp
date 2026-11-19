@@ -12,6 +12,7 @@ import { PAYMENTS, getPayment, loadLastPayment, saveLastPayment } from '../lib/p
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import Sheet from '../components/Sheet'
+import MoneyInput from '../components/MoneyInput'
 import CategoryIcon from '../components/CategoryIcon'
 import { Icon, Knot } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
@@ -1147,15 +1148,12 @@ function Expenses() {
               {balance > 0 ? `${other}还我多少?` : `我还${other}多少?`}
               <span className="expenses-settle-hint">一共欠 RM{yuan(Math.abs(balance))}</span>
             </p>
-            <input
+            <MoneyInput
               className="expenses-input"
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
               placeholder="金额(RM)"
+              aria-label="还款金额"
               value={settleAmount}
-              onChange={(e) => setSettleAmount(e.target.value)}
+              onChange={setSettleAmount}
             />
             <button className="expenses-add" type="submit" disabled={!canSettle}>
               记下这笔还款
@@ -1199,17 +1197,13 @@ function Expenses() {
 
             {/* 金额最大、放最上面:每次记账最先、也一定要填的就是它。右边可以拍收据让 AI 填 */}
             <div className="expenses-amount-row">
-              <input
+              <MoneyInput
                 className={`expenses-input is-amount${scanning ? ' is-scanning' : ''}`}
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="0.01"
                 placeholder={scanning ? '读收据中…' : 'RM 0.00'}
                 aria-label="金额"
                 value={amount}
                 disabled={scanning}
-                onChange={(e) => changeAmount(e.target.value)}
+                onChange={changeAmount}
               />
               {!editing && (
                 <button
@@ -1284,16 +1278,12 @@ function Expenses() {
                   )}
                   <label className="expenses-front-row">
                     <span>{isMine ? '我的部分' : '我们的部分'}</span>
-                    <input
+                    <MoneyInput
                       className="expenses-input expenses-front-input"
-                      type="number"
-                      inputMode="decimal"
-                      min="0"
-                      step="0.01"
                       placeholder="RM 0.00"
                       value={ourPart}
-                      onChange={(e) => {
-                        setOurPart(e.target.value)
+                      onChange={(value) => {
+                        setOurPart(value)
                         setPeople(null) // 自己填的,就不是平分了
                       }}
                     />
