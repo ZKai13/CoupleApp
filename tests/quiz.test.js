@@ -45,3 +45,18 @@ test('约会点子:id 不重复、种类都认得、抽的时候不重复刚刚�
     assert.notEqual(drawIdea('home', a.id).id, a.id)
   }
 })
+
+test('挑题:没出过的不够 5 题,用最久以前出过的补,不会马上重复上一轮', () => {
+  const all = QUIZ.map((q) => q.id)
+  const last = all.slice(0, 5) // 最新一轮
+  const older = all.slice(5) // 更早以前(最后面的最旧)
+  const used = [...last, ...older.slice(0, -2)] // 只剩 2 题没出过
+  const picked = pickQuestions(used)
+  assert.equal(new Set(picked).size, ROUND_SIZE)
+  assert.ok(older.slice(-2).every((id) => picked.includes(id)))
+  assert.ok(picked.every((id) => !last.includes(id)))
+})
+
+test('题库至少 150 题', () => {
+  assert.ok(QUIZ.length >= 150)
+})
