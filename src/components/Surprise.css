@@ -1,0 +1,223 @@
+/* ---------- 准备惊喜(设置里的面板) ---------- */
+.surprise-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.surprise-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--surface-soft);
+  border-radius: var(--radius-md);
+}
+
+.surprise-item-photo {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+
+.surprise-item-photo.is-empty {
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.surprise-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.surprise-item-day {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.surprise-item-message {
+  overflow: hidden;
+  font-size: 15px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.surprise-item-remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.surprise-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.surprise-form .sheet-input {
+  width: 100%;
+}
+
+.surprise-textarea {
+  height: auto;
+  min-height: 140px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.surprise-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 48px;
+  margin-top: 16px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.surprise-photo-pick img {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  margin-top: 16px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+.surprise-photo-pick .surprise-secondary {
+  margin-top: 8px;
+}
+
+.surprise-save {
+  width: 100%;
+  height: 52px;
+  margin-top: 16px;
+}
+
+/* ---------- 惊喜本身(全屏) ---------- */
+.surprise {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-overlay) + 10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(24px, env(safe-area-inset-top)) var(--gutter) max(24px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: var(--canvas);
+  animation: surprise-fade 300ms var(--ease-out) both;
+}
+
+.surprise-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+  text-align: center;
+}
+
+/* 照片像一张拍立得:白边、微微的影子 */
+.surprise-photo {
+  width: min(78vw, 320px);
+  aspect-ratio: 4 / 5;
+  padding: 10px 10px 36px;
+  background: var(--surface-raised);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  rotate: -2deg;
+  animation: surprise-photo-in 600ms var(--ease-out) 150ms both;
+}
+
+.surprise-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
+.surprise-message {
+  margin-top: 32px;
+  font-size: 18px;
+  line-height: 1.7;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  animation: surprise-rise 500ms var(--ease-out) 450ms both;
+}
+
+.surprise-from {
+  margin-top: 16px;
+  font-size: 15px;
+  color: var(--muted);
+  animation: surprise-rise 500ms var(--ease-out) 600ms both;
+}
+
+.surprise-continue {
+  width: 100%;
+  max-width: 280px;
+  height: 52px;
+  margin-top: 40px;
+  animation: surprise-rise 500ms var(--ease-out) 900ms both;
+}
+
+@keyframes surprise-fade {
+  from { opacity: 0; }
+}
+
+@keyframes surprise-photo-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+
+@keyframes surprise-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* 减少动态效果:只淡入,不移动 */
+@media (prefers-reduced-motion: reduce) {
+  .surprise-photo,
+  .surprise-message,
+  .surprise-from,
+  .surprise-continue {
+    animation-name: surprise-fade;
+  }
+}
+
+/* 设置面板里的标签原本紧贴上面(form > .settings-label 没有上边距),这里分开一点 */
+.surprise-form > .settings-label {
+  margin-top: 20px;
+}
+
+.surprise-form > .settings-label:first-child {
+  margin-top: 4px;
+}

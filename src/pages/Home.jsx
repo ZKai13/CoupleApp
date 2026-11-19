@@ -19,6 +19,7 @@ import DateInvitePopup from '../components/DateInvitePopup'
 import { NudgeBanner, NudgeButton, useNudges } from '../components/NudgeCard'
 import LetterNotice from '../components/LetterNotice'
 import TodayFeed from '../components/TodayFeed'
+import { SurpriseGate } from '../components/Surprise'
 import './Home.css'
 
 function Home() {
@@ -257,7 +258,9 @@ function Home() {
   // 今天第一次打开首页时,数字从 0 跳到真的天数,跳完印章"啪"地盖下去(一年才几次,可以隆重一点)
   const celebrate = main ? celebration(main.date) : null
   const daysRef = useRef(null)
-  const celebrateNow = Boolean(celebrate && drawThread)
+  // 有惊喜开着的时候先不盖章,等惊喜关掉才开始(数字跳 + 盖章)
+  const [surpriseOpen, setSurpriseOpen] = useState(false)
+  const celebrateNow = Boolean(celebrate && drawThread && !surpriseOpen)
   const totalDays = main ? daysTogether(main.date) : 0
   useEffect(() => {
     const el = daysRef.current
@@ -307,6 +310,9 @@ function Home() {
   return (
     <div className="home-page">
       <TopNav title="首页" />
+
+      {/* 今天有对方准备的惊喜:先全屏跳出来 */}
+      <SurpriseGate onOpenChange={setSurpriseOpen} />
 
       {/* 对方发来、还没回应的约会邀请:一进首页就跳出来 */}
       <DateInvitePopup />

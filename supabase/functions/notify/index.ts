@@ -155,6 +155,12 @@ async function remind() {
     personal.push({ userId: l.to_user, message: { title: '💌 今天可以打开一封信了', body: `${fromName}写的`, url: '/letters', tag: `letter-${l.id}` } })
   }
 
+  // 惊喜:今天有人准备的惊喜(只告诉收的人,不说内容)。还没运行 surprises.sql 时 data 是 null,跳过
+  const { data: surprises } = await supabase.from('surprises').select('id, to_user').eq('show_on', today).is('seen_at', null)
+  for (const s of surprises ?? []) {
+    personal.push({ userId: s.to_user, message: { title: '💝 今天有一个惊喜在等你', body: '打开小窝看看 ♥', url: '/', tag: `surprise-${s.id}` } })
+  }
+
   // 固定支出:每月第几号到了、这个月还没记(31 号在短的月份当最后一天)
   const month = today.slice(0, 7)
   const day = Number(today.slice(8, 10))
