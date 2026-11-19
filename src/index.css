@@ -26,6 +26,7 @@
   /* 从底部升起的面板 */
   --surface-sheet: #fffdf9;
   --on-primary: #ffffff;
+  --on-photo: #ffffff; /* 压在照片上的字(深浅模式都一样是白色,配阴影) */
   /* 放在 --ink 底色上的文字 */
   --on-ink: #f6f2ec;
 
