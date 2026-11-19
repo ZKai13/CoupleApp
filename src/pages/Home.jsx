@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { haptic } from '../lib/haptic'
 import { daysBetween, daysTogether, daysUntilNext, milestoneSoon, today, todayStr } from '../lib/dates'
 import { builtinQuestion } from '../lib/questions'
 import { useProfile } from '../lib/ProfileContext'
@@ -73,6 +74,7 @@ function Home() {
 
   // 点"想你":记一次,同时从按钮上飞出一颗心,飞到右边的次数上
   function sendMiss() {
+    haptic()
     missYou.send()
     const id = Date.now() + Math.random()
     setHearts((list) => [...list, id])

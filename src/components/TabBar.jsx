@@ -340,7 +340,13 @@ function TabBar() {
 
   useEffect(() => {
     function loadUnread() {
-      supabase.rpc('unread_notes_count').then(({ data }) => setUnread(data ?? 0))
+      supabase.rpc('unread_notes_count').then(({ data, error }) => {
+        if (error) return
+        setUnread(data ?? 0)
+        // app 图标右上角的红色数字跟着一起变(看完就消失)。不支持的手机就跳过
+        if (data) navigator.setAppBadge?.(data).catch(() => {})
+        else navigator.clearAppBadge?.().catch(() => {})
+      })
     }
 
     loadUnread()

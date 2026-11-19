@@ -30,19 +30,21 @@ self.addEventListener('fetch', (event) => {
   )
 })
 
-// 收到通知:服务器寄来的是 { title, body, url, tag }
+// 收到通知:服务器寄来的是 { title, body, url, tag, badge }
 self.addEventListener('push', (event) => {
   const data = event.data ? event.data.json() : {}
-  event.waitUntil(
-    self.registration.showNotification(data.title || '我们的小窝', {
-      body: data.body || '',
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
-      // 同一种通知用同一个 tag:新的会盖掉旧的,不会在锁屏上堆一长串
-      tag: data.tag,
-      data: { url: data.url || '/' },
-    }),
-  )
+  // 小纸条的通知会带着"还有几张没读":显示在 app 图标右上角的红色数字(iPhone 要 iOS 16.4 以上)
+  const badge =
+    typeof data.badge === 'number' && self.navigator.setAppBadge ? self.navigator.setAppBadge(data.badge).catch(() => {}) : null
+  const show = self.registration.showNotification(data.title || '我们的小窝', {
+    body: data.body || '',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    // 同一种通知用同一个 tag:新的会盖掉旧的,不会在锁屏上堆一长串
+    tag: data.tag,
+    data: { url: data.url || '/' },
+  })
+  event.waitUntil(Promise.all([badge, show]))
 })
 
 // 点通知:app 已经开着就切过去并跳到对应的页面;没开就打开它

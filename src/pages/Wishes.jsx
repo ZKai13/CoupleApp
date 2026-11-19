@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { haptic } from '../lib/haptic'
 import { useProfile } from '../lib/ProfileContext'
 import { vanish } from '../lib/vanish'
 import TopNav from '../components/TopNav'
@@ -205,7 +206,10 @@ function Wishes() {
         </button>
         {/* 对方的心愿:帮 ta 实现;实现了的(谁的都一样)可以改回来 */}
         {!mine && !item.is_done && stampingId !== item.id && (
-          <button type="button" className="wishes-grant" onClick={() => toggleDone(item)}>
+          <button type="button" className="wishes-grant" onClick={() => {
+              haptic()
+              toggleDone(item)
+            }}>
             帮{other}实现
           </button>
         )}

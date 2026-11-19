@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { haptic } from '../lib/haptic'
 import { useRealtime } from '../lib/useRealtime'
 import { monthDayLabel } from '../lib/dates'
 import { useProfile } from '../lib/ProfileContext'
@@ -121,6 +122,7 @@ function Savings() {
 
   async function saveDeposit(e) {
     e.preventDefault()
+    haptic()
     if (!(amountCents > 0) || busy) return
     setBusy(true)
     const goal = sheet.goal

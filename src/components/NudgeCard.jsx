@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { haptic } from '../lib/haptic'
 import { useRealtime } from '../lib/useRealtime'
 import { useProfile } from '../lib/ProfileContext'
 import { NUDGES, nudgeLabel } from '../lib/nudges'
@@ -42,6 +43,7 @@ export function NudgeBanner({ nudges }) {
   const kinds = [...new Set(waiting.map((r) => nudgeLabel(r.kind)))].join('、')
 
   async function ack() {
+    haptic()
     const ackedAt = new Date().toISOString()
     const ids = waiting.map((r) => r.id)
     const mark = (value) => (list) => list.map((r) => (ids.includes(r.id) ? { ...r, acked_at: value } : r))
@@ -85,6 +87,7 @@ export function NudgeButton({ nudges }) {
   const mine = rows.find((r) => r.from_user === user.id)
 
   async function send(kind) {
+    haptic()
     setSent(kind)
     setFailed(false)
     const { data, error } = await supabase.from('nudges').insert({ kind }).select().single()
