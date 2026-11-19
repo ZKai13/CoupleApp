@@ -123,3 +123,36 @@ test('今天发生了:两个人今天做的事排成时间线,太多就收起来
   await expect(feed.last()).toContainText('练了')
   expect(errors).toEqual([])
 })
+
+test('想你连按:数字只会往上加、不会忽大忽小,最后刚好等于按的次数', async ({ page }) => {
+  const errors = collectErrors(page)
+  const log = await mockSupabase(page, { miss_you: [] }, { defaults: { miss_you: { from_user: ME } } })
+  // 网络慢:每一下要 700ms 才存好,中间又去问了数据库好几次(那时候还没存好)
+  await page.route('http://localhost:54321/rest/v1/miss_you*', async (route) => {
+    if (route.request().method() === 'POST') await new Promise((r) => setTimeout(r, 700))
+    return route.fallback()
+  })
+  await page.goto('/')
+  const number = page.locator('.home-miss-mine-number')
+  await expect(number).toHaveText('0')
+  // 记下数字每一次的变化
+  await page.evaluate(() => {
+    window.__seen = []
+    const el = document.querySelector('.home-miss-mine-number')
+    new MutationObserver(() => window.__seen.push(Number(el.textContent))).observe(el, { childList: true, characterData: true, subtree: true })
+  })
+  for (let i = 0; i < 6; i++) {
+    await page.locator('.home-miss').click()
+    await page.waitForTimeout(120)
+    // 切到别的 app 又回来:会重新问数据库
+    if (i % 2) await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  }
+  await expect(number).toHaveText('6')
+  await expect.poll(() => inserts(log, 'miss_you').length).toBe(6)
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await page.waitForTimeout(500)
+  await expect(number).toHaveText('6')
+  const seen = await page.evaluate(() => window.__seen)
+  expect(seen).toEqual([...seen].sort((a, b) => a - b))
+  expect(errors).toEqual([])
+})

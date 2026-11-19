@@ -123,7 +123,6 @@ function Notes() {
 
   // 长按对方的纸条:送一颗爱心(再长按一次收回)
   async function toggleHeart(note) {
-    haptic()
     const had = hearts.some((h) => h.note_id === note.id && h.user_id === user.id)
     // 先在画面上变,不用等网络
     setHearts((list) =>
@@ -135,13 +134,27 @@ function Notes() {
     if (error) loadExtras()
   }
 
+  // 按住 0.45 秒:爱心马上出现。iPhone 只让"手指的动作"本身震动(计时器里不行),
+  // 所以震动留到手指放开的那一下
+  const heartFiredRef = useRef(false)
   function pressStart(note) {
     clearTimeout(pressRef.current)
-    pressRef.current = setTimeout(() => toggleHeart(note), 450)
+    heartFiredRef.current = false
+    pressRef.current = setTimeout(() => {
+      heartFiredRef.current = true
+      toggleHeart(note)
+    }, 450)
   }
 
-  function pressEnd() {
+  function pressEnd(e) {
     clearTimeout(pressRef.current)
+    // 手指(touch)的震动交给下面的 touchEnd:iPhone 认 touchend 是"手指的动作",pointerup 不一定
+    if (heartFiredRef.current && e?.type === 'pointerup' && e.pointerType !== 'touch') haptic()
+  }
+
+  function touchEnd() {
+    if (heartFiredRef.current) haptic()
+    heartFiredRef.current = false
   }
 
   // 打开页面以后才进来的纸条(对方刚发、自己刚发):从下面冒上来。一开始就有的不用动
@@ -252,6 +265,7 @@ function Notes() {
                     onPointerUp={pressEnd}
                     onPointerLeave={pressEnd}
                     onPointerCancel={pressEnd}
+                    onTouchEnd={mine ? undefined : touchEnd}
                     onContextMenu={mine ? undefined : (e) => e.preventDefault()}
                     aria-label={mine ? undefined : `${note.content}(长按送爱心)`}
                   >
