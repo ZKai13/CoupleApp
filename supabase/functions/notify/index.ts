@@ -68,7 +68,8 @@ const MILESTONES = [100, 200, 300, 365, 500, 600, 700, 730, 1000, 1095, 1500, 18
 
 const ok = () => new Response('ok')
 
-type Message = { title: string; body: string; url: string; tag?: string }
+// badge:app 图标右上角要显示的数字(只有小纸条会给)
+type Message = { title: string; body: string; url: string; tag?: string; badge?: number }
 
 // 寄到某个人的每一部手机
 async function send(userId: string, message: Message) {
@@ -237,7 +238,14 @@ Deno.serve(async (req) => {
   if (table === 'notes' && to.notify_notes) {
     // 小纸条:像聊天一样每条都寄,内容直接显示(太长就截断)
     const text = String(record.content)
-    message = { title: `💌 ${name}`, body: text.length > 100 ? `${text.slice(0, 100)}…` : text, url: '/notes' }
+    // 顺便数一下对方还有几张没读:手机收到后显示在 app 图标的红色数字上
+    const { data: seen } = await supabase.from('last_seen').select('seen_at').eq('user_id', to.id).eq('feature', 'notes').maybeSingle()
+    const { count: unread } = await supabase
+      .from('notes')
+      .select('*', { count: 'exact', head: true })
+      .neq('added_by', to.id)
+      .gt('created_at', seen?.seen_at ?? '1970-01-01')
+    message = { title: `💌 ${name}`, body: text.length > 100 ? `${text.slice(0, 100)}…` : text, url: '/notes', badge: unread ?? 1 }
   }
 
   if (table === 'daily_answers' && to.notify_question) {

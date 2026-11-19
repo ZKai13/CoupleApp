@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { haptic } from '../lib/haptic'
 import { useProfile } from '../lib/ProfileContext'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
@@ -58,6 +59,7 @@ function Shopping() {
   }
 
   async function toggleBought(item) {
+    haptic()
     const { error } = await supabase
       .from('shopping_items')
       .update({ is_bought: !item.is_bought })

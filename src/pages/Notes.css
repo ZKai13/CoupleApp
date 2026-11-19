@@ -263,3 +263,73 @@
     opacity: 0;
   }
 }
+
+/* 对方的纸条:长按送爱心,所以按住时不要跳出"拷贝"选单、不要选到字 */
+.note-row:not(.is-mine) .note-bubble {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 爱心:贴在气泡右下角的小圆点 */
+.note-bubble.has-heart {
+  position: relative;
+}
+
+.note-heart {
+  position: absolute;
+  right: -6px;
+  bottom: -8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--primary);
+  background: var(--surface-sheet);
+  border: 1.5px solid var(--canvas);
+  border-radius: var(--radius-full);
+  animation: note-heart-pop 260ms var(--ease-out);
+}
+
+.note-heart svg {
+  fill: currentColor;
+}
+
+/* 自己的纸条在右边:爱心贴左下角,才不会被头像挡到 */
+.note-row.is-mine .note-heart {
+  right: auto;
+  left: -6px;
+}
+
+@keyframes note-heart-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+.note-read {
+  color: var(--muted);
+}
+
+/* "小美正在写…":从对方头像的位置开始,淡淡地出现 */
+.notes-typing {
+  margin: 4px 0 0 40px;
+  font-size: 13px;
+  color: var(--muted);
+  animation: notes-typing-in 200ms var(--ease-out);
+}
+
+@keyframes notes-typing-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-heart,
+  .notes-typing {
+    animation: none;
+  }
+}
