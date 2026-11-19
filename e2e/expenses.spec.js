@@ -228,3 +228,21 @@ test('金额像 TNG:只打数字,最后两位是仙;删一个往回退', async (
   await input.press('Backspace')
   await expect(input).toHaveValue('1.34')
 })
+
+test('金额框:原本有数字时,全选再打新的会整个换掉(不会接在后面)', async ({ page }) => {
+  await mockSupabase(page, { expenses: [] })
+  await page.goto('/expenses')
+  await page.getByRole('button', { name: '记一笔' }).click()
+  const input = page.getByLabel('金额')
+  await input.pressSequentially('5500')
+  await expect(input).toHaveValue('55.00')
+  await input.blur()
+  for (let i = 0; i < 10; i++) {
+    await input.fill('5990')
+    await expect(input).toHaveValue('59.90')
+    await input.blur()
+    await input.fill('5500')
+    await expect(input).toHaveValue('55.00')
+    await input.blur()
+  }
+})

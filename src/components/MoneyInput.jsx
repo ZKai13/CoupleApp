@@ -11,10 +11,13 @@ function MoneyInput({ value, onChange, ...props }) {
       autoComplete="off"
       value={value}
       onChange={(e) => onChange(typedToAmount(e.target.value))}
-      // 光标永远在最后面:数字是从右边一个一个推进去的
+      // 光标放到最后面:数字是从右边一个一个推进去的。
+      // 但如果已经选取了文字(例如全选,准备整个换掉),就不要动,不然全选会被取消、新数字接在旧的后面
       onFocus={(e) => {
         const el = e.target
-        requestAnimationFrame(() => el.setSelectionRange(el.value.length, el.value.length))
+        requestAnimationFrame(() => {
+          if (el.selectionStart === el.selectionEnd) el.setSelectionRange(el.value.length, el.value.length)
+        })
       }}
     />
   )
