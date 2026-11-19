@@ -388,3 +388,18 @@
 .home-food-shoot:active {
   opacity: 0.75;
 }
+
+/* 大日子的印章:斜斜盖在天数的右边。今天第一次打开时,等数字跳完(0.9 秒)才盖下去 */
+.home-hero {
+  position: relative;
+}
+
+.home-celebrate-seal {
+  position: absolute;
+  top: 112px;
+  right: max(4px, calc(50% - 180px));
+}
+
+.home-celebrate-seal.is-stamping {
+  animation-delay: 900ms;
+}

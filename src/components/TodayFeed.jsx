@@ -75,8 +75,13 @@ function TodayFeed() {
     <section className="home-card today-feed">
       <h2 className="home-card-title">今天发生了</h2>
       <ol className="today-feed-list">
-        {shown.map((item) => (
-          <li key={item.key} className="today-feed-item">
+        {shown.map((item, i) => (
+          <li
+            key={item.key}
+            // 按"全部"多出来的那几条:一条接一条淡入,看得出是新冒出来的
+            className={`today-feed-item${i >= SHOW ? ' is-extra' : ''}`}
+            style={i >= SHOW ? { '--i': i - SHOW } : undefined}
+          >
             <Avatar url={getProfile(item.who)?.avatar_url} name={item.name} size={26} />
             <span className="today-feed-text">
               <strong>{item.name}</strong> {item.text}

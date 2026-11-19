@@ -92,7 +92,10 @@ function Shopping() {
           onChange={() => toggleBought(item)}
           aria-label={`标记 ${item.name} 已买`}
         />
-        <span className="shopping-item-name">{item.name}</span>
+        {/* 里面再包一层:删除线要沿着每一行字画过去(名字长、换行也一样) */}
+        <span className="shopping-item-name">
+          <span className="shopping-item-text">{item.name}</span>
+        </span>
         {/* 这一样是谁加的:小头像,按住/悬停能看到名字 */}
         <span title={adder?.name || ''}>
           <Avatar url={adder?.avatar_url} name={adder?.name} size={28} />

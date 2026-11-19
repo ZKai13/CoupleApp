@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { buildSlides, mostCommon } from '../lib/recap'
@@ -94,7 +95,9 @@ async function loadYear(year, me, them) {
 function Recap() {
   const { user, partner, partnerName } = useProfile()
   const thisYear = new Date().getFullYear()
-  const [year, setYear] = useState(thisYear)
+  // 网址可以指定看哪一年(首页一月的入口会带 ?year=去年)
+  const [params] = useSearchParams()
+  const [year, setYear] = useState(() => Number(params.get('year')) || thisYear)
   const [firstYear, setFirstYear] = useState(thisYear)
   const [slides, setSlides] = useState(null)
   const [index, setIndex] = useState(0)

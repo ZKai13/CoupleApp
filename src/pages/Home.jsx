@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { haptic } from '../lib/haptic'
-import { daysBetween, daysTogether, daysUntilNext, milestoneSoon, today, todayStr } from '../lib/dates'
+import { celebration, daysBetween, daysTogether, daysUntilNext, milestoneSoon, today, todayStr } from '../lib/dates'
 import { builtinQuestion } from '../lib/questions'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
@@ -12,7 +12,7 @@ import { handoffPhoto } from '../lib/photoHandoff'
 import { dueRecurring } from '../lib/recurring'
 import { dismissPushPrompt, shouldPromptPush, subscribe } from '../lib/push'
 import Avatar from '../components/Avatar'
-import { Doodle, Icon, RedThread } from '../components/Graphics'
+import { Doodle, Icon, RedThread, Seal } from '../components/Graphics'
 import TopNav from '../components/TopNav'
 import StatusCard from '../components/StatusCard'
 import DateInvitePopup from '../components/DateInvitePopup'
@@ -253,6 +253,37 @@ function Home() {
   ].filter(Boolean)
   if (partner && LEFT_USER_ID === partner.id) couple.reverse()
 
+  // 今天是大日子(周年、第 100 天…):天数旁边盖一个印章。
+  // 今天第一次打开首页时,数字从 0 跳到真的天数,跳完印章"啪"地盖下去(一年才几次,可以隆重一点)
+  const celebrate = main ? celebration(main.date) : null
+  const daysRef = useRef(null)
+  const celebrateNow = Boolean(celebrate && drawThread)
+  const totalDays = main ? daysTogether(main.date) : 0
+  useEffect(() => {
+    const el = daysRef.current
+    if (!celebrateNow || !el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // 直接改数字的文字,不经过 React(一秒 60 次重画整个首页太浪费)
+    const format = (n) => n.toLocaleString('en-US')
+    const start = performance.now()
+    const DURATION = 900
+    let frame
+    function step(now) {
+      const t = Math.min(1, (now - start) / DURATION)
+      const eased = 1 - (1 - t) ** 4 // 一开始跳很快,快到的时候慢下来(ease-out)
+      el.textContent = format(Math.round(totalDays * eased))
+      if (t < 1) frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
+    return () => {
+      cancelAnimationFrame(frame)
+      el.textContent = format(totalDays)
+    }
+  }, [celebrateNow, totalDays])
+
+  // 年度回顾的入口:12 月看今年的,1 月上半个月还可以看去年的
+  const now = new Date()
+  const recapYear = now.getMonth() === 11 ? now.getFullYear() : now.getMonth() === 0 && now.getDate() <= 15 ? now.getFullYear() - 1 : null
+
   // 接下来的日子:其他纪念日 + "在一起第 100 天"这种里程碑,按"还有几天"排好
   const SOON = 7
   const soonMilestone = main && milestoneSoon(daysTogether(main.date), SOON)
@@ -314,11 +345,22 @@ function Home() {
             // 里面放一个空格,灰块就和真数字一样高、站在同一条线上,换成数字时不会跳
             <span className="home-days-number skeleton home-days-skeleton" aria-hidden="true">&nbsp;</span>
           ) : (
-            <span className="home-days-number">{main ? daysTogether(main.date).toLocaleString('en-US') : '–'}</span>
+            <span ref={daysRef} className="home-days-number">
+              {main ? daysTogether(main.date).toLocaleString('en-US') : '–'}
+            </span>
           )}
           <span className="home-days-unit">天</span>
         </p>
         {main && <p className="home-since">{main.date.replaceAll('-', '.')}</p>}
+        {celebrate && (
+          <Seal
+            number={celebrate.number}
+            unit={celebrate.unit}
+            size={68}
+            stamp={celebrateNow}
+            className="home-celebrate-seal"
+          />
+        )}
         {/* 接下来最近的一个日子(纪念日 / 里程碑 / 约会),一行小字;点一下去那一页 */}
         {next && (
           <Link to={next.to} className={`home-next${next.left <= SOON ? ' is-soon' : ''}`}>
@@ -433,6 +475,14 @@ function Home() {
                 ? `${partnerName ?? '对方'} 答好了,等你`
                 : '去回答'}
           </p>
+        </Link>
+      )}
+
+      {/* 年度回顾:12 月和 1 月上半个月才出现 */}
+      {recapYear && (
+        <Link to={`/recap?year=${recapYear}`} className="home-card home-recap">
+          <h2 className="home-card-title">{recapYear} 年度回顾</h2>
+          <p className="home-next-title">这一年的我们</p>
         </Link>
       )}
 

@@ -64,9 +64,31 @@
   overflow-wrap: anywhere;
 }
 
+.shopping-item-name {
+  transition: color 150ms ease;
+}
+
+/* 删除线:不是一下子出现,而是从左边"画"过去(其实是一条背景线,宽度从 0 变成 100%) */
+.shopping-item-text {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 55% / 0% 1.5px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 150ms var(--ease-out);
+}
+
 .shopping-item.is-bought .shopping-item-name {
   color: var(--muted-soft);
-  text-decoration: line-through;
+}
+
+.shopping-item.is-bought .shopping-item-text {
+  background-size: 100% 1.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shopping-item-name,
+  .shopping-item-text {
+    transition: none;
+  }
 }
 
 /* 删除按钮:白底描边的小圆按钮 */

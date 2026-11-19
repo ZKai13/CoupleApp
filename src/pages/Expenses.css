@@ -918,6 +918,25 @@
   flex-direction: column;
   gap: 8px;
   margin-top: 12px;
+  /* 按放大镜:从上面轻轻落下来、淡入,不是突然冒出来 */
+  animation: expenses-search-in 200ms var(--ease-out);
+}
+
+@keyframes expenses-search-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .expenses-search {
+    animation: expenses-search-fade 150ms ease;
+  }
+
+  @keyframes expenses-search-fade {
+    from { opacity: 0; }
+  }
 }
 
 .expenses-search-input {

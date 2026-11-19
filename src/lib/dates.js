@@ -53,6 +53,18 @@ export function nextMilestone(days) {
   return target ? { target, left: target - days } : null
 }
 
+// 今天是不是值得庆祝的大日子:在一起 N 周年,或第 100 / 365 / 1000… 天(和早上的通知用同一份 MILESTONES)。
+// 是的话返回印章上要写的 { number, unit },不是就 null
+export function celebration(startStr) {
+  const start = parseDate(startStr)
+  const t = today()
+  const years = t.getFullYear() - start.getFullYear()
+  if (years >= 1 && daysUntilNext(startStr) === 0) return { number: years, unit: '周年' }
+  const days = daysTogether(startStr)
+  if (MILESTONES.includes(days)) return { number: days, unit: '天' }
+  return null
+}
+
 // 快到的里程碑(包括今天刚好是):within 天以内才算,用来在首页提醒
 export function milestoneSoon(days, within = 7) {
   const target = MILESTONES.find((m) => m >= days)

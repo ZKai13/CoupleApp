@@ -49,3 +49,26 @@
   border: none;
   cursor: pointer;
 }
+
+/* 展开"全部"时多出来的几条:往上浮一点点、淡入,每条晚 40ms */
+.today-feed-item.is-extra {
+  animation: today-feed-in 220ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+@keyframes today-feed-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .today-feed-item.is-extra {
+    animation: today-feed-fade 200ms ease both;
+  }
+
+  @keyframes today-feed-fade {
+    from { opacity: 0; }
+  }
+}

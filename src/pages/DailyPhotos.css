@@ -54,6 +54,28 @@
   color: var(--muted);
 }
 
+/* 换月份:新的一个月从翻过来的那一边滑进来(按"上个月"从左边,"下个月"从右边) */
+.daily-wall-days {
+  margin-top: 4px;
+}
+
+.daily-wall-days.from-left {
+  animation: daily-wall-in 250ms var(--ease-out);
+  --from: -24px;
+}
+
+.daily-wall-days.from-right {
+  animation: daily-wall-in 250ms var(--ease-out);
+  --from: 24px;
+}
+
+@keyframes daily-wall-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
 /* 一天一格,直的长方形(像拍立得);没照片就是淡淡的底 */
 .daily-cell {
   position: relative;
@@ -143,5 +165,14 @@
 @media (prefers-reduced-motion: reduce) {
   .daily-cell {
     transition: none;
+  }
+
+  .daily-wall-days.from-left,
+  .daily-wall-days.from-right {
+    animation: daily-wall-fade 150ms ease;
+  }
+
+  @keyframes daily-wall-fade {
+    from { opacity: 0; }
   }
 }

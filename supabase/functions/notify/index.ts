@@ -111,13 +111,13 @@ async function remind() {
       // 在一起那天:周年(每年同一天)和第 N 天的里程碑。在一起那天算第 1 天
       const yearsOn = (day: string) => Number(day.slice(0, 4)) - Number(a.date.slice(0, 4))
       if (md(a.date) === md(today) && yearsOn(today) > 0) {
-        messages.push({ title: `💝 今天是在一起 ${yearsOn(today)} 周年`, body: '纪念日快乐 ♥', url: '/anniversary', tag: 'remind-main' })
+        messages.push({ title: `💝 在一起 ${yearsOn(today)} 周年了`, body: '纪念日快乐 ♥ 打开小窝,有个印章等你', url: '/', tag: 'remind-main' })
       } else if (md(a.date) === md(tomorrow) && yearsOn(tomorrow) > 0) {
         messages.push({ title: `💝 明天是在一起 ${yearsOn(tomorrow)} 周年`, body: '准备好了吗 ♥', url: '/anniversary', tag: 'remind-main' })
       }
       const days = daysBetween(a.date, today) + 1
       if (MILESTONES.includes(days)) {
-        messages.push({ title: `💝 今天是在一起第 ${days} 天`, body: '一起庆祝一下吧 ♥', url: '/anniversary', tag: 'remind-milestone' })
+        messages.push({ title: `💝 今天是在一起第 ${days} 天`, body: '打开小窝看看 ♥ 今天值得盖一个章', url: '/', tag: 'remind-milestone' })
       } else if (MILESTONES.includes(days + 1)) {
         messages.push({ title: `💝 明天是在一起第 ${days + 1} 天`, body: '准备好了吗 ♥', url: '/anniversary', tag: 'remind-milestone' })
       }
