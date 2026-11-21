@@ -7,6 +7,7 @@ import { registerServiceWorker } from './lib/push'
 import { installSheetGestures } from './lib/sheetGestures'
 import { installOutbox } from './lib/outbox'
 import { applyAccent } from './lib/accent'
+import { installStatusBar } from './lib/statusBar'
 
 // 主题颜色:画面出来之前先换好,不会先闪一下默认色
 applyAccent()
@@ -16,6 +17,9 @@ registerServiceWorker()
 
 // 所有从下面升起的面板:可以往下拉关掉,按 × 也会滑下去(lib/sheetGestures.js)
 installSheetGestures()
+
+// 面板打开、背后变暗时,手机最上面的状态栏也跟着变暗(lib/statusBar.js)
+installStatusBar()
 
 // 没网络时记下的东西:有网络了自动补送(lib/outbox.js)
 installOutbox()
