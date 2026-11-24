@@ -17,7 +17,9 @@ export function SurpriseEditor({ onClose }) {
   const [list, setList] = useState(null) // 我准备好的惊喜;null = 还在拿
   const [day, setDay] = useState('')
   const [message, setMessage] = useState('')
+  const [letter, setLetter] = useState('') // 长信(可以不写):放在"前 N 天"回顾的最后一页
   const [photo, setPhoto] = useState(null) // { file, preview }
+  const [editing, setEditing] = useState(null) // 正在改哪一个(点列表里的那一个);null = 新的
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const fileInput = useRef(null)
@@ -44,6 +46,24 @@ export function SurpriseEditor({ onClose }) {
     if (file) setPhoto({ file, preview: URL.createObjectURL(file) })
   }
 
+  // 点列表里的一个:放进下面的表格里改(照片不换就保留原本的)
+  function startEdit(s) {
+    setEditing(s)
+    setDay(s.show_on)
+    setMessage(s.message)
+    setLetter(s.letter ?? '')
+    setPhoto(null)
+    setError('')
+  }
+
+  function resetForm() {
+    setEditing(null)
+    setDay('')
+    setMessage('')
+    setLetter('')
+    setPhoto(null)
+  }
+
   async function save(e) {
     e.preventDefault()
     if (!partner || !day || !message.trim() || busy) return
@@ -57,13 +77,17 @@ export function SurpriseEditor({ onClose }) {
         const { error } = await supabase.storage.from('surprises').upload(photoPath, blob, { contentType: 'image/jpeg' })
         if (error) throw error
       }
-      const { error } = await supabase
-        .from('surprises')
-        .insert({ to_user: partner.id, show_on: day, message: message.trim(), photo_path: photoPath })
+      const values = { show_on: day, message: message.trim(), letter: letter.trim() || null }
+      const { error } = editing
+        ? await supabase
+            .from('surprises')
+            .update(photoPath ? { ...values, photo_path: photoPath } : values)
+            .eq('id', editing.id)
+        : await supabase.from('surprises').insert({ ...values, to_user: partner.id, photo_path: photoPath })
       if (error) throw error
-      setDay('')
-      setMessage('')
-      setPhoto(null)
+      // 换了照片:旧的那张删掉
+      if (editing && photoPath && editing.photo_path) supabase.storage.from('surprises').remove([editing.photo_path])
+      resetForm()
       load()
     } catch (err) {
       if (photoPath) supabase.storage.from('surprises').remove([photoPath])
@@ -91,7 +115,12 @@ export function SurpriseEditor({ onClose }) {
       {list?.length > 0 && (
         <ul className="surprise-list">
           {list.map((s) => (
-            <li key={s.id} className="surprise-item" data-vanish={`surprise-${s.id}`}>
+            <li
+              key={s.id}
+              className={`surprise-item${editing?.id === s.id ? ' is-editing' : ''}`}
+              data-vanish={`surprise-${s.id}`}
+              onClick={() => startEdit(s)}
+            >
               {s.photo_path && urls[s.photo_path] ? (
                 <img className="surprise-item-photo" src={urls[s.photo_path]} alt="" />
               ) : (
@@ -105,8 +134,17 @@ export function SurpriseEditor({ onClose }) {
                   {s.seen_at ? ' · 看过了' : ''}
                 </span>
                 <span className="surprise-item-message">{s.message}</span>
+                {s.letter && <span className="surprise-item-day">还有一封长信 · {s.letter.length} 字</span>}
               </span>
-              <button className="surprise-item-remove" onClick={() => remove(s)} aria-label={`删掉 ${formatDate(s.show_on)} 的惊喜`}>
+              <button
+                className="surprise-item-remove"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (editing?.id === s.id) resetForm()
+                  remove(s)
+                }}
+                aria-label={`删掉 ${formatDate(s.show_on)} 的惊喜`}
+              >
                 <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                   <path d="M2 2l10 10M12 2L2 12" />
                 </svg>
@@ -141,6 +179,19 @@ export function SurpriseEditor({ onClose }) {
           onChange={(e) => setMessage(e.target.value)}
         />
 
+        <label className="settings-label" htmlFor="surprise-letter">
+          长信(可以不写,放在回顾的最后一页)
+        </label>
+        <textarea
+          id="surprise-letter"
+          className="sheet-input surprise-textarea is-letter"
+          maxLength={5000}
+          rows={10}
+          value={letter}
+          onChange={(e) => setLetter(e.target.value)}
+        />
+        {letter.length > 0 && <p className="surprise-count">{letter.length} / 5000</p>}
+
         <input ref={fileInput} type="file" accept="image/*" hidden onChange={pickPhoto} />
         {photo ? (
           <div className="surprise-photo-pick">
@@ -151,7 +202,7 @@ export function SurpriseEditor({ onClose }) {
           </div>
         ) : (
           <button type="button" className="surprise-secondary surprise-add-photo" onClick={() => fileInput.current.click()}>
-            <Icon name="camera" size={18} /> 放一张照片
+            <Icon name="camera" size={18} /> {editing?.photo_path ? '换一张照片' : '放一张照片'}
           </button>
         )}
 
@@ -161,8 +212,13 @@ export function SurpriseEditor({ onClose }) {
           </p>
         )}
         <button className="sheet-primary surprise-save" type="submit" disabled={!partner || !day || !message.trim() || busy}>
-          {busy ? '封起来中…' : '封起来'}
+          {busy ? '封起来中…' : editing ? '保存修改' : '封起来'}
         </button>
+        {editing && (
+          <button type="button" className="surprise-secondary" onClick={resetForm}>
+            不改了
+          </button>
+        )}
       </form>
     </Sheet>
   )

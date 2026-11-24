@@ -249,3 +249,41 @@
   font-size: clamp(64px, 22vw, 96px);
   line-height: 1;
 }
+
+/* 最后一页的长信:像一张信纸,字靠左、行距宽,太长就在这一页里面上下滑 */
+.recap-slide.is-letter {
+  /* 固定高度:不然一封很长的信会把这一页(和旁边每一页)撑得很高 */
+  height: min(560px, calc(100svh - 260px));
+  justify-content: flex-start;
+  align-items: stretch;
+  padding-top: 28px;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.recap-letter {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 4px 28px;
+  text-align: left;
+  /* 信在这一页里面可以选字、拷贝(上面的回顾整体不让选,免得点的时候选到) */
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.recap-letter-body {
+  font-size: 17px;
+  line-height: 1.85;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.recap-letter-from {
+  margin-top: 24px;
+  font-size: 15px;
+  text-align: right;
+  color: var(--muted);
+}

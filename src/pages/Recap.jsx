@@ -43,6 +43,18 @@ async function loadYear(year, me, them, range = null) {
   const endTs = `${end}T00:00:00+08:00`
   const head = (table) => supabase.from(table).select('*', { count: 'exact', head: true })
   const isCurrentYear = year === new Date().getFullYear()
+  // 前 N 天:对方在第 N 天给我准备的惊喜里,有没有写长信(数据库到那天才给看;只拿给我的)
+  const lastDay = range ? addDays(range.end, -1) : null
+  const letter = range
+    ? await supabase
+        .from('surprises')
+        .select('letter, from_user')
+        .eq('to_user', me)
+        .eq('show_on', lastDay)
+        .not('letter', 'is', null)
+        .limit(1)
+        .then(({ data, error }) => (error ? null : (data?.[0] ?? null)))
+    : null
   // 前 N 天:第一张小纸条
   const firstNote = range
     ? await supabase
@@ -89,6 +101,7 @@ async function loadYear(year, me, them, range = null) {
   const top = Object.entries(byCategory).sort((a, b) => b[1] - a[1])[0]
 
   return {
+    letter,
     firstNote: firstNote && { ...firstNote, day: `${new Date(firstNote.created_at).getMonth() + 1} 月 ${new Date(firstNote.created_at).getDate()} 日` },
     isCurrentYear,
     daysTogether,
@@ -301,13 +314,22 @@ function Recap() {
               <section key={s.key} className={`recap-slide is-${s.kind ?? 'stat'}${i === index ? ' is-in' : ''}`} aria-label={`${i + 1} / ${slides.length}`}>
                 {s.kind === 'intro' && <RedThread className="recap-thread" />}
                 {s.kicker && <p className="recap-kicker">{s.kicker}</p>}
-                <p className={`recap-big${s.big === '∞' ? ' is-symbol' : ''}`}>
-                  {s.kind === 'intro' || s.kind === 'outro' || s.kind === 'quote' ? s.big : <CountUp value={s.big} active={i === index} />}
-                  {s.unit && <span className="recap-unit">{s.unit}</span>}
-                </p>
+                {s.big !== undefined && (
+                  <p className={`recap-big${s.big === '∞' ? ' is-symbol' : ''}`}>
+                    {s.kind === 'intro' || s.kind === 'outro' || s.kind === 'quote' ? s.big : <CountUp value={s.big} active={i === index} />}
+                    {s.unit && <span className="recap-unit">{s.unit}</span>}
+                  </p>
+                )}
                 {s.line && <p className="recap-line">{s.line}</p>}
                 {s.kind === 'intro' && <p className="recap-hint">点右边看下一页</p>}
                 {s.kind === 'outro' && <Knot width={96} className="recap-knot" />}
+                {s.kind === 'letter' && (
+                  // 长信:这一页里面可以上下滑着读
+                  <div className="recap-letter">
+                    <p className="recap-letter-body">{s.body}</p>
+                    <p className="recap-letter-from">— {s.from}</p>
+                  </div>
+                )}
               </section>
             ))}
           </div>

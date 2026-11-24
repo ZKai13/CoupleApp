@@ -62,3 +62,14 @@ test('前 100 天:开头是 100 天、有第一张小纸条、结尾是"以后�
   assert.equal(slides.at(-1).big, '∞')
   assert.equal(slides.at(-1).line, '以后的每一天,也要好好在一起')
 })
+
+test('前 100 天:有长信就放在最后一页(∞ 后面);没有就不出现', () => {
+  const name = (id) => ({ me: '凯' })[id]
+  const withLetter = buildSlides(2026, { letter: { letter: '亲爱的……', from_user: 'me' } }, { ...labels, name }, { days: 100 })
+  assert.deepEqual(withLetter.map((s) => s.key).slice(-2), ['outro', 'letter'])
+  assert.equal(withLetter.at(-1).body, '亲爱的……')
+  assert.equal(withLetter.at(-1).from, '凯')
+  assert.equal(buildSlides(2026, {}, { ...labels, name }, { days: 100 }).at(-1).key, 'outro')
+  // 年度回顾不放信
+  assert.equal(buildSlides(2026, { letter: { letter: 'x', from_user: 'me' } }, labels).at(-1).key, 'outro')
+})

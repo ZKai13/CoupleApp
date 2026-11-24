@@ -14,6 +14,9 @@ create table if not exists public.surprises (
   created_at timestamptz not null default now()
 );
 
+-- 长信(可以不写):放在"前 N 天"回顾的最后一页,最多 5000 字(后来加的,已经建好表的也会补上)
+alter table public.surprises add column if not exists letter text check (letter is null or char_length(letter) <= 5000);
+
 alter table public.surprises enable row level security;
 
 -- "今天"用马来西亚时间算(数据库的时钟是 UTC,早上 8 点前会差一天)
