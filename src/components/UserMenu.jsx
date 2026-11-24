@@ -5,6 +5,7 @@ import { isSubscribed, pushSupported, subscribe, unsubscribe } from '../lib/push
 import { ACCENTS, getAccent, setAccent } from '../lib/accent'
 import { buildExpensesCsv, downloadText } from '../lib/exportCsv'
 import Avatar from './Avatar'
+import { SurpriseEditor } from './Surprise'
 import './UserMenu.css'
 import Sheet from './Sheet'
 
@@ -28,6 +29,7 @@ function UserMenu() {
   // 主题颜色(只存在这部手机)、导出中
   const [accent, setAccentState] = useState(getAccent)
   const [exporting, setExporting] = useState(false)
+  const [surpriseOpen, setSurpriseOpen] = useState(false) // "准备惊喜"面板
 
   function openMenu() {
     setName(displayName)
@@ -292,6 +294,22 @@ function UserMenu() {
             ))}
           </div>
 
+          <h3 className="settings-label">惊喜</h3>
+          <div className="settings-group">
+            <div className="settings-row">
+              <span>准备惊喜</span>
+              <button
+                className="settings-action"
+                onClick={() => {
+                  setOpen(false)
+                  setSurpriseOpen(true)
+                }}
+              >
+                打开
+              </button>
+            </div>
+          </div>
+
           <h3 className="settings-label">备份</h3>
           <div className="settings-group">
             <div className="settings-row">
@@ -330,6 +348,8 @@ function UserMenu() {
           </button>
         </Sheet>
       )}
+
+      {surpriseOpen && <SurpriseEditor onClose={() => setSurpriseOpen(false)} />}
     </>
   )
 }

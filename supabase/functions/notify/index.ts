@@ -111,13 +111,13 @@ async function remind() {
       // 在一起那天:周年(每年同一天)和第 N 天的里程碑。在一起那天算第 1 天
       const yearsOn = (day: string) => Number(day.slice(0, 4)) - Number(a.date.slice(0, 4))
       if (md(a.date) === md(today) && yearsOn(today) > 0) {
-        messages.push({ title: `💝 今天是在一起 ${yearsOn(today)} 周年`, body: '纪念日快乐 ♥', url: '/anniversary', tag: 'remind-main' })
+        messages.push({ title: `💝 在一起 ${yearsOn(today)} 周年了`, body: '纪念日快乐 ♥ 打开小窝,有个印章等你', url: '/', tag: 'remind-main' })
       } else if (md(a.date) === md(tomorrow) && yearsOn(tomorrow) > 0) {
         messages.push({ title: `💝 明天是在一起 ${yearsOn(tomorrow)} 周年`, body: '准备好了吗 ♥', url: '/anniversary', tag: 'remind-main' })
       }
       const days = daysBetween(a.date, today) + 1
       if (MILESTONES.includes(days)) {
-        messages.push({ title: `💝 今天是在一起第 ${days} 天`, body: '一起庆祝一下吧 ♥', url: '/anniversary', tag: 'remind-milestone' })
+        messages.push({ title: `💝 今天是在一起第 ${days} 天`, body: '打开小窝看看 ♥ 今天值得盖一个章', url: '/', tag: 'remind-milestone' })
       } else if (MILESTONES.includes(days + 1)) {
         messages.push({ title: `💝 明天是在一起第 ${days + 1} 天`, body: '准备好了吗 ♥', url: '/anniversary', tag: 'remind-milestone' })
       }
@@ -153,6 +153,12 @@ async function remind() {
   for (const l of letters ?? []) {
     const fromName = l.from_user === l.to_user ? '以前的你' : names?.find((p) => p.id === l.from_user)?.name || '对方'
     personal.push({ userId: l.to_user, message: { title: '💌 今天可以打开一封信了', body: `${fromName}写的`, url: '/letters', tag: `letter-${l.id}` } })
+  }
+
+  // 惊喜:今天有人准备的惊喜(只告诉收的人,不说内容)。还没运行 surprises.sql 时 data 是 null,跳过
+  const { data: surprises } = await supabase.from('surprises').select('id, to_user').eq('show_on', today).is('seen_at', null)
+  for (const s of surprises ?? []) {
+    personal.push({ userId: s.to_user, message: { title: '💝 今天有一个惊喜在等你', body: '打开小窝看看 ♥', url: '/', tag: `surprise-${s.id}` } })
   }
 
   // 固定支出:每月第几号到了、这个月还没记(31 号在短的月份当最后一天)

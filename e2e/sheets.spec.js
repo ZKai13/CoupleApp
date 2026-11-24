@@ -80,3 +80,19 @@ test('在"更多"里打开我的资料:盖在更多面板上面,关掉后更多�
   await expect(sheet(page)).toHaveCount(0)
   await expect(page.locator('.more-panel')).toBeVisible()
 })
+
+test('面板打开时,手机最上面的状态栏跟着变暗;关掉就变回来', async ({ page }) => {
+  await mockSupabase(page, {})
+  await page.goto('/')
+  const theme = () => page.evaluate(() => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content))
+  const before = await theme()
+  await page.locator('.tab-bar-item', { hasText: '更多' }).click()
+  await expect(page.locator('.more-panel')).toBeVisible()
+  await expect.poll(async () => (await theme())[0]).not.toBe(before[0])
+  // 0.45 的黑色盖在 #f6f2ec 上
+  expect((await theme())[0]).toBe('#878582')
+  await page.keyboard.press('Escape')
+  await page.locator('.more-panel-scrim').click({ position: { x: 10, y: 10 } }).catch(() => {})
+  await expect(page.locator('.more-panel')).toHaveCount(0)
+  await expect.poll(theme).toEqual(before)
+})

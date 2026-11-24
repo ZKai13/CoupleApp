@@ -22,6 +22,7 @@ function DailyPhotos() {
   const [rows, setRows] = useState(null) // 这个月的照片;null = 还在拿
   const [error, setError] = useState('')
   const [pickedDay, setPickedDay] = useState(null)
+  const [slide, setSlide] = useState(0) // 刚刚往哪边翻:-1 = 上个月(从左边进来),1 = 下个月(从右边进来)
 
   const [y, m] = month.split('-').map(Number)
   const daysInMonth = new Date(y, m, 0).getDate()
@@ -41,6 +42,7 @@ function DailyPhotos() {
   useRealtime('daily_photos_page', ['daily_photos'], load, [month])
 
   function changeMonth(delta) {
+    setSlide(delta)
     setRows(null)
     setMonth(shiftMonth(month, delta))
   }
@@ -91,6 +93,10 @@ function DailyPhotos() {
             {w}
           </span>
         ))}
+      </div>
+
+      {/* key={month}:换月份时整块换新的,新的一个月从翻过来的那一边滑进来 */}
+      <div key={month} className={`daily-wall daily-wall-days${slide ? (slide < 0 ? ' from-left' : ' from-right') : ''}`}>
         {Array.from({ length: blanks }, (_, i) => (
           <span key={`blank-${i}`} />
         ))}

@@ -156,3 +156,41 @@ test('想你连按:数字只会往上加、不会忽大忽小,最后刚好等于
   expect(seen).toEqual([...seen].sort((a, b) => a - b))
   expect(errors).toEqual([])
 })
+
+test('大日子:周年那天天数旁边盖印章,数字从 0 跳到真的天数;平常日子没有', async ({ page }) => {
+  const errors = collectErrors(page)
+  const t = new Date()
+  const pad = (n) => String(n).padStart(2, '0')
+  const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  const twoYearsAgo = `${t.getFullYear() - 2}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`
+  await mockSupabase(page, { anniversaries: [{ id: 'a', title: '在一起', date: twoYearsAgo, is_main: true }] })
+  await page.goto('/')
+  const seal = page.locator('.home-celebrate-seal')
+  await expect(seal).toContainText('2')
+  await expect(seal).toContainText('周年')
+  await expect(seal).toHaveClass(/is-stamping/)
+  // 跳完是真的天数
+  const days = Math.round((new Date(ymd(t)) - new Date(twoYearsAgo)) / 86400000) + 1
+  await expect(page.locator('.home-days-number')).toHaveText(days.toLocaleString('en-US'))
+  // 同一天再打开:印章还在,但不再播动画
+  await page.reload()
+  await expect(seal).toBeVisible()
+  await expect(seal).not.toHaveClass(/is-stamping/)
+  expect(errors).toEqual([])
+})
+
+test('第 100 天也盖印章;第 99 天没有', async ({ page }) => {
+  const back = (n) => {
+    const d = new Date()
+    d.setDate(d.getDate() - n)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+  const tables = { anniversaries: [{ id: 'a', title: '在一起', date: back(99), is_main: true }] }
+  await mockSupabase(page, tables)
+  await page.goto('/')
+  await expect(page.locator('.home-celebrate-seal')).toContainText('100')
+  tables.anniversaries[0].date = back(98)
+  await page.reload()
+  await expect(page.locator('.home-days-number')).toHaveText('99')
+  await expect(page.locator('.home-celebrate-seal')).toHaveCount(0)
+})
