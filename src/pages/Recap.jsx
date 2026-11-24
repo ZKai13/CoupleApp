@@ -28,13 +28,32 @@ async function fetchAll(build) {
   return rows
 }
 
-async function loadYear(year, me, them) {
-  const start = `${year}-01-01`
-  const end = `${year + 1}-01-01`
+// "2026-08-19" 加几天
+function addDays(day, n) {
+  const d = parseDate(day)
+  d.setDate(d.getDate() + n)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+// 看一整年:start = 那年 1 月 1 日;看前 N 天:start = 在一起那天,end = 第 N+1 天(不含)
+async function loadYear(year, me, them, range = null) {
+  const start = range?.start ?? `${year}-01-01`
+  const end = range?.end ?? `${year + 1}-01-01`
   const startTs = `${start}T00:00:00+08:00`
   const endTs = `${end}T00:00:00+08:00`
   const head = (table) => supabase.from(table).select('*', { count: 'exact', head: true })
   const isCurrentYear = year === new Date().getFullYear()
+  // 前 N 天:第一张小纸条
+  const firstNote = range
+    ? await supabase
+        .from('notes')
+        .select('content, added_by, created_at')
+        .gte('created_at', startTs)
+        .lt('created_at', endTs)
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .then(({ data }) => data?.[0] ?? null)
+    : null
 
   const [main, missMine, missTheirs, notes, expenses, dates, memories, places, photos, answersMine, answersTheirs, gymMine, gymTheirs, statuses, deposits, goalsDone] =
     await Promise.all([
@@ -70,6 +89,7 @@ async function loadYear(year, me, them) {
   const top = Object.entries(byCategory).sort((a, b) => b[1] - a[1])[0]
 
   return {
+    firstNote: firstNote && { ...firstNote, day: `${new Date(firstNote.created_at).getMonth() + 1} 月 ${new Date(firstNote.created_at).getDate()} 日` },
     isCurrentYear,
     daysTogether,
     missMine,
@@ -93,11 +113,14 @@ async function loadYear(year, me, them) {
 
 // 年度回顾:一页一件事,左右滑
 function Recap() {
-  const { user, partner, partnerName } = useProfile()
+  const { user, partner, partnerName, getProfile } = useProfile()
   const thisYear = new Date().getFullYear()
   // 网址可以指定看哪一年(首页一月的入口会带 ?year=去年)
   const [params] = useSearchParams()
   const [year, setYear] = useState(() => Number(params.get('year')) || thisYear)
+  // ?days=100:看"在一起的前 100 天"(第 100 天那天从首页 / 惊喜过来)
+  const days = Number(params.get('days')) || null
+  const [mainDate, setMainDate] = useState(null)
   const [firstYear, setFirstYear] = useState(thisYear)
   const [slides, setSlides] = useState(null)
   const [index, setIndex] = useState(0)
@@ -110,28 +133,43 @@ function Recap() {
       .select('date')
       .eq('is_main', true)
       .maybeSingle()
-      .then(({ data }) => data?.date && setFirstYear(Math.min(thisYear, Number(data.date.slice(0, 4)))))
+      .then(({ data }) => {
+        if (!data?.date) return setMainDate(false)
+        setMainDate(data.date)
+        setFirstYear(Math.min(thisYear, Number(data.date.slice(0, 4))))
+      })
   }, [thisYear])
 
   useEffect(() => {
+    // 看前 N 天要先知道在一起那天
+    if (days && mainDate === null) return
     let alive = true
     setSlides(null)
     setIndex(0)
     trackRef.current?.scrollTo({ left: 0 })
-    loadYear(year, user.id, partner?.id).then((data) => {
+    const range = days && mainDate ? { start: mainDate, end: addDays(mainDate, days) } : null
+    loadYear(year, user.id, partner?.id, range).then((data) => {
       if (!alive) return
       setSlides(
-        buildSlides(year, data, {
-          other: partnerName,
-          category: (v) => getCategory(v).label,
-          status: (v) => statusLabel(v),
-        }),
+        buildSlides(
+          year,
+          data,
+          {
+            other: partnerName,
+            category: (v) => getCategory(v).label,
+            status: (v) => statusLabel(v),
+            name: (id) => getProfile(id)?.name ?? '',
+          },
+          range ? { days } : null,
+        ),
       )
     })
     return () => {
       alive = false
     }
-  }, [year, user.id, partner?.id, partnerName])
+    // getProfile 每次都是新的函数,不放进来(不然会一直重新拿)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [year, user.id, partner?.id, partnerName, days, mainDate])
 
   // 滑到第几页:看哪一页在正中间
   function onScroll() {
@@ -151,9 +189,9 @@ function Recap() {
 
   return (
     <div className="recap-page">
-      <TopNav title="年度回顾" back />
+      <TopNav title={days ? `前 ${days} 天` : '年度回顾'} back />
 
-      {years.length > 1 && (
+      {!days && years.length > 1 && (
         <div className="recap-years" role="tablist">
           {years.map((y) => (
             <button key={y} role="tab" aria-selected={y === year} className={`recap-year${y === year ? ' is-on' : ''}`} onClick={() => setYear(y)}>

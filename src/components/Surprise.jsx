@@ -170,7 +170,7 @@ export function SurpriseEditor({ onClose }) {
 
 // 首页:今天有给我的惊喜,而且还没看过,就先全屏跳出来。
 // onOpenChange 告诉首页"惊喜开着",首页的印章等惊喜关掉才盖下去
-export function SurpriseGate({ onOpenChange }) {
+export function SurpriseGate({ onOpenChange, onDone }) {
   const { user, getProfile } = useProfile()
   const [queue, setQueue] = useState([])
 
@@ -204,9 +204,12 @@ export function SurpriseGate({ onOpenChange }) {
   if (!current) return null
   const from = getProfile(current.from_user)
 
-  function done() {
-    supabase.rpc('mark_surprise_seen', { p_id: current.id }).then(() => {})
+  async function done() {
+    // 先记好"看过了"再离开,不然马上回到首页时会再跳一次
+    await supabase.rpc('mark_surprise_seen', { p_id: current.id })
     setQueue((q) => q.slice(1))
+    // 最后一个也看完了:告诉首页(第 100 天会接着去看回顾)
+    if (queue.length === 1) onDone?.()
   }
 
   return createPortal(

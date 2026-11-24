@@ -173,6 +173,7 @@ test('大日子:周年那天天数旁边盖印章,数字从 0 跳到真的天数
   const days = Math.round((new Date(ymd(t)) - new Date(twoYearsAgo)) / 86400000) + 1
   await expect(page.locator('.home-days-number')).toHaveText(days.toLocaleString('en-US'))
   // 同一天再打开:印章还在,但不再播动画
+  await page.waitForTimeout(1500)
   await page.reload()
   await expect(seal).toBeVisible()
   await expect(seal).not.toHaveClass(/is-stamping/)
