@@ -12,13 +12,24 @@ export function mostCommon(values) {
   return best ? { value: best[0], count: best[1] } : null
 }
 
-// labels:{ other: 对方的名字, category: (value) => 分类名字, status: (value) => 状态文字 }
-export function buildSlides(year, data, labels) {
+// labels:{ other: 对方的名字, category: (value) => 分类名字, status: (value) => 状态文字, name: (userId) => 名字 }
+// period:不是看一整年,而是看"在一起的前 N 天"时传 { days: N }
+export function buildSlides(year, data, labels, period = null) {
   const other = labels.other || 'ta'
-  const slides = [{ key: 'intro', kind: 'intro', big: String(year), line: '我们的这一年' }]
+  const slides = [
+    period
+      ? { key: 'intro', kind: 'intro', big: String(period.days), unit: '天', line: `我们的前 ${period.days} 天` }
+      : { key: 'intro', kind: 'intro', big: String(year), line: '我们的这一年' },
+  ]
   const add = (slide) => slides.push(slide)
 
-  if (data.daysTogether > 0) {
+  // 第一张小纸条(看前 N 天才有):把那句话原原本本放出来
+  if (period && data.firstNote) {
+    const who = labels.name?.(data.firstNote.added_by) ?? ''
+    add({ key: 'first-note', kind: 'quote', kicker: '第一张小纸条', big: data.firstNote.content, line: `${who} · ${data.firstNote.day}` })
+  }
+
+  if (!period && data.daysTogether > 0) {
     add({ key: 'days', kicker: data.isCurrentYear ? '到今天' : `到 ${year} 年最后一天`, big: data.daysTogether, unit: '天', line: '我们在一起' })
   }
 
@@ -69,7 +80,7 @@ export function buildSlides(year, data, labels) {
       data.statusMine && `你最常「${labels.status(data.statusMine.value)}」`,
       data.statusTheirs && `${other}最常「${labels.status(data.statusTheirs.value)}」`,
     ].filter(Boolean)
-    add({ key: 'status', kicker: '这一年', big: labels.status((data.statusMine ?? data.statusTheirs).value), line: parts.join(' · ') })
+    add({ key: 'status', kicker: period ? '这些日子' : '这一年', big: labels.status((data.statusMine ?? data.statusTheirs).value), line: parts.join(' · ') })
   }
 
   if (data.savedCents > 0 || data.goalsDone > 0) {
@@ -81,6 +92,10 @@ export function buildSlides(year, data, labels) {
     })
   }
 
-  slides.push({ key: 'outro', kind: 'outro', big: `${year + 1}`, line: '明年也要好好在一起' })
+  slides.push(
+    period
+      ? { key: 'outro', kind: 'outro', big: `${period.days + 1}`, unit: '天', line: `第 ${period.days + 1} 天,也要好好在一起` }
+      : { key: 'outro', kind: 'outro', big: `${year + 1}`, line: '明年也要好好在一起' },
+  )
   return slides
 }

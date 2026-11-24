@@ -65,6 +65,12 @@ export function celebration(startStr) {
   return null
 }
 
+// 刚过的里程碑:第 N 天之后 within 天以内(包括当天),返回 N;首页放"我们的前 N 天"回顾的入口
+export function recentMilestone(startStr, within = 7) {
+  const days = daysTogether(startStr)
+  return MILESTONES.find((m) => days >= m && days - m < within) ?? null
+}
+
 // 快到的里程碑(包括今天刚好是):within 天以内才算,用来在首页提醒
 export function milestoneSoon(days, within = 7) {
   const target = MILESTONES.find((m) => m >= days)

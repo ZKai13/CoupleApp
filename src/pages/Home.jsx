@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { haptic } from '../lib/haptic'
-import { celebration, daysBetween, daysTogether, daysUntilNext, milestoneSoon, today, todayStr } from '../lib/dates'
+import { celebration, recentMilestone, daysBetween, daysTogether, daysUntilNext, milestoneSoon, today, todayStr } from '../lib/dates'
 import { builtinQuestion } from '../lib/questions'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
@@ -260,7 +260,33 @@ function Home() {
   const daysRef = useRef(null)
   // 有惊喜开着的时候先不盖章,等惊喜关掉才开始(数字跳 + 盖章)
   const [surpriseOpen, setSurpriseOpen] = useState(false)
-  const celebrateNow = Boolean(celebrate && drawThread && !surpriseOpen)
+  // 印章今天播过没(单独记,不跟红线一起:看完惊喜去看回顾,回到首页时还没播过)
+  const [stampFresh] = useState(() => {
+    try {
+      return localStorage.getItem('stampedOn') !== todayStr()
+    } catch {
+      return false
+    }
+  })
+  const celebrateNow = Boolean(celebrate && stampFresh && !surpriseOpen)
+  // 真的播完(数字跳 0.9 秒 + 盖章 0.3 秒)才记"今天播过了";中途离开首页(例如看完惊喜马上去看回顾)就不算
+  useEffect(() => {
+    if (!celebrateNow) return
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem('stampedOn', todayStr())
+      } catch {
+        // 存不了:下次打开再播一次也没关系
+      }
+    }, 1300)
+    return () => clearTimeout(timer)
+  }, [celebrateNow])
+  // 第 100 / 200 / 365… 天起的一个星期:首页放"我们的前 N 天"回顾的入口
+  const milestone = main ? recentMilestone(main.date) : null
+  // 看完惊喜:如果今天是第 N 天,接着去看前 N 天的回顾(回到首页时印章才盖下去)
+  const afterSurprise = () => {
+    if (milestone && celebrate?.unit === '天') navigate(`/recap?days=${milestone}`)
+  }
   const totalDays = main ? daysTogether(main.date) : 0
   useEffect(() => {
     const el = daysRef.current
@@ -312,7 +338,7 @@ function Home() {
       <TopNav title="首页" />
 
       {/* 今天有对方准备的惊喜:先全屏跳出来 */}
-      <SurpriseGate onOpenChange={setSurpriseOpen} />
+      <SurpriseGate onOpenChange={setSurpriseOpen} onDone={afterSurprise} />
 
       {/* 对方发来、还没回应的约会邀请:一进首页就跳出来 */}
       <DateInvitePopup />
@@ -481,6 +507,14 @@ function Home() {
                 ? `${partnerName ?? '对方'} 答好了,等你`
                 : '去回答'}
           </p>
+        </Link>
+      )}
+
+      {/* 第 N 天起的一个星期:前 N 天的回顾 */}
+      {milestone && (
+        <Link to={`/recap?days=${milestone}`} className="home-card home-recap">
+          <h2 className="home-card-title">我们的前 {milestone} 天</h2>
+          <p className="home-next-title">一起回头看看</p>
         </Link>
       )}
 

@@ -51,3 +51,34 @@ test('还没运行 surprises.sql:首页照常,没有惊喜', async ({ page }) =>
   await expect(page.locator('.surprise')).toHaveCount(0)
   expect(errors).toEqual([])
 })
+
+test('第 100 天:看完惊喜接着看"前 100 天"回顾,回到首页才盖印章', async ({ page }) => {
+  const errors = collectErrors(page)
+  const d = new Date()
+  d.setDate(d.getDate() - 99)
+  const start = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  const firstNoteAt = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 21, 0).toISOString()
+  const tables = {
+    anniversaries: [{ id: 'a', title: '在一起', date: start, is_main: true }],
+    notes: [{ id: 'n1', content: '今天很开心', added_by: ME, created_at: firstNoteAt }],
+    surprises: [{ id: 's1', from_user: ME, to_user: HER, show_on: dayStr(), message: '第一百天快乐', photo_path: null, seen_at: null }],
+  }
+  // 像真的数据库:记"看过了"
+  await mockSupabase(page, tables, {
+    as: HER,
+    rpc: { mark_surprise_seen: ({ p_id }) => tables.surprises.filter((s) => s.id === p_id).forEach((s) => (s.seen_at = new Date().toISOString())) },
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: '收到了' }).click()
+  await expect(page).toHaveURL(/\/recap\?days=100$/)
+  await expect(page.locator('.top-nav')).toContainText('前 100 天')
+  await expect(page.locator('.recap-slide').first()).toContainText('我们的前 100 天')
+  await expect(page.locator('.recap-slide.is-quote')).toContainText('今天很开心')
+  await expect(page.locator('.recap-slide').last()).toContainText('第 101 天')
+  await page.locator('.top-nav-back').click()
+  await expect(page.locator('.home-celebrate-seal')).toHaveClass(/is-stamping/)
+  await expect(page.locator('.home-celebrate-seal')).toContainText('100')
+  // 首页还有回顾的入口,这个星期都在
+  await expect(page.getByRole('link', { name: /我们的前 100 天/ })).toBeVisible()
+  expect(errors).toEqual([])
+})
