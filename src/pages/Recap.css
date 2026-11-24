@@ -169,39 +169,10 @@
   }
 }
 
-.recap-dots {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 2px;
-  margin-top: 12px;
-}
 
 /* 点点本身小,按的范围大一点 */
-.recap-dot {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 28px;
-  padding: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
-}
 
-.recap-dot::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  background: var(--border-strong);
-  border-radius: var(--radius-full);
-  transition: width 200ms var(--ease-out), background-color 200ms var(--ease-out);
-}
 
-.recap-dot.is-on::before {
-  width: 16px;
-  background: var(--primary);
-}
 
 /* 第一张小纸条:原话放出来,字小一点、正常粗细,像引用 */
 .recap-slide.is-quote .recap-big {
@@ -219,4 +190,62 @@
 
 .recap-slide.is-quote .recap-big::after {
   content: '」';
+}
+
+/* 上面一条条进度条(像限时动态):看过的满、现在这条慢慢填满、还没看的空 */
+.recap-progress {
+  display: flex;
+  gap: 4px;
+  margin: 12px var(--gutter) 0;
+}
+
+.recap-progress-bar {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  background: var(--hairline);
+  border-radius: var(--radius-full);
+}
+
+.recap-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  border-radius: inherit;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.recap-progress-fill.is-done {
+  transform: none;
+}
+
+/* 现在这一页:等速填满(linear,进度条就该等速),填满就跳下一页 */
+.recap-progress-fill.is-on {
+  animation: recap-progress var(--slide-ms, 5000ms) linear forwards;
+}
+
+.recap-progress-fill.is-paused {
+  animation-play-state: paused;
+}
+
+@keyframes recap-progress {
+  to {
+    transform: none;
+  }
+}
+
+/* 点 / 按住的时候不要选到字 */
+.recap-track {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* 最后一页的 ∞:用细一点的字,不然粗体会糊成一团 */
+.recap-big.is-symbol {
+  font-family: inherit;
+  font-weight: 300;
+  font-size: clamp(64px, 22vw, 96px);
+  line-height: 1;
 }

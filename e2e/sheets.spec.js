@@ -71,6 +71,8 @@ test('在"更多"里打开我的资料:盖在更多面板上面,关掉后更多�
   await page.locator('.tab-bar-item', { hasText: '更多' }).click()
   await page.locator('.user-menu-row').click()
   await expect(sheet(page)).toBeVisible()
+  // 等面板滑上来的动画播完(不然面板可能还在屏幕下面,量不到)
+  await page.waitForFunction(() => document.querySelector('.sheet')?.getAnimations().every((a) => a.playState === 'finished'))
   const onTop = await page.evaluate(() => {
     const r = document.querySelector('.sheet').getBoundingClientRect()
     return Boolean(document.elementFromPoint(r.x + r.width / 2, r.y + 60)?.closest('.sheet'))

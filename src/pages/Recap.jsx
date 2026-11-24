@@ -111,7 +111,38 @@ async function loadYear(year, me, them, range = null) {
   }
 }
 
-// 年度回顾:一页一件事,左右滑
+// 数字跳动:这一页出现时,数字从 0 很快地数到真的数字(像 Spotify Wrapped)。
+// "RM1,860"、"326" 这种都可以:只动中间的数字,前后的字(RM)不变。不是数字(像状态文字)就直接显示
+const SLIDE_MS = 5000 // 每页停几毫秒,自动跳下一页
+function CountUp({ value, active }) {
+  const ref = useRef(null)
+  const text = String(value)
+  const m = text.match(/^(\D*)([\d,]+)(.*)$/)
+  useEffect(() => {
+    const el = ref.current
+    if (!active || !m || !el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const target = Number(m[2].replace(/,/g, ''))
+    const withComma = m[2].includes(',')
+    const start = performance.now()
+    let frame
+    function step(now) {
+      const t = Math.min(1, (now - start) / 900)
+      const n = Math.round(target * (1 - (1 - t) ** 4)) // 一开始数很快,快到的时候慢下来
+      el.textContent = m[1] + (withComma ? n.toLocaleString('en-US') : String(n)) + m[3]
+      if (t < 1) frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
+    return () => {
+      cancelAnimationFrame(frame)
+      el.textContent = text
+    }
+    // 只在"这一页出现"的那一刻数一次
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, text])
+  return <span ref={ref}>{text}</span>
+}
+
+// 年度回顾:一页一件事,自动往下播(像限时动态:上面一条条进度条,点右边下一页、点左边上一页、按住暂停),也可以左右滑
 function Recap() {
   const { user, partner, partnerName, getProfile } = useProfile()
   const thisYear = new Date().getFullYear()
@@ -124,7 +155,10 @@ function Recap() {
   const [firstYear, setFirstYear] = useState(thisYear)
   const [slides, setSlides] = useState(null)
   const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false) // 手指按住:暂停
   const trackRef = useRef(null)
+  const pressRef = useRef(null) // 这一下是"点"还是"按住 / 滑":记下按下去的位置和时间
+  const holdTimer = useRef(null)
 
   // 从在一起那年开始,每年都可以看
   useEffect(() => {
@@ -172,16 +206,51 @@ function Recap() {
   }, [year, user.id, partner?.id, partnerName, days, mainDate])
 
   // 滑到第几页:看哪一页在正中间
+  // 程序自己在滑(自动下一页、点一下)的时候,页数已经先改好了;滑动过程中的位置都不管,
+  // 等滑动完全停下来(150ms 没有再动)才恢复"看位置算第几页"(给手指自己滑的时候用)。
+  // 不然滑到一半、或滑到以后多来一次位置,页数会被改回去又改回来,数字会重新数一次
+  const goingTo = useRef(null)
+  const settleTimer = useRef(null)
   function onScroll() {
     const el = trackRef.current
     if (!el) return
+    if (goingTo.current !== null) {
+      clearTimeout(settleTimer.current)
+      settleTimer.current = setTimeout(() => (goingTo.current = null), 150)
+      return
+    }
     const i = Math.round(el.scrollLeft / el.clientWidth)
     if (i !== index) setIndex(i)
   }
 
   function go(i) {
     const el = trackRef.current
-    el?.scrollTo({ left: i * el.clientWidth, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    if (!el || !slides || i < 0 || i >= slides.length) return
+    goingTo.current = i
+    el.scrollTo({ left: i * el.clientWidth, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    setIndex(i)
+  }
+
+  // 按下去:0.2 秒还没放开就当"按住",暂停
+  function pressStart(e) {
+    // 手指碰到了:接下来的滑动是手指的,照位置算页数
+    goingTo.current = null
+    pressRef.current = { x: e.clientX, y: e.clientY, t: Date.now() }
+    clearTimeout(holdTimer.current)
+    holdTimer.current = setTimeout(() => setPaused(true), 200)
+  }
+
+  // 放开:很快、几乎没动 = "点一下",点左边三分之一回上一页,其他地方下一页;按住的就继续播
+  function pressEnd(e) {
+    clearTimeout(holdTimer.current)
+    setPaused(false)
+    const p = pressRef.current
+    pressRef.current = null
+    if (!p || e.type !== 'pointerup') return
+    const moved = Math.hypot(e.clientX - p.x, e.clientY - p.y)
+    if (moved > 10 || Date.now() - p.t > 250) return
+    const box = trackRef.current.getBoundingClientRect()
+    go(e.clientX - box.left < box.width / 3 ? index - 1 : index + 1)
   }
 
   const years = []
@@ -205,24 +274,41 @@ function Recap() {
         <div className="recap-slide skeleton recap-skeleton" aria-hidden="true" />
       ) : (
         <>
-          <div className="recap-track" ref={trackRef} onScroll={onScroll}>
+          {/* 上面一条条进度条:看过的满、现在这条慢慢填满(填满就自动下一页)、还没看的空 */}
+          <div className="recap-progress" aria-hidden="true">
+            {slides.map((s, i) => (
+              <span key={s.key} className="recap-progress-bar">
+                <span
+                  key={i === index ? `on-${index}` : 'off'}
+                  className={`recap-progress-fill${i < index ? ' is-done' : i === index ? ' is-on' : ''}${paused ? ' is-paused' : ''}`}
+                  style={{ '--slide-ms': `${SLIDE_MS}ms` }}
+                  onAnimationEnd={i === index && i < slides.length - 1 ? () => go(index + 1) : undefined}
+                />
+              </span>
+            ))}
+          </div>
+          <div
+            className="recap-track"
+            ref={trackRef}
+            onScroll={onScroll}
+            onPointerDown={pressStart}
+            onPointerUp={pressEnd}
+            onPointerCancel={pressEnd}
+            onPointerLeave={pressEnd}
+            onContextMenu={(e) => e.preventDefault()}
+          >
             {slides.map((s, i) => (
               <section key={s.key} className={`recap-slide is-${s.kind ?? 'stat'}${i === index ? ' is-in' : ''}`} aria-label={`${i + 1} / ${slides.length}`}>
                 {s.kind === 'intro' && <RedThread className="recap-thread" />}
                 {s.kicker && <p className="recap-kicker">{s.kicker}</p>}
-                <p className="recap-big">
-                  {s.big}
+                <p className={`recap-big${s.big === '∞' ? ' is-symbol' : ''}`}>
+                  {s.kind === 'intro' || s.kind === 'outro' || s.kind === 'quote' ? s.big : <CountUp value={s.big} active={i === index} />}
                   {s.unit && <span className="recap-unit">{s.unit}</span>}
                 </p>
                 {s.line && <p className="recap-line">{s.line}</p>}
-                {s.kind === 'intro' && <p className="recap-hint">往左滑</p>}
+                {s.kind === 'intro' && <p className="recap-hint">点右边看下一页</p>}
                 {s.kind === 'outro' && <Knot width={96} className="recap-knot" />}
               </section>
-            ))}
-          </div>
-          <div className="recap-dots">
-            {slides.map((s, i) => (
-              <button key={s.key} className={`recap-dot${i === index ? ' is-on' : ''}`} aria-label={`第 ${i + 1} 页`} onClick={() => go(i)} />
             ))}
           </div>
         </>
