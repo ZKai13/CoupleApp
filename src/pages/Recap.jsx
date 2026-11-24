@@ -301,7 +301,7 @@ function Recap() {
               <section key={s.key} className={`recap-slide is-${s.kind ?? 'stat'}${i === index ? ' is-in' : ''}`} aria-label={`${i + 1} / ${slides.length}`}>
                 {s.kind === 'intro' && <RedThread className="recap-thread" />}
                 {s.kicker && <p className="recap-kicker">{s.kicker}</p>}
-                <p className="recap-big">
+                <p className={`recap-big${s.big === '∞' ? ' is-symbol' : ''}`}>
                   {s.kind === 'intro' || s.kind === 'outro' || s.kind === 'quote' ? s.big : <CountUp value={s.big} active={i === index} />}
                   {s.unit && <span className="recap-unit">{s.unit}</span>}
                 </p>

@@ -241,3 +241,11 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
+
+/* 最后一页的 ∞:用细一点的字,不然粗体会糊成一团 */
+.recap-big.is-symbol {
+  font-family: inherit;
+  font-weight: 300;
+  font-size: clamp(64px, 22vw, 96px);
+  line-height: 1;
+}

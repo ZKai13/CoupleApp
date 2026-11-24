@@ -45,7 +45,7 @@ test('有数据就出现,文字对', () => {
   assert.ok(!byKey.notes)
 })
 
-test('前 100 天:开头是 100 天、有第一张小纸条、结尾是第 101 天;不重复"在一起几天"', () => {
+test('前 100 天:开头是 100 天、有第一张小纸条、结尾是"以后的每一天";不重复"在一起几天"', () => {
   const slides = buildSlides(
     2026,
     { daysTogether: 100, missMine: 3, firstNote: { content: '在吗', added_by: 'me', day: '8 月 20 日' } },
@@ -59,5 +59,6 @@ test('前 100 天:开头是 100 天、有第一张小纸条、结尾是第 101 �
   assert.equal(slides[0].big, '100')
   assert.equal(slides[1].big, '在吗')
   assert.equal(slides[1].line, '凯 · 8 月 20 日')
-  assert.equal(slides.at(-1).line, '第 101 天,也要好好在一起')
+  assert.equal(slides.at(-1).big, '∞')
+  assert.equal(slides.at(-1).line, '以后的每一天,也要好好在一起')
 })

@@ -94,7 +94,7 @@ export function buildSlides(year, data, labels, period = null) {
 
   slides.push(
     period
-      ? { key: 'outro', kind: 'outro', big: `${period.days + 1}`, unit: '天', line: `第 ${period.days + 1} 天,也要好好在一起` }
+      ? { key: 'outro', kind: 'outro', big: '∞', line: '以后的每一天,也要好好在一起' }
       : { key: 'outro', kind: 'outro', big: `${year + 1}`, line: '明年也要好好在一起' },
   )
   return slides

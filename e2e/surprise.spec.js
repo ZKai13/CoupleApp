@@ -74,7 +74,7 @@ test('第 100 天:看完惊喜接着看"前 100 天"回顾,回到首页才盖印
   await expect(page.locator('.top-nav')).toContainText('前 100 天')
   await expect(page.locator('.recap-slide').first()).toContainText('我们的前 100 天')
   await expect(page.locator('.recap-slide.is-quote')).toContainText('今天很开心')
-  await expect(page.locator('.recap-slide').last()).toContainText('第 101 天')
+  await expect(page.locator('.recap-slide').last()).toContainText('以后的每一天')
   await page.locator('.top-nav-back').click()
   await expect(page.locator('.home-celebrate-seal')).toHaveClass(/is-stamping/)
   await expect(page.locator('.home-celebrate-seal')).toContainText('100')
