@@ -256,7 +256,7 @@
   height: min(560px, calc(100svh - 260px));
   justify-content: flex-start;
   align-items: stretch;
-  padding-top: 28px;
+  padding-top: 16px;
   padding-bottom: 0;
   overflow: hidden;
 }
@@ -266,7 +266,11 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 4px 4px 28px;
+  /* 底部 48px 慢慢变淡:一看就知道下面还有字。下面多留 56px 空白,滑到底时最后一行会离开淡出的地方,看得清楚 */
+  /* 上面 16px 也淡出:往下滑时字不会像被刀切掉 */
+  padding: 16px 4px 56px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16px, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 16px, #000 calc(100% - 48px), transparent);
   text-align: left;
   /* 信在这一页里面可以选字、拷贝(上面的回顾整体不让选,免得点的时候选到) */
   -webkit-user-select: text;
