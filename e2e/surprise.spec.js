@@ -1,6 +1,6 @@
 // 惊喜:我在设置里准备,到了那天 ta 一打开首页就全屏跳出来
 import { test, expect } from '@playwright/test'
-import { HER, ME, PHOTO, collectErrors, dayStr, inserts, mockSupabase } from './mock.js'
+import { HER, ME, PHOTO, collectErrors, dayStr, inserts, mockSupabase, updates } from './mock.js'
 
 test('准备惊喜:选日子、写话、放照片,封起来;列表里看得到', async ({ page }) => {
   const errors = collectErrors(page)
@@ -133,5 +133,50 @@ test('回顾像 Wrapped:自动下一页、点右边下一页 / 左边上一页�
   await expect(on).not.toHaveClass(/is-paused/)
   // 不动它:5 秒后自己跳下一页
   await expect(slides.nth(2)).toHaveClass(/is-in/, { timeout: 7000 })
+  expect(errors).toEqual([])
+})
+
+test('改已经准备好的惊喜:点进去补一封长信,保存修改', async ({ page }) => {
+  const errors = collectErrors(page)
+  const log = await mockSupabase(page, {
+    surprises: [{ id: 's1', from_user: ME, to_user: HER, show_on: '2099-11-26', message: '第一百天快乐', photo_path: null, letter: null, seen_at: null }],
+  })
+  await page.goto('/')
+  await page.locator('.tab-bar-item', { hasText: '更多' }).click()
+  await page.locator('.user-menu-row').click()
+  await page.getByRole('button', { name: '打开' }).click()
+  const sheet = page.getByRole('dialog', { name: '准备惊喜' })
+  await sheet.locator('.surprise-item').click()
+  await expect(sheet.getByLabel('想对小美说的话')).toHaveValue('第一百天快乐')
+  await sheet.getByLabel(/长信/).fill('亲爱的:\n这是一封很长的信')
+  await sheet.getByRole('button', { name: '保存修改' }).click()
+  await expect.poll(() => updates(log, 'surprises')[0]?.[2]).toMatchObject({ show_on: '2099-11-26', message: '第一百天快乐', letter: '亲爱的:\n这是一封很长的信' })
+  expect(inserts(log, 'surprises')).toHaveLength(0) // 是改,不是新增
+  expect(errors).toEqual([])
+})
+
+test('第 100 天:回顾最后一页是长信(∞ 后面),很长也可以在那一页里滑着读', async ({ page }) => {
+  const errors = collectErrors(page)
+  const d = new Date()
+  d.setDate(d.getDate() - 99)
+  const start = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  const long = Array.from({ length: 60 }, (_, i) => `第 ${i + 1} 行:谢谢你一直在我身边。`).join('\n')
+  await mockSupabase(
+    page,
+    {
+      anniversaries: [{ id: 'a', title: '在一起', date: start, is_main: true }],
+      surprises: [{ id: 's1', from_user: ME, to_user: HER, show_on: dayStr(), message: '短短的话', photo_path: null, letter: long, seen_at: 'x' }],
+    },
+    { as: HER },
+  )
+  await page.goto('/recap?days=100')
+  const last = page.locator('.recap-slide').last()
+  await expect(last).toHaveClass(/is-letter/)
+  await expect(last.locator('.recap-letter-body')).toContainText('第 60 行')
+  await expect(last.locator('.recap-letter-from')).toHaveText('— 凯')
+  // 信很长:这一页不会被撑高,信在里面滑
+  const [slideH, firstH] = await page.evaluate(() => [...document.querySelectorAll('.recap-slide')].map((s) => s.getBoundingClientRect().height).filter((_, i, a) => i === a.length - 1 || i === 0))
+  expect(Math.abs(slideH - firstH)).toBeLessThan(2)
+  expect(await last.locator('.recap-letter').evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
   expect(errors).toEqual([])
 })

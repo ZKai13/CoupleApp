@@ -97,5 +97,9 @@ export function buildSlides(year, data, labels, period = null) {
       ? { key: 'outro', kind: 'outro', big: '∞', line: '以后的每一天,也要好好在一起' }
       : { key: 'outro', kind: 'outro', big: `${year + 1}`, line: '明年也要好好在一起' },
   )
+  // 最后一页:对方写给你的长信(惊喜里写的,只有收的人、那天才看得到)
+  if (period && data.letter?.letter) {
+    slides.push({ key: 'letter', kind: 'letter', kicker: '给你的信', body: data.letter.letter, from: labels.name?.(data.letter.from_user) ?? '' })
+  }
   return slides
 }

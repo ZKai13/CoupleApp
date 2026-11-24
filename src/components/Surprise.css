@@ -75,6 +75,7 @@
 
 .surprise-textarea {
   height: auto;
+  font-family: inherit; /* 输入框默认是打字机字体,换回 app 的字 */
   min-height: 140px;
   line-height: 1.5;
   resize: vertical;
@@ -220,4 +221,24 @@
 
 .surprise-form > .settings-label:first-child {
   margin-top: 4px;
+}
+
+/* 点列表里的一个就能改:正在改的那个加一圈主色 */
+.surprise-item {
+  cursor: pointer;
+}
+
+.surprise-item.is-editing {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.surprise-textarea.is-letter {
+  min-height: 220px;
+}
+
+.surprise-count {
+  margin-top: 6px;
+  font-size: 12px;
+  text-align: right;
+  color: var(--muted);
 }
