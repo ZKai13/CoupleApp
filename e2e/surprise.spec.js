@@ -104,12 +104,21 @@ test('回顾像 Wrapped:自动下一页、点右边下一页 / 左边上一页�
   const box = await page.locator('.recap-track').boundingBox()
   await page.mouse.click(box.x + box.width * 0.8, box.y + 200)
   await expect(slides.nth(1)).toHaveClass(/is-in/)
-  // 再下一页:想你,数字一开始比 300 小,最后是 300
+  // 再下一页:想你。记下数字的每一次变化:要从比 300 小的数开始数,最后停在 300
+  await page.evaluate(() => {
+    window.__counts = []
+    const el = document.querySelectorAll('.recap-slide')[2].querySelector('.recap-big span')
+    new MutationObserver(() => window.__counts.push(Number(el.textContent))).observe(el, { childList: true, characterData: true, subtree: true })
+  })
   await page.mouse.click(box.x + box.width * 0.8, box.y + 200)
   await expect(slides.nth(2)).toHaveClass(/is-in/)
   const big = slides.nth(2).locator('.recap-big span').first()
-  expect(Number(await big.textContent())).toBeLessThan(300)
   await expect(big).toHaveText('300')
+  const counts = await page.evaluate(() => window.__counts)
+  expect(Math.min(...counts)).toBeLessThan(300)
+  expect(counts.at(-1)).toBe(300)
+  // 只数一次:一路往上,不会数到一半又从 0 重来
+  expect(counts).toEqual([...counts].sort((a, b) => a - b))
   // 点左边:回上一页
   await page.mouse.click(box.x + box.width * 0.1, box.y + 200)
   await expect(slides.nth(1)).toHaveClass(/is-in/)

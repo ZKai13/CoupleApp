@@ -206,16 +206,20 @@ function Recap() {
   }, [year, user.id, partner?.id, partnerName, days, mainDate])
 
   // 滑到第几页:看哪一页在正中间
-  // 程序自己在滑(自动下一页、点一下)的时候,滑到一半不要把页数改回去,滑到了才算
+  // 程序自己在滑(自动下一页、点一下)的时候,页数已经先改好了;滑动过程中的位置都不管,
+  // 等滑动完全停下来(150ms 没有再动)才恢复"看位置算第几页"(给手指自己滑的时候用)。
+  // 不然滑到一半、或滑到以后多来一次位置,页数会被改回去又改回来,数字会重新数一次
   const goingTo = useRef(null)
+  const settleTimer = useRef(null)
   function onScroll() {
     const el = trackRef.current
     if (!el) return
-    const i = Math.round(el.scrollLeft / el.clientWidth)
     if (goingTo.current !== null) {
-      if (i === goingTo.current) goingTo.current = null
+      clearTimeout(settleTimer.current)
+      settleTimer.current = setTimeout(() => (goingTo.current = null), 150)
       return
     }
+    const i = Math.round(el.scrollLeft / el.clientWidth)
     if (i !== index) setIndex(i)
   }
 
@@ -229,6 +233,8 @@ function Recap() {
 
   // 按下去:0.2 秒还没放开就当"按住",暂停
   function pressStart(e) {
+    // 手指碰到了:接下来的滑动是手指的,照位置算页数
+    goingTo.current = null
     pressRef.current = { x: e.clientX, y: e.clientY, t: Date.now() }
     clearTimeout(holdTimer.current)
     holdTimer.current = setTimeout(() => setPaused(true), 200)
