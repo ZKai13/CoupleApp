@@ -32,6 +32,10 @@
 
   /* 两个人各自的颜色 */
   --me: var(--primary);
+  /* 饮食的三大营养素:借用图表的颜色(深色模式跟着换);明暗不同,色弱也分得出 */
+  --macro-protein: var(--chart-food);
+  --macro-carbs: var(--chart-shopping);
+  --macro-fat: var(--chart-transport);
   --her: #6e7c4f;
 
   /* 记账分类图标的底色(浅色模式:淡淡的暖色) */
