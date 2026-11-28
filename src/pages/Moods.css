@@ -210,3 +210,174 @@
   background: var(--primary);
   border-radius: var(--radius-full);
 }
+
+/* ---- 状态日历:一格上下两半,颜色 = 那天的状态,整个月看下来像一幅色块画 ---- */
+.status-cell {
+  position: relative;
+  display: block;
+  aspect-ratio: 0.82;
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface-soft);
+  border-radius: 9px;
+}
+
+/* 上下两半各占一半高度(用绝对位置:按钮里面的格线排版在有的浏览器不可靠,会变成 0 高) */
+.status-half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 50%;
+  background: var(--surface-strong);
+  transition: background-color 200ms ease;
+}
+
+.status-half + .status-half {
+  top: 50%;
+  border-top: 1px solid var(--surface-soft);
+}
+
+/* 一半没选的:比较淡,看得出"这个人那天没记" */
+.status-cell .status-half:not([style]) {
+  background: var(--surface-strong);
+}
+
+/* 日期压在左上角;有颜色的格子用白字加一点影子才看得清 */
+.status-cell .mood-cell-date {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* 日期压在上半格:上半格有颜色才用白字 */
+.status-cell.has-data .mood-cell-date {
+  color: var(--on-photo);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.status-cell.is-same {
+  background: var(--surface-soft);
+}
+
+.status-cell.is-today {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.status-cell.is-picked {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+/* 点中那天:左边一条那个人那天的颜色 */
+.status-bar {
+  flex: none;
+  align-self: stretch;
+  width: 6px;
+  border-radius: var(--radius-full);
+}
+
+/* ---- 这个月的我们 ---- */
+.status-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 20px;
+  padding: 16px;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+}
+
+.status-summary-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.status-headline {
+  margin-top: -8px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.status-person {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.status-person-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-person-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.status-person-days {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* 彩色比例条:这个月的时间都花在哪里 */
+.status-ratio {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+}
+
+.status-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--body);
+}
+
+.status-swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 2px;
+}
+
+.status-same {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--primary-soft);
+  border-radius: var(--radius-md);
+}
+
+.status-same-label {
+  font-size: 12px;
+  color: var(--primary-ink);
+}
+
+.status-same-days {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-half {
+    transition: none;
+  }
+}
+
+.status-num {
+  font-family: var(--font-display);
+  font-weight: 800;
+}
