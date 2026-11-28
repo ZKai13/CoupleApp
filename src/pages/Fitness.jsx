@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
-import { PARTS, partsLabel } from '../lib/workouts'
+import { PARTS, partCounts, partsLabel, stalePart, thisWeek, weekStreak } from '../lib/workouts'
 import { dayHeading, shiftMonth, toDateStr, todayStr } from '../lib/dates'
 import { resizeToFit } from '../lib/image'
 import { useSignedUrls } from '../lib/storage'
@@ -22,13 +22,6 @@ import Sheet from '../components/Sheet'
 const MAX_PHOTOS = 4
 
 
-// 这个礼拜一的日期(礼拜一算一周的开始)
-function weekStart() {
-  const d = new Date()
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
-  return toDateStr(d)
-}
-
 // 健身:每天打卡练了什么,排成月历;对方可以在打卡下面加油
 function Fitness() {
   const { user, profile, partner, displayName, partnerName, getProfile } = useProfile()
@@ -36,10 +29,11 @@ function Fitness() {
   const thisMonth = today.slice(0, 7)
   const [month, setMonth] = useState(thisMonth)
   const [rows, setRows] = useState([]) // 这个月两个人的打卡(带着加油)
-  const [weekRows, setWeekRows] = useState([]) // 这个礼拜的打卡,只用来数"这周练了几天"
   const [loadedMonth, setLoadedMonth] = useState(null) // 已经拿回来的是哪个月;和正在看的月不一样 = 还在加载
   const [error, setError] = useState('')
   const [picked, setPicked] = useState(today) // 点中的那一天
+  const [whose, setWhose] = useState('me') // 'me' = 我的,'us' = 我们一起,'them' = 对方的
+  const [history, setHistory] = useState([]) // 最近 120 天两个人练过的日子和部位(算连续几周、最久没练的部位)
 
   // 打卡面板:editing = { day, workout }(workout 是那天已经有的打卡,没有就是 undefined);null = 面板没开
   const [editing, setEditing] = useState(null)
@@ -61,20 +55,22 @@ function Fitness() {
   async function load() {
     const [y, m] = month.split('-').map(Number)
     const last = new Date(y, m, 0).getDate() // 下个月的第 0 天 = 这个月最后一天
-    const [monthRes, weekRes] = await Promise.all([
+    const since = new Date()
+    since.setDate(since.getDate() - 120)
+    const [monthRes, historyRes] = await Promise.all([
       supabase
         .from('workouts')
         .select('*, workout_cheers(*)')
         .gte('day', `${month}-01`)
         .lte('day', `${month}-${String(last).padStart(2, '0')}`),
-      supabase.from('workouts').select('user_id, day').gte('day', weekStart()),
+      supabase.from('workouts').select('user_id, day, parts').gte('day', toDateStr(since)),
     ])
+    setHistory(historyRes.data ?? [])
     if (monthRes.error) setError(monthRes.error.message)
     else {
       setError('')
       setRows(monthRes.data)
     }
-    setWeekRows(weekRes.data ?? [])
     setLoadedMonth(month)
   }
 
@@ -330,22 +326,201 @@ function Fitness() {
   }
 
   // 这个月每个人练了几天;看的是这个月才多一句"这周几天"
-  function statsOf(userId) {
-    const monthDays = rows.filter((row) => row.user_id === userId).length
-    const label = month === thisMonth ? '这个月' : `${m} 月`
-    const week = weekRows.filter((row) => row.user_id === userId).length
-    return month === thisMonth ? `${label}练了 ${monthDays} 天 · 这周 ${week} 天` : `${label}练了 ${monthDays} 天`
+  // ---- 我 / 对方:连续几周、这一周、这个月练了哪里、最近的打卡 ----
+  const personId = whose === 'them' ? partner?.id : user.id
+  const person = people.find((p) => p.id === personId)
+  const personDays = history.filter((r) => r.user_id === personId).map((r) => r.day)
+  const streak = weekStreak(personDays, today)
+  const week = thisWeek(personDays, today)
+  const weekCount = week.filter((d) => d.done).length
+  const monthRows = rows.filter((r) => r.user_id === personId)
+  const counts = partCounts(monthRows)
+  const stale = stalePart(history.filter((r) => r.user_id === personId), today)
+  const recent = [...monthRows].sort((a, b) => b.day.localeCompare(a.day)).slice(0, 5)
+  // 我们:两个人都练了的天数
+  const bothDays = days.filter((day) => people.length === 2 && people.every((p) => workoutOf(day, p.id))).length
+
+  // 最近的一次打卡:一张卡(练了什么、那句话、照片、收到的加油);对方的可以按一下加油
+  function renderWorkout(workout) {
+    const isMine = workout.user_id === user.id
+    const cheers = [...(workout.workout_cheers ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at))
+    return (
+      <li key={workout.id} className="fit-card fit-recent" data-vanish={`workout-${workout.id}`}>
+        <div className="fit-recent-top">
+          <span className="fit-recent-text">
+            <span className="fit-recent-parts">{partsLabel(workout.parts)}</span>
+            <span className="fit-muted-small">{workout.day === today ? '今天' : dayHeading(workout.day)}</span>
+          </span>
+          {isMine ? (
+            <button className="fit-edit" onClick={() => openSheet(workout.day)}>
+              改一下
+            </button>
+          ) : (
+            <button className="fit-cheer-quick" disabled={cheering} onClick={() => cheer(workout.id, '')} aria-label={`给${person?.name ?? 'ta'}加油`}>
+              <Icon name="heart" size={14} /> 加油
+            </button>
+          )}
+        </div>
+        {workout.note && <p className="fit-recent-note">{workout.note}</p>}
+        {workout.photos?.length > 0 && (
+          <div className="mem-thumbs fit-photos">
+            {workout.photos.map((path, i) => (
+              <div key={path} className="mem-thumb">
+                <button type="button" className="mem-thumb-img" onClick={() => setViewer({ urls: workout.photos.map((x) => photoUrls[x]), index: i })} aria-label="查看大图">
+                  <img src={photoUrls[path]} alt="" loading="lazy" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {cheers.length > 0 && (
+          <ul className="fit-cheers">
+            {cheers.map((c) => {
+              const from = getProfile(c.from_user)
+              return (
+                <li key={c.id} className="fit-cheer">
+                  <Avatar url={from?.avatar_url} name={from?.name} size={20} />
+                  <span>{c.message ?? '加油!'}</span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </li>
+    )
   }
 
   return (
     <div className="mood-page">
       <TopNav title="健身" back />
 
+      {/* 我 / 我们 / ta */}
+      {partner && (
+        <div className="fit-tabs" role="tablist">
+          {[
+            { value: 'me', label: '我' },
+            { value: 'us', label: '我们' },
+            { value: 'them', label: partnerName ?? 'ta' },
+          ].map((t) => (
+            <button
+              key={t.value}
+              role="tab"
+              aria-selected={whose === t.value}
+              className={`fit-tab${whose === t.value ? ' is-on' : ''}`}
+              onClick={() => setWhose(t.value)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {whose !== 'us' && (
+        <>
+          {/* 连续几周都有练:一周练过一天就算(健身要休息,用"天"算一休息就归零,太打击人) */}
+          <section className="fit-streak">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 3c2.5 4 7 6.5 7 12a7 7 0 0 1-14 0c0-3.5 2-5.5 3.5-8 .8 2.2 2.2 3.3 3.5 3.3-.8-2.5-.8-4.8 0-7.3z" />
+              <path d="M12 21a3 3 0 0 1-3-3c0-2 1.5-2.8 3-5 1.5 2.2 3 3 3 5a3 3 0 0 1-3 3z" />
+            </svg>
+            <span className="fit-streak-text">
+              <span className="fit-streak-label">连续练了</span>
+              <span className="fit-num fit-streak-num">
+                {streak}
+                <span className="fit-streak-unit"> 周</span>
+              </span>
+              <span className="fit-streak-label">{streak > 0 ? '每个星期都有练' : '这星期练一次就开始算'}</span>
+            </span>
+          </section>
+
+          {/* 这个星期:礼拜一到礼拜天 */}
+          <section className="fit-card fit-week">
+            <div className="fit-card-head">
+              <span>这个星期</span>
+              <span>
+                练了 <strong>{weekCount}</strong> 天
+              </span>
+            </div>
+            <div className="fit-week-days">
+              {week.map((d) => (
+                <span key={d.day} className={`fit-day${d.done ? ' is-done' : ''}${d.isToday ? ' is-today' : ''}${d.future ? ' is-future' : ''}`}>
+                  <span className="fit-day-dot" aria-label={`星期${d.w}${d.done ? '练了' : '没练'}`}>
+                    {d.done ? (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M5 12l4 4 10-10" />
+                      </svg>
+                    ) : null}
+                  </span>
+                  <span className="fit-day-w">{d.w}</span>
+                </span>
+              ))}
+            </div>
+          </section>
+
+          {/* 这个月练了哪里:每个部位一条,练越多越长 */}
+          {counts.length > 0 && (
+            <section className="fit-card fit-parts-month">
+              <div className="fit-card-head">
+                <span>这个月练了哪里</span>
+                <span>{monthRows.length} 天</span>
+              </div>
+              {counts.map((c) => (
+                <div key={c.value} className="fit-part-row">
+                  <span>{c.label}</span>
+                  <span className="fit-part-track">
+                    <span style={{ width: `${(c.n / counts[0].n) * 100}%` }} />
+                  </span>
+                  <span className="fit-num">{c.n}</span>
+                </div>
+              ))}
+              {stale && (
+                <p className="fit-stale">
+                  {stale.label} 已经 {stale.days} 天没练了
+                </p>
+              )}
+            </section>
+          )}
+
+          <h2 className="fit-section">最近</h2>
+          {loading ? (
+            <SkeletonRows count={2} height={64} />
+          ) : recent.length === 0 ? (
+            <p className="fit-muted-small fit-empty">{whose === 'me' ? '这个月还没打卡' : `${person?.name ?? 'ta'}这个月还没打卡`}</p>
+          ) : (
+            <ul className="fit-recent-list">{recent.map(renderWorkout)}</ul>
+          )}
+        </>
+      )}
+
+      {whose !== 'them' && (
       <button className="fab" onClick={() => openSheet(today)} aria-label="今天打卡">
         <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <path d="M8 2v12M2 8h12" />
         </svg>
       </button>
+      )}
+
+      {whose === 'us' && (
+      <>
+      {/* 我们:两个人这个月各练几天、连续几周 */}
+      <div className="fit-pair">
+        {people.map((p) => {
+          const pDays = history.filter((r) => r.user_id === p.id).map((r) => r.day)
+          return (
+            <div key={p.id} className="fit-card fit-pair-card">
+              <span className="fit-pair-head">
+                <Avatar url={p.avatarUrl} name={p.name} size={28} />
+                <span>{p.name}</span>
+              </span>
+              <span className="fit-num fit-pair-num">
+                {rows.filter((r) => r.user_id === p.id).length}
+                <span className="fit-streak-unit"> 天</span>
+              </span>
+              <span className="fit-muted-small">连续 {weekStreak(pDays, today)} 周</span>
+            </div>
+          )
+        })}
+      </div>
 
       <div className="mood-month">
         <span className="mood-month-label">{month.replace('-', ' 年 ')} 月</span>
@@ -379,7 +554,7 @@ function Fitness() {
           return (
             <button
               key={day}
-              className={`mood-cell${both ? ' is-same' : ''}${day === today ? ' is-today' : ''}${day === picked ? ' is-picked' : ''}`}
+              className={`mood-cell status-cell fit-cell${both ? ' is-same' : ''}${day === today ? ' is-today' : ''}${day === picked ? ' is-picked' : ''}${!loading && trained[0] ? ' has-data' : ''}`}
               disabled={day > today}
               onClick={() => {
                 setPicked(day)
@@ -387,22 +562,33 @@ function Fitness() {
               }}
               aria-label={`${dayHeading(day)} ${people.map((p, i) => `${p.name}${trained[i] ? '练了' : '没练'}`).join('、')}`}
             >
+              {/* 上半格 people[0]、下半格 people[1]:练了就填上那个人的颜色 */}
+              {trained.map((w, i) => (
+                <span
+                  key={i}
+                  className={`status-half${loading ? ' skeleton' : ''}`}
+                  style={!loading && w ? { background: people[i].id === user.id ? 'var(--me)' : 'var(--her)' } : undefined}
+                  aria-hidden="true"
+                />
+              ))}
               <span className="mood-cell-date">{Number(day.slice(8))}</span>
-              {trained.map((w, i) =>
-                loading ? (
-                  <span key={i} className="mood-cell-emoji" aria-hidden="true">
-                    <span className="skeleton mood-emoji-skeleton" />
-                  </span>
-                ) : (
-                  <span key={i} className={`mood-cell-emoji${w ? '' : ' is-empty'}`}>
-                    {w ? <Icon name="dumbbell" /> : '·'}
-                  </span>
-                ),
-              )}
             </button>
           )
         })}
       </div>
+
+      {!loading && people.length === 2 && (
+        <p className="fit-muted-small fit-both" data-vanish="fit-stats">
+          {people.map((p, i) => (
+            <span key={p.id}>
+              <span className="fit-swatch" style={{ background: p.id === user.id ? 'var(--me)' : 'var(--her)' }} aria-hidden="true" />
+              {i === 0 ? '上半格' : '下半格'}是{p.name}
+              {' · '}
+            </span>
+          ))}
+          这个月一起练了 <strong>{bothDays}</strong> 天
+        </p>
+      )}
 
       {/* 点中的那一天:两个人练了什么 + 加油 */}
       {picked && (
@@ -415,17 +601,7 @@ function Fitness() {
           )}
         </section>
       )}
-
-      {/* 每个人这个月练了几天 */}
-      {!loading && (
-        <section className="mood-stats" data-vanish="fit-stats">
-          {people.map((p) => (
-            <div key={p.id} className="mood-stats-row">
-              <Avatar url={p.avatarUrl} name={p.name} size={24} />
-              <span className="mood-stats-chip">{statsOf(p.id)}</span>
-            </div>
-          ))}
-        </section>
+      </>
       )}
 
       {/* 打卡面板:选练了哪些部位 + 一句话 */}

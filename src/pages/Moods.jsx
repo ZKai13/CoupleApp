@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
-import { statusLabel } from '../lib/moods'
+import { monthSummary, statusColor, statusLabel } from '../lib/moods'
 import { dayHeading, shiftMonth, todayStr } from '../lib/dates'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
@@ -64,20 +64,9 @@ function Moods() {
   const daysInMonth = new Date(y, m, 0).getDate()
   const days = Array.from({ length: daysInMonth }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)
 
-  // 这个月每个人最常见的状态(从多到少,最多 3 个)。自己写的也一样算,按显示出来的字数
-  function topMoods(userId) {
-    const counts = {}
-    rows
-      .filter((row) => row.user_id === userId)
-      .forEach((row) => {
-        const label = statusLabel(row.mood)
-        counts[label] = (counts[label] ?? 0) + 1
-      })
-    return Object.entries(counts)
-      .map(([label, count]) => ({ value: label, label, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 3)
-  }
+  // 这个月的总结:每个人每个状态几天、两个人同一天同一个状态的日子
+  const summary = monthSummary(rows, people.map((p) => p.id))
+  const shortDay = (day) => `${Number(day.slice(5, 7))}/${Number(day.slice(8))}`
 
   function changeMonth(delta) {
     const next = shiftMonth(month, delta)
@@ -123,24 +112,21 @@ function Moods() {
           return (
             <button
               key={day}
-              className={`mood-cell${same ? ' is-same' : ''}${day === today ? ' is-today' : ''}${day === picked ? ' is-picked' : ''}`}
+              className={`mood-cell status-cell${same ? ' is-same' : ''}${day === today ? ' is-today' : ''}${day === picked ? ' is-picked' : ''}${!loading && moods[0] ? ' has-data' : ''}`}
               disabled={isFuture}
               onClick={() => setPicked(day)}
               aria-label={`${dayHeading(day)} ${moods.map((v) => statusLabel(v) ?? '没选').join('、')}`}
             >
+              {/* 一格上下两半:上面是 people[0]、下面是 people[1],颜色 = 那天的状态 */}
+              {moods.map((v, i) => (
+                <span
+                  key={i}
+                  className={`status-half${loading ? ' skeleton' : ''}`}
+                  style={!loading && v ? { background: statusColor(v) } : undefined}
+                  aria-hidden="true"
+                />
+              ))}
               <span className="mood-cell-date">{Number(day.slice(8))}</span>
-              {/* 还在加载:每个人的位置先放一个灰色小圆 */}
-              {moods.map((v, i) =>
-                loading ? (
-                  <span key={i} className="mood-cell-emoji" aria-hidden="true">
-                    <span className="skeleton mood-emoji-skeleton" />
-                  </span>
-                ) : (
-                  <span key={i} className={`mood-cell-emoji${v ? '' : ' is-empty'}`}>
-                    {v ? <span className="mood-cell-dot" /> : '·'}
-                  </span>
-                ),
-              )}
             </button>
           )
         })}
@@ -158,6 +144,7 @@ function Moods() {
               const label = statusLabel(status?.mood)
               return (
                 <div key={p.id} className="mood-detail-row">
+                  <span className="status-bar" style={{ background: status ? statusColor(status.mood) : 'var(--surface-strong)' }} aria-hidden="true" />
                   <Avatar url={p.avatarUrl} name={p.name} size={32} />
                   <span className="mood-detail-text">
                     <span className="mood-detail-mood">
@@ -174,21 +161,57 @@ function Moods() {
         </section>
       )}
 
-      {/* 这个月的小统计:每个人最常见的几个状态 */}
-      {rows.length > 0 && (
-        <section className="mood-stats">
-          {people.map((p) => (
-            <div key={p.id} className="mood-stats-row">
-              <Avatar url={p.avatarUrl} name={p.name} size={24} />
-              <span className="mood-stats-chips">
-                {topMoods(p.id).map((mood) => (
-                  <span key={mood.value} className="mood-stats-chip">
-                    {mood.label} {mood.count} 天
-                  </span>
-                ))}
-              </span>
+      {/* 这个月的我们:一句总结、每个人一条彩色比例条、同一天同一个状态的小彩蛋 */}
+      {!loading && rows.length > 0 && (
+        <section className="status-summary">
+          <h2 className="status-summary-title">这个月的我们</h2>
+          {people.length === 2 && (
+            <p className="status-headline">
+              {summary.together ? (
+                <>
+                  一起「{summary.together.label}」了 <strong className="status-num" style={{ color: statusColor(summary.together.value) }}>{summary.together.count}</strong> 天
+                </>
+              ) : (
+                '这个月还没有一样的状态'
+              )}
+            </p>
+          )}
+          {people.map((p) => {
+            const list = summary.perPerson[p.id] ?? []
+            const days = list.reduce((n, x) => n + x.count, 0)
+            return (
+              <div key={p.id} className="status-person">
+                <span className="status-person-head">
+                  <Avatar url={p.avatarUrl} name={p.name} size={24} />
+                  <span className="status-person-name">{p.name}</span>
+                  <span className="status-person-days">记了 {days} 天</span>
+                </span>
+                {days > 0 && (
+                  <>
+                    <span className="status-ratio" aria-hidden="true">
+                      {list.map((x) => (
+                        <span key={x.value} style={{ flex: x.count, background: x.color }} />
+                      ))}
+                    </span>
+                    <span className="status-legend">
+                      {list.map((x) => (
+                        <span key={x.value}>
+                          <span className="status-swatch" style={{ background: x.color }} aria-hidden="true" />
+                          {x.label} {x.count}
+                        </span>
+                      ))}
+                    </span>
+                  </>
+                )}
+              </div>
+            )
+          })}
+          {summary.sameDays.length > 0 && (
+            <div className="status-same">
+              <span className="status-same-label">同一天、同一个状态</span>
+              <span className="status-same-days">{summary.sameDays.map((d) => `${shortDay(d.day)}「${d.label}」`).join(' · ')}</span>
             </div>
-          ))}
+          )}
         </section>
       )}
     </div>

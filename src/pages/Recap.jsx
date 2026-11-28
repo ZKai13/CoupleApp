@@ -253,7 +253,7 @@ function Recap() {
     holdTimer.current = setTimeout(() => setPaused(true), 200)
   }
 
-  // 放开:很快、几乎没动 = "点一下",点左边三分之一回上一页,其他地方下一页;按住的就继续播
+  // 放开:很快(0.35 秒内)、几乎没动 = "点一下",点左边三分之一回上一页,其他地方下一页;按住的就继续播
   function pressEnd(e) {
     clearTimeout(holdTimer.current)
     setPaused(false)
@@ -261,7 +261,7 @@ function Recap() {
     pressRef.current = null
     if (!p || e.type !== 'pointerup') return
     const moved = Math.hypot(e.clientX - p.x, e.clientY - p.y)
-    if (moved > 10 || Date.now() - p.t > 250) return
+    if (moved > 10 || Date.now() - p.t > 350) return
     const box = trackRef.current.getBoundingClientRect()
     go(e.clientX - box.left < box.width / 3 ? index - 1 : index + 1)
   }

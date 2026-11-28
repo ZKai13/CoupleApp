@@ -35,3 +35,44 @@ export function statusLabel(value) {
   if (!value) return null
   return STATUSES.find((s) => s.value === value)?.label ?? OLD_MOODS[value] ?? value
 }
+
+// 每个状态的颜色(CSS 变量,深色模式会换)。自己写的、以前的心情:灰色
+const STATUS_COLORS = {
+  class: 'var(--status-class)',
+  study: 'var(--status-study)',
+  work: 'var(--status-work)',
+  eating: 'var(--status-eating)',
+  commute: 'var(--status-commute)',
+  gym: 'var(--status-gym)',
+  rest: 'var(--status-rest)',
+}
+export function statusColor(value) {
+  return STATUS_COLORS[value] ?? 'var(--status-other)'
+}
+
+// 这个月的总结:每个人每个状态几天(多的在前)、两个人同一天同一个状态的日子
+// rows:[{ user_id, day, mood }];ids:两个人的 id(顺序就是画面上的顺序)
+export function monthSummary(rows, ids) {
+  const perPerson = {}
+  for (const id of ids) {
+    const n = {}
+    for (const r of rows) if (r.user_id === id && r.mood) n[r.mood] = (n[r.mood] ?? 0) + 1
+    perPerson[id] = Object.entries(n)
+      .map(([value, count]) => ({ value, label: statusLabel(value), count, color: statusColor(value) }))
+      .sort((a, b) => b.count - a.count)
+  }
+  const sameDays = []
+  if (ids.length === 2) {
+    const byDay = {}
+    for (const r of rows) (byDay[r.day] ??= {})[r.user_id] = r.mood
+    for (const [day, m] of Object.entries(byDay)) {
+      if (m[ids[0]] && m[ids[0]] === m[ids[1]]) sameDays.push({ day, value: m[ids[0]], label: statusLabel(m[ids[0]]) })
+    }
+    sameDays.sort((a, b) => a.day.localeCompare(b.day))
+  }
+  // 一起最常的那个状态
+  const together = {}
+  for (const s of sameDays) together[s.value] = (together[s.value] ?? 0) + 1
+  const top = Object.entries(together).sort((a, b) => b[1] - a[1])[0]
+  return { perPerson, sameDays, together: top ? { value: top[0], label: statusLabel(top[0]), count: top[1] } : null }
+}

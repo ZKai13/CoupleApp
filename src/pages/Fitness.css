@@ -160,3 +160,319 @@
   border: none;
   cursor: pointer;
 }
+
+/* ---- 我 / 我们 / ta ---- */
+.fit-tabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 16px;
+  padding: 4px;
+  background: var(--surface-strong);
+  border-radius: var(--radius-full);
+}
+
+.fit-tab {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+
+.fit-tab.is-on {
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface-raised);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.fit-num {
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+.fit-muted-small {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.fit-card {
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: 20px;
+}
+
+.fit-card-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.fit-card-head strong {
+  color: var(--ink);
+}
+
+/* ---- 连续几周:胭脂色大卡片 + 小火苗 ---- */
+.fit-streak {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  color: var(--on-primary);
+  background: var(--primary);
+  border-radius: 24px;
+}
+
+.fit-streak-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fit-streak-label {
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.fit-streak-num {
+  font-size: 44px;
+  line-height: 1;
+}
+
+.fit-streak-unit {
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ---- 这个星期:7 个圈,练了的填满打勾 ---- */
+.fit-week {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 16px;
+}
+
+.fit-week-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+
+.fit-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.fit-day-dot {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--on-primary);
+  background: var(--surface-soft);
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 2px var(--hairline);
+}
+
+.fit-day.is-done .fit-day-dot {
+  background: var(--primary);
+  box-shadow: none;
+}
+
+.fit-day.is-today:not(.is-done) .fit-day-dot {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.fit-day.is-future .fit-day-dot {
+  opacity: 0.5;
+}
+
+.fit-day-w {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ---- 这个月练了哪里 ---- */
+.fit-parts-month {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 16px;
+}
+
+.fit-part-row {
+  display: grid;
+  grid-template-columns: 40px 1fr 28px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.fit-part-row .fit-num {
+  text-align: right;
+}
+
+.fit-part-track {
+  height: 8px;
+  overflow: hidden;
+  background: var(--surface-strong);
+  border-radius: var(--radius-full);
+}
+
+.fit-part-track span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  border-radius: var(--radius-full);
+  transform-origin: left;
+  animation: fit-grow 500ms var(--ease-out) both;
+}
+
+@keyframes fit-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.fit-stale {
+  font-size: 12px;
+  color: var(--primary-ink);
+}
+
+/* ---- 最近的打卡 ---- */
+.fit-section {
+  margin: 24px 4px 10px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.fit-empty {
+  padding: 8px 4px;
+}
+
+.fit-recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fit-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+}
+
+.fit-recent-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fit-recent-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.fit-recent-parts {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.fit-recent-note {
+  font-size: 14px;
+}
+
+.fit-cheer-quick {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.fit-cheer-quick svg {
+  fill: currentColor;
+}
+
+/* ---- 我们:两张卡并排 + 月历上下半格 ---- */
+.fit-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.fit-pair-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+}
+
+.fit-pair-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fit-pair-num {
+  font-size: 32px;
+  line-height: 1;
+}
+
+.fit-both {
+  margin-top: 10px;
+}
+
+.fit-both strong {
+  color: var(--ink);
+}
+
+.fit-swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fit-tab {
+    transition: none;
+  }
+
+  .fit-part-track span {
+    animation: none;
+  }
+}
