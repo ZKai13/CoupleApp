@@ -463,7 +463,34 @@ function Home() {
         </>
       )}
 
-      {/* 饮食:一行小字 + 细细的进度条(点了去饮食页),右边小相机直接拍一餐 */}
+      {/* 快捷入口:一排小药丸,左右滑;每个直接打开那一页的"新增" */}
+      <nav className="home-quick" aria-label="快捷入口">
+        <Link to="/expenses?do=add" className="home-quick-pill">
+          <Icon name="wallet" size={18} />
+          记一笔
+        </Link>
+        <button className="home-quick-pill" onClick={() => foodInputRef.current?.click()}>
+          <Icon name="camera" size={18} />
+          拍一餐
+        </button>
+        <Link to="/fitness?do=add" className="home-quick-pill">
+          <Icon name="dumbbell" size={18} />
+          健身打卡
+        </Link>
+        <Link to="/savings?do=add" className="home-quick-pill">
+          <Icon name="piggy" size={18} />
+          存一笔
+        </Link>
+        {partner && (
+          <Link to="/notes" className="home-quick-pill">
+            <Icon name="note" size={18} />
+            写纸条
+          </Link>
+        )}
+        <input ref={foodInputRef} type="file" accept="image/*" hidden onChange={pickMealPhoto} />
+      </nav>
+
+      {/* 饮食:一行小字 + 细细的进度条(点了去饮食页) */}
       {food && (
         <section className="home-food">
           <Link to="/food" className="home-food-info">
@@ -480,10 +507,6 @@ function Home() {
               </span>
             )}
           </Link>
-          <button className="home-food-shoot" onClick={() => foodInputRef.current?.click()} aria-label="拍一餐">
-            <Icon name="camera" size={18} />
-          </button>
-          <input ref={foodInputRef} type="file" accept="image/*" hidden onChange={pickMealPhoto} />
         </section>
       )}
 

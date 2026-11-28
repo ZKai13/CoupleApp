@@ -4,8 +4,9 @@ import { haptic } from '../lib/haptic'
 import { useRealtime } from '../lib/useRealtime'
 import { monthDayLabel } from '../lib/dates'
 import { useProfile } from '../lib/ProfileContext'
-import { goalProgress } from '../lib/savings'
+import { goalProgress, projectFull } from '../lib/savings'
 import { vanish } from '../lib/vanish'
+import { useQuickAction } from '../lib/quickAction'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import Sheet from '../components/Sheet'
@@ -22,6 +23,47 @@ function money(cents) {
 
 
 const toCents = (value) => Math.round(parseFloat(value) * 100)
+
+// 预计存满:今年的写「3 月」,明年以后写「2027 年 3 月」
+function etaLabel(date) {
+  const m = `${date.getMonth() + 1} 月`
+  return date.getFullYear() === new Date().getFullYear() ? m : `${date.getFullYear()} 年 ${m}`
+}
+
+// 两种颜色的圆环:先是我存的那段,接着是 ta 存的那段(me / them 是 0~100)
+function SplitRing({ size, stroke, me, them, label, children }) {
+  const r = (size - stroke) / 2
+  const c = 2 * Math.PI * r
+  const gap = me > 0 && them > 0 ? Math.min(4, c * 0.01) : 0 // 两段中间留一点缝
+  const meLen = Math.max(0, (Math.min(100, me) / 100) * c - gap)
+  const themLen = Math.max(0, (Math.min(100 - me, them) / 100) * c - gap)
+  const mid = size / 2
+  const arc = (len, offset, cls) =>
+    len > 0 && (
+      <circle
+        className={`savings-ring-arc ${cls}`}
+        cx={mid}
+        cy={mid}
+        r={r}
+        fill="none"
+        strokeWidth={stroke}
+        strokeLinecap="round"
+        strokeDasharray={`${len} ${c}`}
+        strokeDashoffset={-offset}
+        transform={`rotate(-90 ${mid} ${mid})`}
+      />
+    )
+  return (
+    <span className="savings-ring" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+        <circle cx={mid} cy={mid} r={r} fill="none" stroke="var(--surface-strong)" strokeWidth={stroke} />
+        {arc(meLen, 0, 'is-me')}
+        {arc(themLen, (me / 100) * c + gap / 2, 'is-them')}
+      </svg>
+      {children && <span className="savings-ring-center">{children}</span>}
+    </span>
+  )
+}
 
 
 // 一起存钱:定目标,两个人各自存进去,进度条上看得到谁存了多少
@@ -150,49 +192,84 @@ function Savings() {
     if (goal) await syncDone(goal, next)
   }
 
-  function card(goal) {
+  // 最上面那个大的:最近有人存过的目标(都没存过就用最早的)
+  const lastActivity = (g) => Math.max(new Date(g.created_at).getTime(), ...deposits.filter((d) => d.goal_id === g.id).map((d) => new Date(d.created_at).getTime()))
+  const featured = active.length ? active.reduce((a, b) => (lastActivity(b) > lastActivity(a) ? b : a)) : null
+  const rest = active.filter((g) => g !== featured)
+
+  // 首页快捷入口「存一笔」:存进最上面那个目标;还没有目标就先建一个
+  useQuickAction(goals !== null, () => (featured ? open('deposit', featured) : open('goal')))
+
+  function hero(goal) {
     const p = goalProgress(goal, deposits, user.id)
+    const eta = projectFull(goal, deposits)
+    const pct = Math.floor((p.total / goal.target_cents) * 100)
     return (
       <article
         key={goal.id}
-        className={`savings-card${p.full ? ' is-full' : ''}`}
+        className="savings-card savings-hero"
         data-vanish={`goal-${goal.id}`}
         role="button"
         tabIndex={0}
         onClick={() => open('detail', goal)}
         onKeyDown={(e) => e.key === 'Enter' && open('detail', goal)}
       >
-        <div className="savings-card-top">
-          <h2 className="savings-title">{goal.title}</h2>
-          {p.full && <Seal number="100%" unit="存满了" size={64} stamp={stampId === goal.id} className="savings-seal" />}
-        </div>
-        <p className="savings-amount">
-          <span className="savings-currency">RM</span>
-          {money(p.total)}
-          <span className="savings-target"> / {money(goal.target_cents)}</span>
+        <h2 className="savings-title">{goal.title}</h2>
+        <SplitRing size={200} stroke={16} me={p.mePct} them={p.themPct} label={`存了 ${Math.max(0, pct)}%`}>
+          <span className="savings-muted">存了</span>
+          <span className="savings-hero-amount">RM{money(p.total)}</span>
+          <span className="savings-muted">
+            / RM{money(goal.target_cents)} · {Math.max(0, pct)}%
+          </span>
+        </SplitRing>
+        <p className="savings-split">
+          <span className="savings-dot is-me" />我 RM{money(p.byMe)}
+          <span className="savings-dot is-them" />
+          {other} RM{money(p.byThem)}
         </p>
-        <div className="savings-track" aria-hidden="true">
-          <span className="savings-fill is-me" style={{ width: `${p.mePct}%` }} />
-          <span className="savings-fill is-them" style={{ width: `${p.themPct}%` }} />
-        </div>
-        <div className="savings-bottom">
-          <p className="savings-split">
-            <span className="savings-dot is-me" />我 {money(p.byMe)}
-            <span className="savings-dot is-them" />
-            {other} {money(p.byThem)}
+        {eta && (
+          <p className="savings-eta">
+            照这个速度,大约 <b>{etaLabel(eta)}</b> 就能存满
           </p>
-          {!p.full && (
-            <button
-              className="savings-add"
-              onClick={(e) => {
-                e.stopPropagation()
-                open('deposit', goal)
-              }}
-            >
-              存一笔
-            </button>
-          )}
-        </div>
+        )}
+        <button
+          className="sheet-primary savings-full"
+          onClick={(e) => {
+            e.stopPropagation()
+            open('deposit', goal)
+          }}
+        >
+          存一笔
+        </button>
+      </article>
+    )
+  }
+
+  function row(goal) {
+    const p = goalProgress(goal, deposits, user.id)
+    const pct = Math.max(0, Math.floor((p.total / goal.target_cents) * 100))
+    return (
+      <article
+        key={goal.id}
+        className={`savings-card savings-row-card${p.full ? ' is-full' : ''}`}
+        data-vanish={`goal-${goal.id}`}
+        role="button"
+        tabIndex={0}
+        onClick={() => open('detail', goal)}
+        onKeyDown={(e) => e.key === 'Enter' && open('detail', goal)}
+      >
+        <SplitRing size={52} stroke={6} me={p.mePct} them={p.themPct} />
+        <span className="savings-row-text">
+          <span className="savings-row-title">{goal.title}</span>
+          <span className="savings-muted">
+            RM{money(p.total)} / RM{money(goal.target_cents)}
+          </span>
+        </span>
+        {p.full ? (
+          <Seal number="100%" unit="存满了" size={56} stamp={stampId === goal.id} className="savings-seal" />
+        ) : (
+          <span className="savings-row-pct">{pct}%</span>
+        )}
       </article>
     )
   }
@@ -224,11 +301,17 @@ function Savings() {
         )
       ) : (
         <>
-          <div className="savings-list">{active.map(card)}</div>
+          {featured && <div className="savings-list">{hero(featured)}</div>}
+          {rest.length > 0 && (
+            <>
+              <h2 className="savings-section">其他目标</h2>
+              <div className="savings-list">{rest.map(row)}</div>
+            </>
+          )}
           {done.length > 0 && (
             <>
               <h2 className="savings-section">存满了</h2>
-              <div className="savings-list">{done.map(card)}</div>
+              <div className="savings-list">{done.map(row)}</div>
             </>
           )}
         </>

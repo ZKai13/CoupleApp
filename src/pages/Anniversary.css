@@ -5,48 +5,64 @@
   padding: 0 var(--gutter) 104px; /* 底部多留一截,不被右下角的 + 挡住 */
 }
 
-/* 最大的一块:整个设计里唯一"字很大"的地方 */
-.anniv-hero {
-  padding: 48px 0 40px;
-  text-align: center;
-}
-
-.anniv-hero-label {
-  font-size: 16px;
-  color: var(--muted);
-}
-
-.anniv-hero-number {
-  font-family: var(--font-display);
-  margin: 4px 0;
-  font-size: 64px;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -1px;
-}
-
-.anniv-hero-unit {
-  margin-left: 4px;
-  font-size: 22px;
-  font-weight: 500;
-  letter-spacing: 0;
-}
-
-.anniv-hero-date {
-  font-size: 14px;
-  color: var(--muted);
-}
-
-/* 印章 + "再过 N 天" 并排居中 */
-.anniv-hero-milestone {
+/* 最上面:下一个日子的倒数卡,整页唯一一块大红色 */
+.anniv-next {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  margin-top: 20px;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--body);
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 22px;
+  color: var(--on-primary);
+  background: var(--primary);
+  border-radius: var(--radius-xl);
+}
+
+.anniv-next-label {
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.anniv-next-title {
+  font-size: 20px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.anniv-next.is-today .anniv-next-title {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.anniv-next-count {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.anniv-next-small {
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+.anniv-next-number {
+  font-family: var(--font-display);
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.anniv-next-unit {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.anniv-next-skeleton {
+  height: 168px;
+  margin-top: 12px;
+  border-radius: var(--radius-xl);
 }
 
 .anniv-empty-knot {
@@ -60,10 +76,8 @@
   color: var(--error);
 }
 
-/* 其他纪念日 */
 .anniv-section-title {
-  padding-bottom: 4px;
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 600;
   letter-spacing: -0.18px;
   line-height: 1.2;
@@ -75,65 +89,125 @@
   color: var(--muted);
 }
 
-.anniv-list {
+.anniv-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 28px 4px 14px;
+}
+
+.anniv-muted {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* 时间线:左边一条竖线,走过的是红色,以后的是浅灰 */
+.anniv-story {
+  position: relative;
   margin: 0;
-  padding: 0;
+  padding: 0 0 0 28px;
   list-style: none;
 }
 
-.anniv-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--hairline-soft);
+.anniv-story-item {
+  position: relative;
 }
 
-/* 名字、日期、还有几天,合成一个大按钮,整块都能点(删除在修改面板里) */
-.anniv-item-main {
-  flex: 1;
-  min-width: 0;
+/* 每一项自己画它下面那一段线,所以颜色能分"走过的 / 还没到的" */
+.anniv-story-item::before {
+  content: '';
+  position: absolute;
+  left: -19px;
+  top: 14px;
+  bottom: -14px;
+  width: 2px;
+  background: var(--hairline);
+}
+
+.anniv-story-item.is-done::before {
+  background: var(--primary);
+}
+
+.anniv-story-item:last-child::before {
+  display: none;
+}
+
+.anniv-story-main {
+  width: 100%;
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   min-height: 48px;
-  padding: 0;
+  padding: 0 0 18px;
   font: inherit;
   color: inherit;
   text-align: left;
   background: none;
   border: none;
+}
+
+button.anniv-story-main {
   cursor: pointer;
 }
 
-.anniv-item-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
+.anniv-dot {
+  position: absolute;
+  left: -25px;
+  top: 3px;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 4px var(--canvas);
 }
 
-.anniv-item-title {
+.is-now .anniv-dot {
+  left: -27px;
+  top: 1px;
+  width: 18px;
+  height: 18px;
+  background: var(--surface-soft);
+  border: 3px solid var(--primary);
+}
+
+.is-next .anniv-dot {
+  background: var(--canvas);
+  border: 2px solid var(--muted);
+}
+
+.anniv-story-date {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.anniv-story-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 16px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.anniv-item-date {
-  font-size: 14px;
-  color: var(--muted);
+.is-now .anniv-story-title {
+  font-weight: 700;
 }
 
-.anniv-item-left {
-  flex: none;
-  font-size: 14px;
+.is-next .anniv-story-title {
   font-weight: 500;
 }
 
-/* 就是今天:用唯一的红色强调一下 */
-.anniv-item-left.is-today {
-  color: var(--primary);
+.anniv-story-sub {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.is-now .anniv-story-sub {
+  color: var(--primary-ink);
 }
 
 /* 修改纪念日面板:名字、日期、保存按钮上下排,撑满整行 */
@@ -158,9 +232,4 @@
   cursor: pointer;
 }
 
-/* 还在加载:"在一起第 __ 天"的数字先用灰块占位 */
-.anniv-days-skeleton {
-  display: inline-block;
-  width: 2.2em;
-  border-radius: var(--radius-md);
-}
+

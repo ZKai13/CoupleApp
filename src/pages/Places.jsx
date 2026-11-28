@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { resizeToFit } from '../lib/image'
@@ -58,10 +59,19 @@ function Places() {
   // 照片放在私人存储桶,每张都要领"临时门票"网址才能显示
   const photoUrls = useSignedUrls('wishlist', items.filter((p) => p.photo).map((p) => p.photo))
 
+  // 从回忆的地图点进来:/map?open=地方编号,一进来就打开那个地方
+  const [searchParams] = useSearchParams()
+  const openRef = useRef(searchParams.get('open'))
+
   async function loadItems() {
     const { data, error } = await supabase.from('places').select('*').order('created_at', { ascending: false })
     if (error) setError(error.message)
-    else setItems(data)
+    else {
+      setItems(data)
+      const wanted = openRef.current && data.find((p) => p.id === openRef.current)
+      openRef.current = null
+      if (wanted) view(wanted)
+    }
     setLoaded(true)
   }
 

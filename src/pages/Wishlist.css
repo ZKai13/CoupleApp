@@ -39,29 +39,41 @@
   }
 }
 
-/* 页面底部多留一截,最后一张卡片滚到底时不会被右下角的 + 和骰子挡住 */
+/* 页面底部多留一截,最后一张卡片滚到底时不会被右下角的 + 挡住 */
 .wish-page {
-  padding-bottom: 168px;
+  padding-bottom: 104px;
 }
 
+/* 一起吃过几家 + 抽一家 */
+.wish-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
 
-/* "今天吃什么":比 + 小一圈的圆按钮,正好叠在 + 的正上面(中心对齐,所以往右挪 4px)。
-   白底加细边,看起来是"次要"的,粉色的 + 才是主要的 */
-.wish-dice {
-  position: fixed;
-  z-index: 2;
-  right: calc(max(var(--gutter), calc((100vw - 600px) / 2 + var(--gutter))) + 4px);
-  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 12px + 56px + 12px);
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  font-size: 24px;
-  line-height: 1;
-  background: var(--surface-raised);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-full);
-  box-shadow: var(--shadow);
+.wish-summary b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.wish-draw {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary-ink);
+  background: none;
+  border: none;
   cursor: pointer;
 }
 
@@ -88,11 +100,21 @@
 }
 
 /* ---- 心愿卡片 ---- */
+/* 瀑布流:两列,各自往下排 */
+.wish-masonry {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: start;
+  margin-top: 4px;
+}
+
 .wish-list {
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin: 16px 0 0;
+  gap: 10px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -126,28 +148,53 @@
   cursor: pointer;
 }
 
-/* 照片铺满卡片宽度,16:10;卡片的圆角会把它的上面两个角裁圆 */
+/* 照片铺满卡片宽度,高度跟着照片(瀑布流);太高太矮都裁一下。卡片圆角把上面两个角裁圆 */
+.wish-photo-wrap {
+  position: relative;
+  display: block;
+  background: var(--surface-strong);
+}
+
 .wish-photo {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 10;
+  min-height: 110px;
+  max-height: 240px;
   object-fit: cover;
 }
 
+/* 贴在照片右上角:价位,或者"吃过了" */
+.wish-tag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface-soft) 90%, transparent);
+  border-radius: var(--radius-full);
+}
+
+.wish-tag.is-done {
+  color: var(--on-primary);
+  background: var(--primary);
+}
+
 .wish-name {
-  padding: 16px 16px 0;
-  font-size: 16px;
+  padding: 12px 12px 0;
+  font-size: 15px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 /* 有照片时,名字离照片近一点 */
-.wish-photo + .wish-name {
-  padding-top: 12px;
+.wish-photo-wrap + .wish-name {
+  padding-top: 10px;
 }
 
 .wish-location {
-  padding: 0 16px;
+  padding: 0 12px;
   overflow: hidden;
   font-size: 14px;
   color: var(--muted);
@@ -159,14 +206,16 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px 16px;
+  gap: 6px;
+  padding: 10px 12px 12px;
 }
 
 /* "标记吃过了":没勾时是描边小药丸,勾了变成淡粉底 + 对勾 */
 .wish-done {
-  height: 36px;
-  padding: 0 16px;
-  font-size: 14px;
+  height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+  white-space: nowrap;
   font-weight: 500;
   color: var(--ink);
   background: var(--surface-raised);
@@ -182,7 +231,7 @@
 }
 
 .wish-section-label {
-  margin: 32px 0 0;
+  margin: 28px 0 10px;
   padding-left: 4px;
   font-size: 14px;
   font-weight: 500;
@@ -372,10 +421,10 @@
 
 /* 卡片上的"RM40-60 · Bangsar" */
 .wish-meta {
-  padding: 0 16px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--ink);
+  padding: 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 /* 包在容器里的输入框(比如地区)也要撑满整行,和名字、位置一样宽 */

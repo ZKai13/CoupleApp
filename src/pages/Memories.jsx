@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { resizeToFit } from '../lib/image'
 import { useSignedUrls } from '../lib/storage'
@@ -10,6 +10,7 @@ import './Shopping.css'
 import './Wishlist.css'
 import './Memories.css'
 import { Icon } from '../components/Graphics'
+import { PlacesMap } from '../components/PlaceMaps'
 import { vanish } from '../lib/vanish'
 import Sheet, { SheetClose } from '../components/Sheet'
 
@@ -28,6 +29,23 @@ const TAGS = ['日常', '旅行', '特别时刻', '美食']
 // 卡片上的日期:2026.10.27
 const dayLabel = (dateStr) => dateStr.replaceAll('-', '.')
 
+// 相册按月分组:[{ month: '2026-11', items }],新的月份在前(items 已经是新的在前)
+function byMonth(list) {
+  const groups = []
+  for (const item of list) {
+    const month = item.happened_on.slice(0, 7)
+    const last = groups[groups.length - 1]
+    if (last?.month === month) last.items.push(item)
+    else groups.push({ month, items: [item] })
+  }
+  return groups
+}
+
+const monthTitle = (month) => {
+  const [y, m] = month.split('-').map(Number)
+  return `${y} 年 ${m} 月`
+}
+
 function Memories() {
   const [items, setItems] = useState([])
   const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
@@ -37,6 +55,9 @@ function Memories() {
   const [searchParams] = useSearchParams()
   const [viewingId, setViewingId] = useState(() => searchParams.get('open'))
   const [tagFilter, setTagFilter] = useState(null) // 筛选:只看这个标签(null = 全部)
+  const [view, setView] = useState('album') // 'album' = 相册,'map' = 地图(恋爱地图里"去过"的地方)
+  const [places, setPlaces] = useState(null) // 去过的地方;null = 还没拿(第一次切到地图才拿)
+  const navigate = useNavigate()
 
   // 添加/编辑面板。editing:正在改的那条;新建时是 { isNew: true }。null = 没开
   const [editing, setEditing] = useState(null)
@@ -78,6 +99,19 @@ function Memories() {
 
     return () => supabase.removeChannel(channel)
   }, [])
+
+  // 第一次切到地图:拿恋爱地图里去过的地方
+  useEffect(() => {
+    if (view !== 'map' || places) return
+    supabase
+      .from('places')
+      .select('id, name, lat, lng, status')
+      .eq('status', 'been')
+      .then(({ data, error }) => {
+        if (error) setError(error.message)
+        setPlaces(data ?? [])
+      })
+  }, [view, places])
 
   // 打开全屏后,直接滑到点的那一张
   useEffect(() => {
@@ -213,20 +247,35 @@ function Memories() {
     <div className="shopping-page mem-page">
       <TopNav title="回忆" back />
 
+      <div className="wish-segmented mem-tabs" role="tablist" aria-label="怎么看">
+        {[
+          { value: 'album', label: '相册' },
+          { value: 'map', label: '地图' },
+        ].map((t) => (
+          <button
+            key={t.value}
+            role="tab"
+            aria-selected={view === t.value}
+            className={`wish-segment${view === t.value ? ' is-on' : ''}`}
+            onClick={() => setView(t.value)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
       {error && <p className="shopping-error" role="alert">出错了:{error}</p>}
 
-      {/* 还在加载:时间线照样画出来,每个小圆点后面先放一张灰色卡片 */}
-      {!loaded && (
-        <ul className="mem-list" aria-hidden="true">
-          {[0, 1, 2].map((i) => (
-            <li key={i} className="mem-item">
-              <span className="skeleton mem-skeleton" />
-            </li>
+      {/* 还在加载:先放六格灰色的方块 */}
+      {view === 'album' && !loaded && (
+        <ul className="mem-grid mem-grid-skeleton" aria-hidden="true">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <li key={i} className="skeleton mem-skeleton" />
           ))}
         </ul>
       )}
 
-      {loaded && items.length === 0 && !error && (
+      {view === 'album' && loaded && items.length === 0 && !error && (
         <div className="shopping-empty">
           <span className="gfx-polaroid shopping-empty-heart memories-empty-polaroid">
             <span className="gfx-polaroid-blank" />
@@ -235,7 +284,7 @@ function Memories() {
         </div>
       )}
 
-      {usedTags.length > 0 && (
+      {view === 'album' && usedTags.length > 0 && (
         <div className="wish-chips mem-filters" role="group" aria-label="标签">
           <button className={`wish-chip${!activeTag ? ' is-on' : ''}`} onClick={() => setTagFilter(null)}>
             全部
@@ -253,28 +302,45 @@ function Memories() {
         </div>
       )}
 
-      <ul className="mem-list">
-        {visible.map((item) => (
-          <li key={item.id} className="mem-item" data-vanish={`mem-${item.id}`}>
-            <button className="mem-card" onClick={() => setViewingId(item.id)}>
-              <span className="mem-text">
-                <span className="mem-top">
-                  <span className="mem-date">{dayLabel(item.happened_on)}</span>
-                  {item.tag && <span className="mem-tag">{item.tag}</span>}
-                </span>
-                <span className="mem-title">{item.title}</span>
-                {item.description && <span className="mem-desc">{item.description}</span>}
-              </span>
-              {item.photos.length > 0 && (
-                <span className="mem-cover">
-                  <img src={photoUrls[item.photos[0]]} alt="" loading="lazy" />
-                  {item.photos.length > 1 && <span className="mem-count">{item.photos.length}</span>}
-                </span>
-              )}
-            </button>
-          </li>
-        ))}
-      </ul>
+      {view === 'map' ? (
+        <div className="mem-map">
+          {places === null ? (
+            <span className="skeleton mem-map-skeleton" aria-hidden="true" />
+          ) : (
+            <>
+              <PlacesMap places={places} selectedId={null} onSelect={(id) => navigate(`/map?open=${id}`)} />
+              <span className="mem-map-count">一起去过 {places.length} 个地方</span>
+            </>
+          )}
+        </div>
+      ) : (
+        byMonth(visible).map((group) => (
+          <section key={group.month} className="mem-month">
+            <div className="mem-month-head">
+              <h2 className="mem-month-title">{monthTitle(group.month)}</h2>
+              <span className="mem-month-count">{group.items.length} 个回忆</span>
+            </div>
+            <ul className="mem-grid">
+              {group.items.map((item) => (
+                <li key={item.id} data-vanish={`mem-${item.id}`}>
+                  <button
+                    className={`mem-tile${item.photos.length ? '' : ' is-text'}`}
+                    onClick={() => setViewingId(item.id)}
+                    aria-label={`${dayLabel(item.happened_on)} ${item.title}`}
+                  >
+                    {item.photos.length > 0 && <img src={photoUrls[item.photos[0]]} alt="" loading="lazy" />}
+                    {item.photos.length > 1 && <span className="mem-count">{item.photos.length}</span>}
+                    <span className="mem-tile-label">
+                      <span className="mem-tile-date">{item.happened_on.slice(5).replace('-', '/')}</span>
+                      <span className="mem-tile-title">{item.title}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
 
       <button className="fab" onClick={() => openSheet(null)} aria-label="添加回忆">
         <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
