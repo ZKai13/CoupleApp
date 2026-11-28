@@ -179,9 +179,14 @@ function parseReceiptResponse(text) {
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta'
+// 先问又快又不容易塞车的轻量版(实测大约 1 秒);它忙不过来才问大一点的 flash。
+// 以前先问 gemini-3.5-flash:常常回"太多人在用",等一下、再问、再换备用,一轮下来要等很久
+const FAST_MODEL = Deno.env.get('GEMINI_FAST_MODEL') || 'gemini-3.5-flash-lite'
 const MODEL = Deno.env.get('GEMINI_MODEL') || 'gemini-3.5-flash'
-// 主要的模型忙不过来时的备用:Google 的"最新 flash"别名
-const FALLBACK_MODEL = 'gemini-flash-latest'
+// 都忙的时候最后再试:Google 的"最新轻量版"别名
+const FALLBACK_MODEL = 'gemini-flash-lite-latest'
+// 每一次最多等几毫秒:模型卡住时不要让人一直等,直接换下一个
+const ATTEMPT_MS = 20_000
 
 // 允许网页从别的网址(Vercel)来叫这个小程序
 const CORS = {
@@ -230,26 +235,30 @@ Deno.serve(async (req) => {
     contents: [{ parts: [{ inline_data: { mime_type: mimeType, data: image } }, { text: task === 'receipt' ? RECEIPT_PROMPT : foodPrompt(note) }] }],
     generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
   })
-  const models = MODEL === FALLBACK_MODEL ? [MODEL] : [MODEL, FALLBACK_MODEL]
+  // 依序问,重复的名字只问一次。太忙(503/500)、卡太久、名字停用(404)就马上换下一个,不再等
+  const models = [...new Set([FAST_MODEL, MODEL, FALLBACK_MODEL])]
   let res: Response | null = null
   let data: any = null
   let busy = false // 有没有遇过"太忙"
-  attempts: for (const model of models) {
-    for (let tryNo = 0; tryNo < 2; tryNo++) {
+  for (const model of models) {
+    try {
       res = await fetch(`${GEMINI_API}/models/${model}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body,
+        signal: AbortSignal.timeout(ATTEMPT_MS),
       })
-      data = await res.json().catch(() => null)
-      if (res.ok) break attempts
-      console.error('Gemini 出错', model, res.status, data)
-      if (res.status === 503 || res.status === 500) busy = true
-      if (res.status !== 503 && res.status !== 500) break // 其他错误(额度、名字不对)再问也一样
-      if (tryNo === 0) await new Promise((r) => setTimeout(r, 1500)) // 只在"同一个模型再问一次"之前等
+    } catch (err) {
+      console.error('Gemini 太久没回', model, err)
+      busy = true
+      res = null
+      continue
     }
-    // 名字不对(404)或一直很忙:换下一个模型
-    if (res && res.status !== 404 && res.status !== 503 && res.status !== 500) break
+    data = await res.json().catch(() => null)
+    if (res.ok) break
+    console.error('Gemini 出错', model, res.status, data)
+    if (res.status === 503 || res.status === 500) busy = true
+    // 额度用完(429)或其他错误:换模型也可能一样,但不同模型的额度是分开算的,还是试下一个
   }
   if (!res || !res.ok) {
     const status = res?.status ?? 0
@@ -260,7 +269,7 @@ Deno.serve(async (req) => {
         : busy
           ? 'Gemini 现在太忙了,过一两分钟再试'
           : status === 404
-            ? `模型 ${MODEL} 停用了,去 Supabase Secrets 把 GEMINI_MODEL 换成新的`
+            ? `模型 ${FAST_MODEL} / ${MODEL} 停用了,去 Supabase Secrets 把 GEMINI_FAST_MODEL / GEMINI_MODEL 换成新的`
             : `Gemini 出错了(${status})`
     return json({ error: reason }, 502)
   }
