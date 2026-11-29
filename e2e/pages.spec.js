@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test'
 import { HER, ME, dayStr, mockSupabase } from './mock.js'
 
-const ROUTES = ['/', '/expenses', '/analysis', '/notes', '/shopping', '/anniversary', '/feedback', '/wishlist', '/wishes', '/memories', '/moods', '/question', '/dates', '/fitness', '/food', '/savings', '/daily', '/quiz', '/recap', '/letters', '/calendar']
+const ROUTES = ['/map', '/', '/expenses', '/analysis', '/notes', '/shopping', '/anniversary', '/feedback', '/wishlist', '/wishes', '/memories', '/moods', '/question', '/dates', '/fitness', '/food', '/savings', '/daily', '/quiz', '/recap', '/letters', '/calendar']
 
 const LONG = '这是一个非常非常长的名字用来测试会不会把版面挤坏掉的标题啊啊啊'
 const NOSPACE = 'SuperLongUnbreakableWordWithoutAnySpacesAtAll_1234567890'
@@ -27,6 +27,11 @@ function worstCase() {
     quiz_rounds: [{ id: 'q', questions: [1, 2, 3, 4, 5], created_by: HER, created_at: now }],
     quiz_answers: [{ round_id: 'q', user_id: HER, mine: [0, 1, 2, 3, 0], guess: [1, 1, 1, 1, 1] }, { round_id: 'q', user_id: ME, mine: [1, 1, 0, 0, 0], guess: [0, 1, 2, 0, 0] }],
     letters: [{ id: 'L', from_user: HER, to_user: ME, body: LONG, open_on: dayStr(), opened_at: null, created_at: now }],
+    wishlist_items: [...Array(5)].map((_, i) => ({ id: `wi${i}`, name: i % 2 ? LONG : NOSPACE, category: 'food', price_range: '80+', area: NOSPACE, location: LONG, photo_url: i % 2 ? 'x?v=1' : null, is_done: i === 4, added_by: ME, created_at: now })),
+    memories: [...Array(5)].map((_, i) => ({ id: `m${i}`, title: i % 2 ? LONG : NOSPACE, happened_on: dayStr(), photos: i % 2 ? ['a/1.jpg', 'a/2.jpg'] : [], tag: '旅行', description: LONG, created_at: now })),
+    places: [{ id: 'p', name: LONG, lat: 3.1, lng: 101.6, status: 'been', tips: [], created_at: now }],
+    meals: [{ id: 'm', user_id: ME, eaten_at: now, name: LONG, grams: 300, kcal: 2640, protein: 30, carbs: 80, fat: 20 }],
+    workouts: [{ id: 'w', user_id: ME, day: dayStr(), parts: ['chest', 'back', 'legs', 'arms', 'shoulders'], note: LONG, photos: [], workout_cheers: [], created_at: now }],
     calendar_events: [{ id: 'c', title: '期末考试周超级长的名字测试测试', kind: 'exam', start_day: dayStr(), end_day: dayStr(), created_by: ME }],
   }
 }

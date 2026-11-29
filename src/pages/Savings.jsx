@@ -217,15 +217,23 @@ function Savings() {
         <h2 className="savings-title">{goal.title}</h2>
         <SplitRing size={200} stroke={16} me={p.mePct} them={p.themPct} label={`存了 ${Math.max(0, pct)}%`}>
           <span className="savings-muted">存了</span>
-          <span className="savings-hero-amount">RM{money(p.total)}</span>
+          {/* 数字越长字越小,一定放得进圆环 */}
+          <span className={`savings-hero-amount${money(p.total).length > 8 ? ' is-long' : money(p.total).length > 5 ? ' is-mid' : ''}`}>
+            RM{money(p.total)}
+          </span>
           <span className="savings-muted">
             / RM{money(goal.target_cents)} · {Math.max(0, pct)}%
           </span>
         </SplitRing>
         <p className="savings-split">
-          <span className="savings-dot is-me" />我 RM{money(p.byMe)}
-          <span className="savings-dot is-them" />
-          {other} RM{money(p.byThem)}
+          {/* 圆点和名字包在一起,名字很长换行时圆点不会落单 */}
+          <span className="savings-who">
+            <span className="savings-dot is-me" />我 RM{money(p.byMe)}
+          </span>
+          <span className="savings-who">
+            <span className="savings-dot is-them" />
+            {other} RM{money(p.byThem)}
+          </span>
         </p>
         {eta && (
           <p className="savings-eta">

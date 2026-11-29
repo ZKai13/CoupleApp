@@ -342,7 +342,8 @@ function Home() {
         <section className="home-card" aria-hidden="true">
           <h2 className="home-card-title">
             <Knot width={26} />
-            今日一问</h2>
+            今日一问
+          </h2>
           <span className="skeleton home-question-skeleton" />
           <span className="skeleton home-hint-skeleton" />
         </section>
@@ -352,7 +353,8 @@ function Home() {
         <Link to="/question" className="home-card home-question">
           <h2 className="home-card-title">
             <Knot width={26} />
-            今日一问</h2>
+            今日一问
+          </h2>
           <p className="home-next-title">{question.text}</p>
           <p className="home-question-hint">
             {question.answered.includes(user.id)
@@ -429,7 +431,9 @@ function Home() {
           {next && !celebrate && (
             <Link to={next.to} className={`home-next${next.left <= SOON ? ' is-soon' : ''}`}>
               {next.left === 0 ? <Doodle kind="sparkle" size={14} /> : <Doodle kind="heart" size={13} />}
-              {next.title} · {next.left === 0 ? '就是今天' : `${next.left} 天`}
+              {/* 名字太长:名字用"…"截掉,天数一定看得到 */}
+              <span className="home-next-name">{next.title}</span>
+              <span className="home-next-left">· {next.left === 0 ? '就是今天' : `${next.left} 天`}</span>
             </Link>
           )}
         </div>
@@ -568,7 +572,8 @@ function Home() {
         <Link to={`/recap?days=${milestone}`} className="home-card home-recap">
           <h2 className="home-card-title">
             <Knot width={26} />
-            我们的前 {milestone} 天</h2>
+            我们的前 {milestone} 天
+          </h2>
           <p className="home-next-title">一起回头看看</p>
         </Link>
       )}
@@ -578,7 +583,8 @@ function Home() {
         <Link to={`/recap?year=${recapYear}`} className="home-card home-recap">
           <h2 className="home-card-title">
             <Knot width={26} />
-            {recapYear} 年度回顾</h2>
+            {recapYear} 年度回顾
+          </h2>
           <p className="home-next-title">这一年的我们</p>
         </Link>
       )}
@@ -591,7 +597,8 @@ function Home() {
         <section className="home-card">
           <h2 className="home-card-title">
             <Knot width={26} />
-            那年今天</h2>
+            那年今天
+          </h2>
           {onThisDay.map((m) => (
             <Link key={m.id} to={`/memories?open=${m.id}`} className="home-memory">
               {m.photos.length > 0 && (
