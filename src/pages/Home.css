@@ -127,7 +127,7 @@
 }
 
 .home-miss-row .home-miss-mine {
-  width: 52px;
+  width: 64px;
 }
 
 .home-miss {
@@ -174,11 +174,22 @@
 }
 
 .home-miss-mine-number {
-  margin-top: -4px; /* 心的上半部比较宽,数字往上一点才在正中间 */
+  margin-top: -6px; /* 心的上半部比较宽,数字往上一点才在正中间 */
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 800;
   color: var(--ink);
+}
+
+/* 三位数、四位数:字小一点,才不会碰到心的线 */
+.home-miss-mine-number.is-3 {
+  font-size: 16px;
+  letter-spacing: -0.03em;
+}
+
+.home-miss-mine-number.is-4 {
+  font-size: 13px;
+  letter-spacing: -0.03em;
 }
 
 .home-miss-mine-label {

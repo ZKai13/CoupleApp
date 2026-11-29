@@ -98,7 +98,7 @@ function DailyPhotos() {
 
       {/* 拍立得照片墙:新的一天在最上面,两个人的照片并排、歪歪地贴着;没拍的那一边是虚线框。
           key={month}:换月份时整块换新的,新的一个月从翻过来的那一边滑进来 */}
-      <div key={month} className={`daily-wall-days${slide ? (slide < 0 ? ' from-left' : ' from-right') : ''}`}>
+      <div key={month} className={`daily-wall-days stagger-in${slide ? (slide < 0 ? ' from-left' : ' from-right') : ''}`}>
         {rows === null &&
           [0, 1].map((i) => (
             <div key={i} className="daily-day" aria-hidden="true">

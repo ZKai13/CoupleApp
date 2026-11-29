@@ -498,8 +498,12 @@ function Home() {
           </button>
           {/* 今天点了几次:数字写在一颗手绘的心里面 */}
           <p className="home-miss-mine">
-            <Doodle kind="heart" size={50} className="home-miss-heart-outline" />
-            <span ref={missCountRef} className="home-miss-mine-number">
+            <Doodle kind="heart" size={64} className="home-miss-heart-outline" />
+            {/* 数字越长字越小:三位数、四位数也在心里面 */}
+            <span
+              ref={missCountRef}
+              className={`home-miss-mine-number${shownMine >= 1000 ? ' is-4' : shownMine >= 100 ? ' is-3' : ''}`}
+            >
               {shownMine}
             </span>
             <span className="home-miss-mine-label">今天</span>

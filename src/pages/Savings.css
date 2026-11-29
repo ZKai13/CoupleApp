@@ -182,8 +182,9 @@
   display: block;
 }
 
+/* 打开页面:从 0 画到现在的进度;存了一笔:从原来的长度画到新的长度 */
 .savings-ring-arc {
-  transition: stroke-dasharray 700ms var(--ease-out), stroke-dashoffset 700ms var(--ease-out);
+  transition: stroke-dasharray 600ms var(--ease-out), stroke-dashoffset 600ms var(--ease-out);
 }
 
 .savings-ring-arc.is-me,

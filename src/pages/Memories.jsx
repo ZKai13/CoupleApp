@@ -13,6 +13,8 @@ import { Icon } from '../components/Graphics'
 import { PlacesMap } from '../components/PlaceMaps'
 import { vanish } from '../lib/vanish'
 import Sheet, { SheetClose } from '../components/Sheet'
+import SegmentPill from '../components/SegmentPill'
+import { useEnterAnimation, useSwapIn } from '../lib/motion'
 
 const MAX_PHOTOS = 9
 
@@ -49,6 +51,8 @@ const monthTitle = (month) => {
 function Memories() {
   const [items, setItems] = useState([])
   const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
+  // 刚新增的那一项:从小一点长出来(打开页面时原本就有的不动)
+  useEnterAnimation(items, loaded, 'mem-')
   const [error, setError] = useState('')
   // 正在看哪一条(存编号而不是整条:对方改了这条,实时同步后这里看到的也是新的)。
   // 从首页"那年今天"点进来时,网址是 /memories?open=编号,一进来就打开那条
@@ -56,6 +60,8 @@ function Memories() {
   const [viewingId, setViewingId] = useState(() => searchParams.get('open'))
   const [tagFilter, setTagFilter] = useState(null) // 筛选:只看这个标签(null = 全部)
   const [view, setView] = useState('album') // 'album' = 相册,'map' = 地图(恋爱地图里"去过"的地方)
+  // 换分页:白色底块滑过去,下面的内容淡进来
+  const tabsRef = useSwapIn(view)
   const [places, setPlaces] = useState(null) // 去过的地方;null = 还没拿(第一次切到地图才拿)
   const navigate = useNavigate()
 
@@ -247,7 +253,8 @@ function Memories() {
     <div className="shopping-page mem-page">
       <TopNav title="回忆" back />
 
-      <div className="wish-segmented mem-tabs" role="tablist" aria-label="怎么看">
+      <div ref={tabsRef} className="seg-track wish-segmented mem-tabs" role="tablist" aria-label="怎么看">
+          <SegmentPill index={['album', 'map'].indexOf(view)} count={2} />
         {[
           { value: 'album', label: '相册' },
           { value: 'map', label: '地图' },
@@ -320,7 +327,7 @@ function Memories() {
               <h2 className="mem-month-title">{monthTitle(group.month)}</h2>
               <span className="mem-month-count">{group.items.length} 个回忆</span>
             </div>
-            <ul className="mem-grid">
+            <ul className="mem-grid stagger-in">
               {group.items.map((item) => (
                 <li key={item.id} data-vanish={`mem-${item.id}`}>
                   <button

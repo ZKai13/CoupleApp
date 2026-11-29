@@ -18,6 +18,8 @@ import { Knot } from '../components/Graphics'
 // 全屏看图的样式(wish-viewer)和想吃想看、回忆共用
 import './Wishlist.css'
 import './Food.css'
+import SegmentPill from '../components/SegmentPill'
+import { useSwapIn } from '../lib/motion'
 
 const round1 = (n) => Math.round(n * 10) / 10
 const GOALS = { gain: '增肌', lose: '减脂', maintain: '维持' }
@@ -91,6 +93,8 @@ const kcalText = (n) => Math.round(n).toLocaleString('en-US')
 function Food() {
   const { user, profile, partner, partnerName } = useProfile()
   const [whose, setWhose] = useState('me') // 'me' = 自己的,'us' = 我们的餐桌(两个人一起),'them' = 对方的(只能看)
+  // 换分页:白色底块滑过去,下面的内容淡进来
+  const tabsRef = useSwapIn(whose)
   const [meals, setMeals] = useState(null) // 最近 7 天两个人吃的;null = 还在加载
   const [goals, setGoals] = useState([]) // 两个人的每日目标
   const [error, setError] = useState('')
@@ -304,7 +308,8 @@ function Food() {
 
       {/* 我 / 我们 / ta */}
       {partner && (
-        <div className="food-tabs" role="tablist">
+        <div ref={tabsRef} className="seg-track food-tabs" role="tablist">
+          <SegmentPill index={['me', 'us', 'them'].indexOf(whose)} count={3} />
           {[
             { value: 'me', label: '我' },
             { value: 'us', label: '我们' },

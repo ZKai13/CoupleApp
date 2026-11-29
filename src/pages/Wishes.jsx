@@ -10,6 +10,8 @@ import Avatar from '../components/Avatar'
 import { dayLabel, timeLabel } from '../lib/dates'
 import './Wishes.css'
 import Sheet from '../components/Sheet'
+import SegmentPill from '../components/SegmentPill'
+import { useEnterAnimation, useSwapIn } from '../lib/motion'
 
 // 10/30 这样的短日期(实现的那天)
 function shortDate(iso) {
@@ -29,8 +31,12 @@ function Wishes() {
   const [stampingId, setStampingId] = useState(null) // 正在盖"实现了"印章的那一个
   const [items, setItems] = useState([])
   const [loaded, setLoaded] = useState(false)
+  // 刚新增的那一项:从小一点长出来(打开页面时原本就有的不动)
+  useEnterAnimation(items, loaded, 'wish-')
   const [error, setError] = useState('')
   const [whose, setWhose] = useState('mine') // 现在看谁的:'mine' = 我的,'theirs' = ta 的
+  // 换分页:白色底块滑过去,下面的内容淡进来
+  const tabsRef = useSwapIn(whose)
   const [editing, setEditing] = useState(null) // 正在写/改的心愿:{ isNew } 或者那一条
   const [title, setTitle] = useState('')
   const [note, setNote] = useState('')
@@ -233,7 +239,8 @@ function Wishes() {
       <TopNav title="小心愿" back />
 
       {/* 我的 / ta 的 */}
-      <div className="wishes-tabs" role="tablist">
+      <div ref={tabsRef} className="seg-track wishes-tabs" role="tablist">
+          <SegmentPill index={['mine', 'theirs'].indexOf(whose)} count={2} />
         {[
           { value: 'mine', label: '我的' },
           { value: 'theirs', label: `${other}的` },
@@ -276,7 +283,7 @@ function Wishes() {
             {list.length} 个心愿 · 实现了 <b>{done.length}</b> 个
           </p>
           {/* 还没实现的在前面,实现了的排后面 */}
-          <ul className="wishes-wall">{[...todo, ...done].map(renderItem)}</ul>
+          <ul className="wishes-wall stagger-in">{[...todo, ...done].map(renderItem)}</ul>
         </>
       )}
 
