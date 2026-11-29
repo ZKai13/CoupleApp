@@ -6,6 +6,7 @@ import { CATEGORIES } from '../lib/categories'
 import { PAYMENTS } from '../lib/payments'
 import TopNav from '../components/TopNav'
 import SkeletonRows from '../components/SkeletonRows'
+import CategoryIcon from '../components/CategoryIcon'
 import './Analysis.css'
 
 // 这一页用到的小工具(和记账页的写法一样,只是这里用不到别的功能,就不和它共用了)
@@ -18,6 +19,11 @@ function thisMonth() {
 // 分(整数)变成 "12.50" 这样给人看的元
 function yuan(cents) {
   return (cents / 100).toFixed(2)
+}
+
+// 大数字:加千分位,1286.4 → "1,286.40"
+function money(cents) {
+  return (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 // 竖条图上的金额:短一点放得下,1200 元写成 1.2K
@@ -123,6 +129,15 @@ function Analysis() {
 
   const diff = total - prevTotal
 
+  // 两个小数字:平均每天花多少(这个月算到今天,以前的月份算整个月)、花最多的那一天
+  const [y, mo] = month.split('-').map(Number)
+  const daysCounted = isCurrentMonth ? new Date().getDate() : new Date(y, mo, 0).getDate()
+  const perDay = total / daysCounted
+  const byDay = {}
+  currentRows.forEach((row) => (byDay[row.spent_on] = (byDay[row.spent_on] ?? 0) + row.amount_cents))
+  const topDay = Object.entries(byDay).sort((a, b) => b[1] - a[1])[0]
+  const maxCategory = byAmount[0]?.cents ?? 0
+
   return (
     <div className="analysis-page">
       <TopNav title="分析" backTo="/expenses" />
@@ -161,14 +176,37 @@ function Analysis() {
       {/* 这一页的主角:这个月一共花了多少,和上个月比 */}
       <section className="analysis-hero">
         {loaded ? (
-          <p className="analysis-total">RM{yuan(total)}</p>
+          <p className="analysis-total">
+            <span className="analysis-currency">RM</span>
+            {money(total)}
+          </p>
         ) : (
           <p className="analysis-total skeleton analysis-total-skeleton" aria-hidden="true">&nbsp;</p>
         )}
+        {/* 和上个月比:多花了是红色往上的箭头,少花了是绿色往下 */}
         {prevTotal > 0 && total > 0 && diff !== 0 && (
-          <p className="analysis-compare">
-            比上个月{diff > 0 ? '多' : '少'} RM{yuan(Math.abs(diff))}
+          <p className={`analysis-compare ${diff > 0 ? 'is-up' : 'is-down'}`}>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={diff > 0 ? 'M6 10V2M2.5 5.5L6 2l3.5 3.5' : 'M6 2v8M2.5 6.5L6 10l3.5-3.5'} />
+            </svg>
+            比上个月{diff > 0 ? '多' : '少'} RM{money(Math.abs(diff))}
           </p>
+        )}
+        {loaded && total > 0 && (
+          <div className="analysis-stats">
+            <div className="analysis-stat">
+              <span className="analysis-stat-label">平均每天</span>
+              <span className="analysis-stat-value">RM{money(Math.round(perDay))}</span>
+            </div>
+            {topDay && (
+              <div className="analysis-stat">
+                <span className="analysis-stat-label">
+                  花最多的一天 · {Number(topDay[0].slice(5, 7))}/{Number(topDay[0].slice(8))}
+                </span>
+                <span className="analysis-stat-value">RM{money(topDay[1])}</span>
+              </div>
+            )}
+          </div>
         )}
       </section>
 
@@ -231,10 +269,20 @@ function Analysis() {
                     aria-pressed={picked === s.slice}
                     onClick={() => setPicked(picked === s.slice ? null : s.slice)}
                   >
-                    <span className="analysis-dot" style={{ background: s.color }} />
-                    <span className="analysis-legend-name">{s.label}</span>
-                    <span className="analysis-legend-percent">{Math.round((s.cents / total) * 100)}%</span>
-                    <span className="analysis-legend-amount">RM{yuan(s.cents)}</span>
+                    {/* 分类图标(和记账页一样的圆角方块);名字下面一条细条,最多的那个是满的 */}
+                    <span className="analysis-legend-icon" style={{ background: `var(--cat-${s.value}, var(--cat-other))` }}>
+                      <CategoryIcon value={s.value} size={18} />
+                    </span>
+                    <span className="analysis-legend-main">
+                      <span className="analysis-legend-name">
+                        {s.label}
+                        <span className="analysis-legend-percent">{Math.round((s.cents / total) * 100)}%</span>
+                      </span>
+                      <span className="analysis-legend-track">
+                        <span style={{ width: `${(s.cents / maxCategory) * 100}%`, background: s.color }} />
+                      </span>
+                    </span>
+                    <span className="analysis-legend-amount">RM{money(s.cents)}</span>
                   </button>
                 </li>
               ))}
@@ -253,7 +301,7 @@ function Analysis() {
                       style={{ width: `${(p.cents / maxPayment) * 100}%` }}
                     />
                   </span>
-                  <span className="analysis-bar-amount">RM{yuan(p.cents)}</span>
+                  <span className="analysis-bar-amount">RM{money(p.cents)}</span>
                 </li>
               ))}
             </ul>

@@ -180,7 +180,7 @@ test('心愿清单:帮 ta 实现会盖"实现了"的章,再移到实现了', asy
   expect(updates(log, 'wishes')[0][2]).toMatchObject({ is_done: true, done_by: ME })
 })
 
-test('每天一张的照片墙:一个月排成日历,两个人都拍的那天斜斜分两半;点一格看大图', async ({ page }) => {
+test('每天一张的照片墙:拍立得一天一排,两个人并排;点一排看大图', async ({ page }) => {
   const errors = collectErrors(page)
   const today = dayStr()
   const first = `${today.slice(0, 7)}-01`
@@ -192,16 +192,17 @@ test('每天一张的照片墙:一个月排成日历,两个人都拍的那天斜
     ],
   })
   await page.goto('/daily')
-  await expect(page.locator('.daily-cell.is-both')).toHaveCount(1)
-  await expect(page.locator('.daily-cell:not(:disabled)')).toHaveCount(1) // 别的月份的照片不会混进来
-  await expect(page.locator('.daily-cell.is-today')).toHaveCount(1)
-  await page.locator('.daily-cell.is-both').click()
+  await expect(page.locator('.daily-pair.is-both')).toHaveCount(1)
+  await expect(page.locator('.daily-pair')).toHaveCount(1) // 别的月份的照片不会混进来
+  await expect(page.locator('.daily-summary')).toContainText('一起拍了 1 天')
+  await page.locator('.daily-pair.is-both').click()
   const sheet = page.getByRole('dialog')
   await expect(sheet.locator('.daily-viewer-caption')).toHaveText(['早餐', '上课'])
   await expect(sheet.getByRole('button', { name: '删掉这张' })).toHaveCount(1) // 只能删自己的
   await sheet.locator('.sheet-close').click()
   await page.getByRole('button', { name: '上个月' }).click()
-  await expect(page.locator('.daily-cell:not(:disabled)')).toHaveCount(0)
+  await expect(page.locator('.daily-pair')).toHaveCount(0)
+  await expect(page.locator('.daily-wall-empty')).toBeVisible()
   await expect(page.getByRole('button', { name: '下个月' })).toBeEnabled()
   expect(errors).toEqual([])
 })

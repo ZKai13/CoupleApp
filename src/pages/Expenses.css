@@ -268,10 +268,29 @@
   min-width: 0;
 }
 
+/* 一行里左右两头:名字 ↔ 金额,细节 ↔ 头像 */
+.expenses-item-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.expenses-item-line + .expenses-item-line {
+  align-items: center;
+  margin-top: 2px;
+}
+
 .expenses-item-title {
+  min-width: 0;
   font-size: 16px;
   font-weight: 600;
   overflow-wrap: anywhere;
+  /* 最多两行,再长就"…" */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .expenses-item-meta {
@@ -280,6 +299,7 @@
   align-items: center;
   gap: 4px;
   font-size: 12px;
+  min-width: 0;
   color: var(--muted);
 }
 
@@ -288,6 +308,8 @@
   font-family: var(--font-display);
   font-size: 16px;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 
