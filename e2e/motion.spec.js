@@ -11,12 +11,12 @@ test('分页:白色底块滑到点的那一个,下面的内容淡进来', async 
   const pill = page.locator('.food-tabs .seg-pill')
   const before = await pill.boundingBox()
   await page.getByRole('tab', { name: '我们' }).click()
-  await expect.poll(async () => (await pill.boundingBox()).x).toBeGreaterThan(before.x + 50) // 滑到第二个
-  // 白色底块和按钮一样宽
   const tab = await page.getByRole('tab', { name: '我们' }).boundingBox()
+  // 滑动要 200ms:等它滑完、停在"我们"那个按钮上(机器忙的时候会慢一点,所以用等的,不是马上量)
+  await expect.poll(async () => Math.abs((await pill.boundingBox()).x - tab.x)).toBeLessThan(2)
   const after = await pill.boundingBox()
-  expect(Math.abs(after.width - tab.width)).toBeLessThan(2)
-  expect(Math.abs(after.x - tab.x)).toBeLessThan(2)
+  expect(after.x).toBeGreaterThan(before.x + 50) // 真的从第一个滑到了第二个
+  expect(Math.abs(after.width - tab.width)).toBeLessThan(2) // 白色底块和按钮一样宽
   expect(errors).toEqual([])
 })
 

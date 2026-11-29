@@ -20,7 +20,7 @@
 - [x] `notify` ← `supabase/functions/notify/index.ts`(新功能的通知、早上提醒今天能开的信和到期的账单)
 
 ## 3. Supabase → Database → Webhooks:再建 4 个
-照 `supabase/PUSH_SETUP.md` 第 4 步的表格填(Type 选 Supabase Edge Functions → `notify`,Method POST,
+照 `docs/PUSH_SETUP.md` 第 4 步的表格填(Type 选 Supabase Edge Functions → `notify`,Method POST,
 HTTP Headers 加 `x-webhook-secret` = 和以前同一串暗号),只有下面这几格不一样:
 
 | Name | Table | Events |

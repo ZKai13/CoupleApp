@@ -116,7 +116,7 @@
 | 想你 | `miss_you.sql` |
 | 饮食、拍收据记账 | `meals.sql`,然后部署 Edge Function `food-estimate`(Secrets 放 `GEMINI_API_KEY`,可选 `GEMINI_MODEL`) |
 | 快捷指令自动记账 | `quick_expense.sql`,然后照 [SHORTCUTS_SETUP.md](SHORTCUTS_SETUP.md) 部署 `quick-expense` |
-| 通知 | `push.sql`,然后照 [supabase/PUSH_SETUP.md](../supabase/PUSH_SETUP.md) 设置 Edge Function 和 Webhook |
+| 通知 | `push.sql`,然后照 [PUSH_SETUP.md](PUSH_SETUP.md) 设置 Edge Function 和 Webhook |
 
 ### 安全
 
