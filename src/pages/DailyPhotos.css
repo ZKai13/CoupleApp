@@ -40,20 +40,6 @@
   cursor: default;
 }
 
-/* 照片墙:七格一排 */
-.daily-wall {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-}
-
-.daily-weekday {
-  padding-bottom: 4px;
-  font-size: 12px;
-  text-align: center;
-  color: var(--muted);
-}
-
 /* 换月份:新的一个月从翻过来的那一边滑进来(按"上个月"从左边,"下个月"从右边) */
 .daily-wall-days {
   margin-top: 4px;
@@ -77,96 +63,15 @@
 }
 
 /* 一天一格,直的长方形(像拍立得);没照片就是淡淡的底 */
-.daily-cell {
-  position: relative;
-  min-width: 0;
-  aspect-ratio: 3 / 4;
-  padding: 0;
-  overflow: hidden;
-  font: inherit;
-  background: var(--surface-soft);
-  border: none;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: transform 120ms var(--ease-out);
-}
-
-.daily-cell:disabled {
-  cursor: default;
-}
-
-.daily-cell:not(:disabled):active {
-  transform: scale(0.96);
-}
-
-.daily-cell-img {
-  position: absolute;
-  inset: 0;
-  background: var(--surface-strong);
-}
-
-.daily-cell-img img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* 两个人都拍了:斜斜切成两半,中间留一条细缝 */
-.daily-cell-img.is-first {
-  clip-path: polygon(0 0, 100% 0, 0 100%);
-}
-
-.daily-cell-img.is-second {
-  clip-path: polygon(100% 1.5px, 100% 100%, 1.5px 100%);
-}
-
-/* 日期数字:左下角;有照片时加一点阴影才看得清 */
-.daily-cell-date {
-  position: absolute;
-  left: 5px;
-  bottom: 3px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.daily-cell:not(:disabled) .daily-cell-date {
-  color: var(--on-photo);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-}
-
-/* 今天:主色的一圈 */
-.daily-cell.is-today {
-  box-shadow: inset 0 0 0 2px var(--primary);
-}
-
-.daily-cell.is-today .daily-cell-date {
-  color: var(--primary);
-}
-
-.daily-cell.is-today:not(:disabled) .daily-cell-date {
-  color: var(--on-photo);
-}
-
-/* 还没到的日子:更淡 */
-.daily-cell.is-future {
-  opacity: 0.45;
+.daily-day-photo + .daily-day-photo {
+  margin-top: 24px;
 }
 
 .daily-wall-empty {
   margin-top: 32px;
 }
 
-/* 点一格:那天两个人的大图,上下排 */
-.daily-day-photo + .daily-day-photo {
-  margin-top: 24px;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .daily-cell {
-    transition: none;
-  }
-
   .daily-wall-days.from-left,
   .daily-wall-days.from-right {
     animation: daily-wall-fade 150ms ease;
@@ -174,5 +79,155 @@
 
   @keyframes daily-wall-fade {
     from { opacity: 0; }
+  }
+}
+
+/* 这个月拍了几天 */
+.daily-summary {
+  margin: 4px 4px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.daily-summary b {
+  color: var(--ink);
+}
+
+/* ---- 拍立得照片墙 ---- */
+.daily-day {
+  margin-top: 24px;
+}
+
+.daily-day-date {
+  margin: 0 4px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.daily-day.is-today .daily-day-date {
+  color: var(--primary-ink);
+}
+
+/* 一天两张,并排;整排是一个按钮,点了看大图 */
+.daily-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  width: 100%;
+  padding: 6px 10px 10px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 一张拍立得:白边、下面留宽一点写字,顶上贴一段纸胶带,歪一点点 */
+.daily-polaroid {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 8px 10px;
+  background: var(--surface-raised);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(31, 26, 23, 0.1);
+  transition: transform 200ms var(--ease-out);
+}
+
+.daily-polaroid.is-left {
+  transform: rotate(-2.5deg);
+}
+
+.daily-polaroid.is-right {
+  transform: rotate(2deg) translateY(6px);
+}
+
+/* 每隔一天歪的方向反过来,整面墙看起来比较像手贴的 */
+.daily-pair.is-flip .daily-polaroid.is-left {
+  transform: rotate(1.5deg) translateY(4px);
+}
+
+.daily-pair.is-flip .daily-polaroid.is-right {
+  transform: rotate(-2deg);
+}
+
+.daily-pair:active .daily-polaroid {
+  transform: rotate(0deg) scale(0.98);
+}
+
+.daily-polaroid::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 46%;
+  height: 14px;
+  background: color-mix(in srgb, var(--primary) 28%, transparent);
+  transform: translateX(-50%) rotate(-4deg);
+}
+
+.daily-polaroid.is-right::after {
+  background: color-mix(in srgb, var(--her) 30%, transparent);
+  transform: translateX(-50%) rotate(5deg);
+}
+
+.daily-polaroid-img {
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--surface-strong);
+}
+
+.daily-polaroid-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.daily-polaroid-caption {
+  overflow: hidden;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--body);
+}
+
+/* 没拍的那一边:虚线框,不贴胶带 */
+.daily-polaroid.is-empty {
+  background: none;
+  box-shadow: none;
+  border: 1.5px dashed var(--hairline);
+}
+
+.daily-polaroid.is-empty::after {
+  display: none;
+}
+
+.daily-polaroid.is-empty .daily-polaroid-img {
+  background: none;
+}
+
+.daily-polaroid.is-empty .daily-polaroid-caption {
+  color: var(--muted);
+}
+
+.daily-date-skeleton {
+  display: block;
+  width: 96px;
+  height: 16px;
+  margin: 0 4px 12px;
+}
+
+.daily-polaroid-skeleton {
+  aspect-ratio: 0.82;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily-polaroid {
+    transition: none;
   }
 }

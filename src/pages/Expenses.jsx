@@ -1024,14 +1024,18 @@ function Expenses() {
                       </svg>
                     </span>
                     <div className="expenses-item-body">
-                      <p className="expenses-item-title">还款</p>
-                      <p className="expenses-item-meta">
-                        {payerIsMe ? `我还了${other}` : `${other}还了我`} · {timeLabel(row.created)}
-                      </p>
+                      <div className="expenses-item-line">
+                        <p className="expenses-item-title">还款</p>
+                        <span className="expenses-item-amount">RM{money(pay.amount_cents)}</span>
+                      </div>
+                      <div className="expenses-item-line">
+                        <p className="expenses-item-meta">
+                          {payerIsMe ? `我还了${other}` : `${other}还了我`} · {timeLabel(row.created)}
+                        </p>
+                        <Avatar url={getProfile(pay.payer)?.avatar_url} name={getProfile(pay.payer)?.name} size={20} />
+                      </div>
                     </div>
                   </div>
-                  <span className="expenses-item-amount">RM{yuan(pay.amount_cents)}</span>
-                  <Avatar url={getProfile(pay.payer)?.avatar_url} name={getProfile(pay.payer)?.name} size={32} />
                 </li>
               )
             }
@@ -1056,8 +1060,13 @@ function Expenses() {
                   <span className={`expenses-item-icon cat-${item.category}`}>
                     <CategoryIcon value={item.category} />
                   </span>
+                  {/* 两行:上面名字 + 金额,下面细节 + 谁付的(小头像)。名字再长也有整行的宽度可以用 */}
                   <div className="expenses-item-body">
-                    <p className="expenses-item-title">{item.title}</p>
+                    <div className="expenses-item-line">
+                      <p className="expenses-item-title">{item.title}</p>
+                      <span className="expenses-item-amount">RM{money(item.amount_cents)}</span>
+                    </div>
+                    <div className="expenses-item-line">
                     <p className="expenses-item-meta">
                       {item.queued && <span className="expenses-queued">等待送出 · </span>}
                       {getPayment(item.payment_method) && `${getPayment(item.payment_method).label} · `}
@@ -1066,12 +1075,11 @@ function Expenses() {
                       {item.fronted_cents > 0 && `垫 RM${yuan(item.fronted_cents)}${item.fronted_repaid_at ? ' 已还' : ''} · `}
                       {timeLabel(item.created_at)}
                     </p>
+                    {/* 付钱的人的小头像。要删除:点进去修改,在里面删 */}
+                    <Avatar url={payer?.avatar_url} name={payer?.name} size={20} />
+                    </div>
                   </div>
                 </div>
-                <span className="expenses-item-amount">RM{yuan(item.amount_cents)}</span>
-
-                {/* 最右边是付钱的人的头像。要删除:点进去修改,在里面删 */}
-                <Avatar url={payer?.avatar_url} name={payer?.name} size={32} />
               </li>
             )
           })}

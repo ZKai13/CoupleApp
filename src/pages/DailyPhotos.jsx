@@ -12,9 +12,8 @@ import { Knot } from '../components/Graphics'
 import '../components/DailyPhoto.css'
 import './DailyPhotos.css'
 
-// 每天一张的照片墙:一个月排成日历,每一格是那天的照片。
-// 两个人都拍了:一格斜斜分成两半(左上是 LEFT_USER_ID,和首页红线两端一样;右下是另一个人)。
-// 点一格看那天两个人的大图和那句话
+// 每天一张的照片墙:像贴在墙上的拍立得。一天一排,左边是 LEFT_USER_ID(和首页红线两端一样),右边是另一个人;
+// 没拍的那一边是一个虚线框。点一排看那天两个人的大图和那句话
 function DailyPhotos() {
   const { user, partner, getProfile } = useProfile()
   const today = todayStr()
@@ -26,7 +25,6 @@ function DailyPhotos() {
 
   const [y, m] = month.split('-').map(Number)
   const daysInMonth = new Date(y, m, 0).getDate()
-  const blanks = new Date(y, m - 1, 1).getDay() // 1 号是星期几:前面空几格
 
   function load() {
     supabase
@@ -66,6 +64,10 @@ function DailyPhotos() {
   }
 
   const picked = pickedDay ? byDay[pickedDay] : null
+  // 有照片的日子,新的在前
+  const days = Object.keys(byDay).sort().reverse()
+  const bothDays = days.filter((d) => byDay[d].left && byDay[d].right).length
+  const countOf = (id) => (rows ?? []).filter((r) => r.user_id === id).length
   const empty = rows !== null && rows.length === 0
 
   return (
@@ -87,41 +89,55 @@ function DailyPhotos() {
         </button>
       </div>
 
-      <div className="daily-wall">
-        {'日一二三四五六'.split('').map((w) => (
-          <span key={w} className="daily-weekday">
-            {w}
-          </span>
-        ))}
-      </div>
+      {/* 这个月拍了几天:一句话就好 */}
+      {rows !== null && rows.length > 0 && (
+        <p className="daily-summary">
+          一起拍了 <b>{bothDays}</b> 天 · {getProfile(leftId)?.name ?? ''} {countOf(leftId)} 张 · {getProfile(rightId)?.name ?? ''} {countOf(rightId)} 张
+        </p>
+      )}
 
-      {/* key={month}:换月份时整块换新的,新的一个月从翻过来的那一边滑进来 */}
-      <div key={month} className={`daily-wall daily-wall-days${slide ? (slide < 0 ? ' from-left' : ' from-right') : ''}`}>
-        {Array.from({ length: blanks }, (_, i) => (
-          <span key={`blank-${i}`} />
-        ))}
-        {Array.from({ length: daysInMonth }, (_, i) => {
-          const day = `${month}-${String(i + 1).padStart(2, '0')}`
+      {/* 拍立得照片墙:新的一天在最上面,两个人的照片并排、歪歪地贴着;没拍的那一边是虚线框。
+          key={month}:换月份时整块换新的,新的一个月从翻过来的那一边滑进来 */}
+      <div key={month} className={`daily-wall-days${slide ? (slide < 0 ? ' from-left' : ' from-right') : ''}`}>
+        {rows === null &&
+          [0, 1].map((i) => (
+            <div key={i} className="daily-day" aria-hidden="true">
+              <span className="skeleton daily-date-skeleton" />
+              <div className="daily-pair">
+                <span className="skeleton daily-polaroid-skeleton" />
+                <span className="skeleton daily-polaroid-skeleton" />
+              </div>
+            </div>
+          ))}
+        {days.map((day, i) => {
           const pair = byDay[day]
-          const photos = [pair?.left, pair?.right].filter(Boolean)
-          const future = day > today
           return (
-            <button
-              key={day}
-              type="button"
-              className={`daily-cell${photos.length === 2 ? ' is-both' : ''}${day === today ? ' is-today' : ''}${future ? ' is-future' : ''}${rows === null ? ' skeleton' : ''}`}
-              disabled={!photos.length}
-              aria-label={photos.length ? `${dayHeading(day)} 的照片` : undefined}
-              aria-hidden={future || undefined}
-              onClick={() => setPickedDay(day)}
-            >
-              {photos.map((p, k) => (
-                <span key={p.id} className={`daily-cell-img${photos.length === 2 ? (k === 0 ? ' is-first' : ' is-second') : ''}`} data-vanish={`daily-${p.id}`}>
-                  {urls[p.path] && <img src={urls[p.path]} alt="" loading="lazy" />}
-                </span>
-              ))}
-              <span className="daily-cell-date">{i + 1}</span>
-            </button>
+            <section key={day} className={`daily-day${day === today ? ' is-today' : ''}`}>
+              <h2 className="daily-day-date">{day === today ? '今天' : dayHeading(day)}</h2>
+              <button
+                type="button"
+                className={`daily-pair${pair.left && pair.right ? ' is-both' : ''}${i % 2 ? ' is-flip' : ''}`}
+                aria-label={`${dayHeading(day)} 的照片`}
+                onClick={() => setPickedDay(day)}
+              >
+                {[
+                  [leftId, pair.left],
+                  [rightId, pair.right],
+                ].map(([id, photo], k) =>
+                  photo ? (
+                    <span key={photo.id} className={`daily-polaroid is-${k ? 'right' : 'left'}`} data-vanish={`daily-${photo.id}`}>
+                      <span className="daily-polaroid-img">{urls[photo.path] && <img src={urls[photo.path]} alt="" loading="lazy" />}</span>
+                      <span className="daily-polaroid-caption">{photo.caption || getProfile(id)?.name}</span>
+                    </span>
+                  ) : (
+                    <span key={`none-${k}`} className={`daily-polaroid is-empty is-${k ? 'right' : 'left'}`}>
+                      <span className="daily-polaroid-img" />
+                      <span className="daily-polaroid-caption">{getProfile(id)?.name ?? ''} 没拍</span>
+                    </span>
+                  ),
+                )}
+              </button>
+            </section>
           )
         })}
       </div>
