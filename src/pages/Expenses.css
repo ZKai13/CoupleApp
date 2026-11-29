@@ -121,11 +121,6 @@
 }
 
 /* 三个选项排成一排,选中的变成主色 */
-.expenses-splits {
-  display: flex;
-  gap: 8px;
-}
-
 .expenses-split {
   flex: 1;
   height: 44px;

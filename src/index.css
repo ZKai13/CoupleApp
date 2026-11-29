@@ -46,6 +46,7 @@
   --status-rest: var(--chart-food);
   --status-other: var(--chart-rest);
   --her: #6e7c4f;
+  --online: #4f9a5e; /* 对方在线的小绿点 */
 
   /* 记账分类图标的底色(浅色模式:淡淡的暖色) */
   --cat-food: #f4e1e3;
@@ -243,6 +244,7 @@ input {
     --surface-strong: #2a2520;
     --skeleton: #2a2520;
     --her: #a9b784;
+    --online: #6fc480; /* 对方在线的小绿点 */
     --shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
     /* 图表分类颜色(深色模式:同样的八个色相,按深色底重新挑过深浅) */
     --chart-food: #c9566a;

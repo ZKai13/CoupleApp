@@ -7,11 +7,17 @@ import { vanish } from '../lib/vanish'
 import TopNav from '../components/TopNav'
 import Sheet from '../components/Sheet'
 import SkeletonRows from '../components/SkeletonRows'
-import { Envelope, Knot } from '../components/Graphics'
+import { Envelope, Knot, Seal } from '../components/Graphics'
 import './Letters.css'
 
 
 const daysLeft = (str) => daysBetween(today(), parseDate(str))
+
+// 卡片上的短日期:今年的写「12 月 21 日」,别的年份写「2027.8.19」
+function shortDate(str) {
+  const [y, m, d] = str.split('-').map(Number)
+  return y === today().getFullYear() ? `${m} 月 ${d} 日` : `${y}.${m}.${d}`
+}
 
 // 几个常用的打开日期:一个月后、半年后、一年后、下一个"在一起"纪念日
 function quickDates(mainDate) {
@@ -184,35 +190,39 @@ function Letters() {
           </div>
         )
       ) : (
-        <ul className="letters-list">
-          {list.map((l) => {
+        // 信封墙:一封信一张卡,两列。还没到日子的压一个"还有 N 天"的章;到日子了信封打开、露出信纸
+        <ul className="letters-list stagger-in">
+          {list.map((l, i) => {
             const left = daysLeft(l.open_on)
             const ready = tab === 'in' && !l.sealed && !l.opened_at
+            const opened = !l.sealed && (tab === 'in' ? Boolean(l.opened_at) : left <= 0)
             return (
-              <li key={l.id} data-vanish={`letter-${l.id}`}>
+              <li key={l.id} data-vanish={`letter-${l.id}`} style={{ '--tilt': `${i % 2 ? 1.5 : -1.5}deg` }}>
                 <button
-                  className={`letters-row${l.sealed ? ' is-sealed' : ''}${ready ? ' is-ready' : ''}`}
+                  className={`letters-row${l.sealed ? ' is-sealed' : ''}${ready ? ' is-ready' : ''}${opened ? ' is-opened' : ''}`}
                   disabled={l.sealed}
                   onClick={() => (tab === 'in' ? open(l) : setReading({ letter: l, animate: false }))}
                 >
-                  <Envelope width={64} className="letters-envelope" />
-                  <span className="letters-text">
-                    <span className="letters-title">
-                      {tab === 'in' ? (l.from_user === user.id ? '写给自己' : `${nameOf(l.from_user)}的信`) : formatDate(l.open_on)}
-                    </span>
-                    <span className="letters-meta">
-                      {l.sealed
-                        ? `${formatDate(l.open_on)} 才能打开 · 还有 ${left} 天`
-                        : tab === 'in'
-                          ? ready
-                            ? '可以打开了'
-                            : `${formatDate(l.open_on)} 打开`
-                          : l.opened_at
-                            ? `${other}看过了`
-                            : left > 0
-                              ? `还有 ${left} 天`
-                              : `${other}还没打开`}
-                    </span>
+                  <span className="letters-envelope-wrap">
+                    <Envelope width={112} open={ready || opened} className="letters-envelope" />
+                    {/* 还没到日子:倒数的章 */}
+                    {(l.sealed || (tab === 'out' && left > 0)) && <Seal number={left} unit="天" size={52} className="letters-seal" />}
+                  </span>
+                  <span className="letters-title">
+                    {tab === 'in' ? (l.from_user === user.id ? '写给自己' : `${nameOf(l.from_user)}的信`) : `给${l.to_user === user.id ? '自己' : other}`}
+                  </span>
+                  <span className="letters-meta">
+                    {l.sealed
+                      ? `${shortDate(l.open_on)} 才能打开`
+                      : tab === 'in'
+                        ? ready
+                          ? '可以打开了'
+                          : `${shortDate(l.open_on)} 打开`
+                        : l.opened_at
+                          ? `${other}看过了`
+                          : left > 0
+                            ? `${shortDate(l.open_on)} 打开`
+                            : `${other}还没打开`}
                   </span>
                 </button>
               </li>

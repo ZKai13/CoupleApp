@@ -54,8 +54,24 @@ export function Seal({ number, unit = '天', size = 84, stamp = false, className
   )
 }
 
-// 信封:小纸条用。封口是一颗爱心火漆印
-export function Envelope({ width = 108, className = '' }) {
+// 信封:小纸条用。封口是一颗爱心火漆印。
+// open = true:封口翻开,一张信纸从里面露出一截(时光胶囊"可以打开了")
+export function Envelope({ width = 108, open = false, className = '' }) {
+  if (open) {
+    return (
+      <svg className={`gfx-envelope is-open ${className}`} width={width} height={(width * 92) / 108} viewBox="0 -18 108 92" aria-hidden="true">
+        {/* 翻上去的封口 */}
+        <path d="M4 8 L54 -16 L104 8" fill="var(--canvas)" stroke="var(--ink)" strokeWidth="1.4" strokeLinejoin="round" />
+        {/* 露出来的信纸,上面几条横线 */}
+        <rect x="16" y="-6" width="76" height="46" rx="2" fill="var(--surface-raised)" stroke="var(--ink)" strokeWidth="1.2" />
+        <path d="M26 6h56M26 14h56M26 22h40" stroke="var(--hairline)" strokeWidth="1.4" strokeLinecap="round" />
+        {/* 信封前面那一片(盖住信纸下半截) */}
+        <path d="M4 8 L54 42 L104 8 V68 H4 Z" fill="var(--canvas)" stroke="var(--ink)" strokeWidth="1.4" strokeLinejoin="round" />
+        <circle cx="54" cy="52" r="7" fill="var(--primary)" />
+        <path d="M54 55.5s-3.2-1.9-3.2-4.3a1.8 1.8 0 0 1 3.2-1 1.8 1.8 0 0 1 3.2 1c0 2.4-3.2 4.3-3.2 4.3z" fill="var(--surface-soft)" />
+      </svg>
+    )
+  }
   return (
     <svg className={`gfx-envelope ${className}`} width={width} height={(width * 74) / 108} viewBox="0 0 108 74" aria-hidden="true">
       <path d="M4 8 h100 v60 h-100 z" fill="var(--canvas)" stroke="var(--ink)" strokeWidth="1.4" strokeLinejoin="round" />

@@ -15,6 +15,7 @@ import { vanish } from '../lib/vanish'
 import Sheet, { SheetClose } from '../components/Sheet'
 import SegmentPill from '../components/SegmentPill'
 import { useEnterAnimation, useSwapIn } from '../lib/motion'
+import { haptic } from '../lib/haptic'
 
 const MAX_PHOTOS = 9
 
@@ -264,7 +265,11 @@ function Memories() {
             role="tab"
             aria-selected={view === t.value}
             className={`wish-segment${view === t.value ? ' is-on' : ''}`}
-            onClick={() => setView(t.value)}
+            onClick={() => {
+                // 换到别的分页:轻轻震一下
+                if (t.value !== view) haptic()
+                setView(t.value)
+              }}
           >
             {t.label}
           </button>

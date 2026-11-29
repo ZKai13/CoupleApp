@@ -24,7 +24,7 @@ import { SurpriseGate } from '../components/Surprise'
 import './Home.css'
 
 function Home() {
-  const { user, profile, partner, displayName, partnerName } = useProfile()
+  const { user, profile, partner, displayName, partnerName, partnerOnline } = useProfile()
   const [items, setItems] = useState(null) // null = 还在加载
   const [onThisDay, setOnThisDay] = useState([]) // 往年的今天发生过的回忆
   // 那年今天的封面照片(私人存储桶,要领临时网址)
@@ -253,6 +253,13 @@ function Home() {
     partner && { id: partner.id, name: partnerName, avatarUrl: partner.avatar_url },
   ].filter(Boolean)
   if (partner && LEFT_USER_ID === partner.id) couple.reverse()
+  // 头像;对方现在开着 app 的话,右下角一个小绿点
+  const couplePerson = (i) => (
+    <span className="home-person">
+      <Avatar url={couple[i].avatarUrl} name={couple[i].name} size={36} />
+      {couple[i].id === partner?.id && partnerOnline && <span className="home-online" role="img" aria-label={`${partnerName} 在线`} />}
+    </span>
+  )
 
   // 今天是大日子(周年、第 100 天…):天数旁边盖一个印章。
   // 今天第一次打开首页时,数字从 0 跳到真的天数,跳完印章"啪"地盖下去(一年才几次,可以隆重一点)
@@ -399,11 +406,11 @@ function Home() {
           第 100 天、周年这种大日子才变回大数字 + 印章 */}
       <section className={`home-hero${celebrate ? '' : ' is-compact'}`}>
         <span className="home-couple" aria-label={couple.map((p) => p.name).join(' & ')}>
-          <Avatar url={couple[0].avatarUrl} name={couple[0].name} size={36} />
+          {couplePerson(0)}
           {couple[1] && (
             <>
               <RedThread draw={drawThread} />
-              <Avatar url={couple[1].avatarUrl} name={couple[1].name} size={36} />
+              {couplePerson(1)}
             </>
           )}
         </span>
