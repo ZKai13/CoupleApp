@@ -371,7 +371,7 @@ function Wishlist() {
 
   return (
     <div className="shopping-page wish-page">
-      <TopNav title="想吃想看" back />
+      <TopNav title="一起吃一起看" back />
 
       <div className="wish-segmented" role="tablist">
         {CATEGORIES.map((c) => (

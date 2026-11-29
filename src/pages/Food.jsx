@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { resizeToFit, toBase64 } from '../lib/image'
@@ -14,6 +15,8 @@ import TopNav from '../components/TopNav'
 import Avatar from '../components/Avatar'
 import Sheet from '../components/Sheet'
 import { Knot } from '../components/Graphics'
+// 全屏看图的样式(wish-viewer)和想吃想看、回忆共用
+import './Wishlist.css'
 import './Food.css'
 
 const round1 = (n) => Math.round(n * 10) / 10
@@ -91,6 +94,7 @@ function Food() {
   const [meals, setMeals] = useState(null) // 最近 7 天两个人吃的;null = 还在加载
   const [goals, setGoals] = useState([]) // 两个人的每日目标
   const [error, setError] = useState('')
+  const [bigPhoto, setBigPhoto] = useState(null) // 全屏看的那张照片的网址;null = 没开
 
   // 拍照估算的面板
   const fileInput = useRef(null)
@@ -366,7 +370,14 @@ function Food() {
                   data-vanish={`meal-${g.key}`}
                 >
                   <div className="food-polaroid">
-                    <div className="food-polaroid-photo">{g.photo_path && photoUrls[g.photo_path] && <img src={photoUrls[g.photo_path]} alt="" loading="lazy" />}</div>
+                    {/* 有照片:点一下全屏看整张 */}
+                    {g.photo_path && photoUrls[g.photo_path] ? (
+                      <button type="button" className="food-polaroid-photo is-zoom" onClick={() => setBigPhoto(photoUrls[g.photo_path])} aria-label={`看 ${g.name} 的大图`}>
+                        <img src={photoUrls[g.photo_path]} alt="" loading="lazy" />
+                      </button>
+                    ) : (
+                      <div className="food-polaroid-photo" />
+                    )}
                     <span className="food-polaroid-text">
                       <span className="food-polaroid-name">{g.name}</span>
                       <span className="food-num">{kcalText(g.kcal)}</span>
@@ -438,7 +449,14 @@ function Food() {
             <ul className="food-list">
               {list.map((g) => (
                 <li key={g.key} className="food-card food-meal" data-vanish={`meal-${g.key}`}>
-                  <span className="food-meal-photo">{g.photo_path && photoUrls[g.photo_path] && <img src={photoUrls[g.photo_path]} alt="" loading="lazy" />}</span>
+                  {/* 有照片:点一下全屏看整张 */}
+                  {g.photo_path && photoUrls[g.photo_path] ? (
+                    <button type="button" className="food-meal-photo is-zoom" onClick={() => setBigPhoto(photoUrls[g.photo_path])} aria-label={`看 ${g.name} 的大图`}>
+                      <img src={photoUrls[g.photo_path]} alt="" loading="lazy" />
+                    </button>
+                  ) : (
+                    <span className="food-meal-photo" />
+                  )}
                   <span className="food-meal-body">
                     <span className="food-meal-top">
                       <span className="food-meal-name">{g.name}</span>
@@ -703,6 +721,19 @@ function Food() {
           </div>
         </Sheet>
       )}
+      {/* 全屏看照片:整张都看得到(不裁切),点任何地方关掉 */}
+      {bigPhoto &&
+        createPortal(
+          <div className="wish-viewer" role="dialog" aria-modal="true" aria-label="大图" onClick={() => setBigPhoto(null)}>
+            <img src={bigPhoto} alt="" />
+            <button className="wish-viewer-close" aria-label="关闭" onClick={() => setBigPhoto(null)}>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M2 2l10 10M12 2L2 12" />
+              </svg>
+            </button>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

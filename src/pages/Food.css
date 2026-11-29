@@ -678,3 +678,30 @@
   font: inherit;
   font-size: 16px;
 }
+
+/* 有照片的缩略图是按钮:点一下全屏看 */
+.food-polaroid-photo.is-zoom {
+  width: 100%;
+}
+
+.food-meal-photo.is-zoom,
+.food-polaroid-photo.is-zoom {
+  display: block;
+  padding: 0;
+  border: none;
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms var(--ease-out);
+}
+
+.food-meal-photo.is-zoom:active,
+.food-polaroid-photo.is-zoom:active {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .food-meal-photo.is-zoom,
+  .food-polaroid-photo.is-zoom {
+    transition: none;
+  }
+}

@@ -50,82 +50,103 @@
 }
 
 /* 心愿列表:一张张细线边框的卡片 */
-.wishes-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 16px 0 0;
+.wishes-summary {
+  margin: 16px 4px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.wishes-summary b {
+  color: var(--ink);
+}
+
+/* 许愿卡墙:两列,每张歪一点点(--tilt 由 Wishes.jsx 给) */
+.wishes-wall {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 12px;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.wishes-item {
-  position: relative; /* 印章盖在卡片上面 */
+.wishes-card {
+  position: relative; /* 印章盖在卡片上 */
+  min-width: 0;
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 14px 12px;
   background: var(--surface-soft);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
+  box-shadow: 0 2px 8px rgba(31, 26, 23, 0.06);
+  transform: rotate(var(--tilt, 0deg));
 }
 
-/* 实现了的:淡一点,退到后面 */
-.wishes-item.is-done {
-  background: transparent;
+/* 实现了:淡粉色的卡 */
+.wishes-card.is-done {
+  background: color-mix(in srgb, var(--primary-soft) 60%, var(--surface-soft));
+  border-color: color-mix(in srgb, var(--primary) 18%, transparent);
 }
 
-.wishes-item.is-done .wishes-title {
-  color: var(--muted);
-}
-
-/* 左边文字那一块(自己的心愿是按钮,要把按钮样式清掉) */
-.wishes-main {
+.wishes-card-main {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 96px;
   padding: 0;
   font: inherit;
   color: inherit;
   text-align: left;
   background: none;
   border: none;
-}
-
-button.wishes-main {
   cursor: pointer;
 }
 
-.wishes-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+/* 星星:还没实现是空心,实现了涂满 */
+.wishes-star {
+  flex: none;
+  fill: none;
+  stroke: var(--primary);
+}
+
+.wishes-card.is-done .wishes-star {
+  fill: var(--primary);
 }
 
 .wishes-title {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .wishes-note {
-  font-size: 14px;
-  color: var(--body);
-  white-space: pre-wrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 
-/* 谁帮忙实现的 · 哪天 */
-.wishes-done-by {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  color: var(--primary-ink);
+/* 实现了的章:压在卡片右下角,歪一点 */
+.wishes-card-seal {
+  position: absolute;
+  right: -8px;
+  bottom: -10px;
+  --seal-bg: color-mix(in srgb, var(--primary-soft) 60%, var(--surface-soft));
+  pointer-events: none;
 }
 
-/* 帮 ta 实现:淡胭脂色底的小胶囊 */
 .wishes-grant {
   flex: none;
+  align-self: stretch;
   min-height: 36px;
   padding: 0 14px;
   font-size: 13px;
@@ -146,13 +167,6 @@ button.wishes-main {
   background: none;
   border: none;
   cursor: pointer;
-}
-
-.wishes-section {
-  margin-top: 28px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
 }
 
 .wishes-form {
@@ -308,12 +322,73 @@ button.wishes-main {
   background: var(--primary-disabled);
 }
 
-/* 帮 ta 实现的那一下:胭脂色的圆章盖在卡片右边(盖下去的动画在 Graphics.css 的 gfx-stamp) */
+/* 帮 ta 实现的那一下:章盖下来(盖下去的动画在 Graphics.css 的 gfx-stamp) */
 .wishes-stamp {
-  position: absolute;
-  top: 50%;
-  right: 18px;
-  margin-top: -36px;
   --seal-bg: var(--surface-soft);
+}
+
+/* ---- 点开:放大的许愿卡 ---- */
+.wishes-big-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 6px 8px;
+  padding: 18px;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 8px 24px rgba(31, 26, 23, 0.08);
+  transform: rotate(-0.8deg);
+}
+
+.wishes-big-card.is-done {
+  background: color-mix(in srgb, var(--primary-soft) 60%, var(--surface-soft));
+  border-color: color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.wishes-big-note {
+  font-size: 15px;
+  color: var(--body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.wishes-big-wavy {
+  display: block;
+  width: 100%;
+  height: 12px;
+  color: color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+.wishes-granted {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 72px; /* 右边留给大章 */
+}
+
+.wishes-granted-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.wishes-granted-who {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.wishes-granted-when {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.wishes-big-seal {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  --seal-bg: color-mix(in srgb, var(--primary-soft) 60%, var(--surface-soft));
   pointer-events: none;
 }

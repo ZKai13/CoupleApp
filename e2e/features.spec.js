@@ -169,7 +169,7 @@ test('年度回顾:有资料的那几页才出现,开头结尾一定有', async 
   expect(errors).toEqual([])
 })
 
-test('心愿清单:帮 ta 实现会盖"实现了"的章,再移到实现了', async ({ page }) => {
+test('小心愿:帮 ta 实现会盖"实现了"的章', async ({ page }) => {
   const tables = { wishes: [{ id: 'w1', title: '去看海边的日出', note: null, is_done: false, added_by: HER, done_by: null, done_at: null, created_at: new Date().toISOString() }], wish_comments: [] }
   const log = await mockSupabase(page, tables)
   await page.goto('/wishes')
