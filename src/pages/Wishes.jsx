@@ -5,7 +5,7 @@ import { useProfile } from '../lib/ProfileContext'
 import { vanish } from '../lib/vanish'
 import TopNav from '../components/TopNav'
 import SkeletonRows from '../components/SkeletonRows'
-import { Doodle, Icon, Knot, Seal } from '../components/Graphics'
+import { Icon, Knot, Seal, WavyDivider } from '../components/Graphics'
 import Avatar from '../components/Avatar'
 import { dayLabel, timeLabel } from '../lib/dates'
 import './Wishes.css'
@@ -17,7 +17,13 @@ function shortDate(iso) {
   return `${d.getMonth() + 1}/${d.getDate()}`
 }
 
-// 心愿清单:我和 ta 各自的心愿。只能写自己的;对方的心愿可以按"帮 ta 实现"
+// 星星(许愿卡左上角、右下角的 + 也是它)
+const STAR = 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z'
+
+// 等了几天才实现
+const waitedDays = (from, to) => Math.max(0, Math.round((new Date(to) - new Date(from)) / 86400000))
+
+// 小心愿:我和 ta 各自的心愿,一张一张的许愿卡。只能写自己的;对方的心愿可以按"帮 ta 实现"
 function Wishes() {
   const { user, partner, partnerName, getProfile } = useProfile()
   const [stampingId, setStampingId] = useState(null) // 正在盖"实现了"印章的那一个
@@ -176,46 +182,46 @@ function Wishes() {
     loadItems()
   }
 
-  function renderItem(item) {
+  // 一张许愿卡:左上一颗星星(实现了是实心的)、心愿、几句话、几条留言;
+  // 实现了的卡变成淡粉色,右下角盖一个"实现了"的章。对方的心愿下面有"帮 ta 实现"
+  function renderItem(item, i) {
     const mine = item.added_by === user.id
-    const helper = item.done_by === user.id ? '我' : other
     const count = comments.filter((c) => c.wish_id === item.id).length
-    const body = (
-      <span className="wishes-text">
-        <span className="wishes-title">{item.title}</span>
-        {item.note && <span className="wishes-note">{item.note}</span>}
-        {count > 0 && (
-          <span className="wishes-comment-count">
-            <Icon name="chat" size={14} /> {count} 条留言
-          </span>
-        )}
-        {item.is_done && (
-          <span className="wishes-done-by">
-            <Doodle kind="check" size={14} />
-            {helper} 帮忙实现 · {shortDate(item.done_at)}
-          </span>
-        )}
-      </span>
-    )
+    const stamping = stampingId === item.id
     return (
-      <li key={item.id} className={`wishes-item${item.is_done ? ' is-done' : ''}`} data-vanish={`wish-${item.id}`}>
-        {stampingId === item.id && <Seal number="实现" unit="了" size={72} stamp className="wishes-stamp" />}
+      <li
+        key={item.id}
+        className={`wishes-card${item.is_done ? ' is-done' : ''}`}
+        style={{ '--tilt': `${[-1.4, 1.1, 0.9, -1, -0.7, 1.3][i % 6]}deg` }}
+        data-vanish={`wish-${item.id}`}
+      >
         {/* 点一下打开:看留言、留言;自己的心愿在里面还可以改 */}
-        <button type="button" className="wishes-main" onClick={() => openView(item)} aria-label={`打开 ${item.title}`}>
-          {body}
+        <button type="button" className="wishes-card-main" onClick={() => openView(item)} aria-label={`打开 ${item.title}`}>
+          <svg className="wishes-star" width="22" height="22" viewBox="0 0 24 24" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+            <path d={STAR} />
+          </svg>
+          <span className="wishes-title">{item.title}</span>
+          {item.note && <span className="wishes-note">{item.note}</span>}
+          {count > 0 && (
+            <span className="wishes-comment-count">
+              <Icon name="chat" size={13} /> {count} 条留言
+            </span>
+          )}
         </button>
-        {/* 对方的心愿:帮 ta 实现;实现了的(谁的都一样)可以改回来 */}
-        {!mine && !item.is_done && stampingId !== item.id && (
-          <button type="button" className="wishes-grant" onClick={() => {
+        {(item.is_done || stamping) && (
+          <Seal number="实现了" unit={item.done_at ? shortDate(item.done_at) : ''} size={64} stamp={stamping} className={`wishes-card-seal${stamping ? ' wishes-stamp' : ''}`} />
+        )}
+        {/* 对方的心愿:帮 ta 实现 */}
+        {!mine && !item.is_done && !stamping && (
+          <button
+            type="button"
+            className="wishes-grant"
+            onClick={() => {
               haptic()
               toggleDone(item)
-            }}>
+            }}
+          >
             帮{other}实现
-          </button>
-        )}
-        {item.is_done && item.done_by === user.id && (
-          <button type="button" className="wishes-undo" onClick={() => toggleDone(item)}>
-            撤回
           </button>
         )}
       </li>
@@ -224,7 +230,7 @@ function Wishes() {
 
   return (
     <div className="wishes-page">
-      <TopNav title="心愿清单" back />
+      <TopNav title="小心愿" back />
 
       {/* 我的 / ta 的 */}
       <div className="wishes-tabs" role="tablist">
@@ -247,15 +253,15 @@ function Wishes() {
       {/* 只能写自己的心愿,所以 + 只在"我的"出现 */}
       {whose === 'mine' && (
         <button className="fab" onClick={openAdd} aria-label="写一个心愿">
-          <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="M8 2v12M2 8h12" />
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+            <path d={STAR} />
           </svg>
         </button>
       )}
 
       {error && <p className="wishes-error" role="alert">出错了:{error}</p>}
 
-      {!loaded && <SkeletonRows count={4} height={64} className="wishes-list" />}
+      {!loaded && <SkeletonRows count={4} height={120} className="wishes-wall" />}
 
       {loaded && list.length === 0 && (
         <div className="gfx-empty">
@@ -264,12 +270,13 @@ function Wishes() {
         </div>
       )}
 
-      {todo.length > 0 && <ul className="wishes-list">{todo.map(renderItem)}</ul>}
-
-      {done.length > 0 && (
+      {list.length > 0 && (
         <>
-          <h2 className="wishes-section">实现了 · {done.length}</h2>
-          <ul className="wishes-list">{done.map(renderItem)}</ul>
+          <p className="wishes-summary">
+            {list.length} 个心愿 · 实现了 <b>{done.length}</b> 个
+          </p>
+          {/* 还没实现的在前面,实现了的排后面 */}
+          <ul className="wishes-wall">{[...todo, ...done].map(renderItem)}</ul>
         </>
       )}
 
@@ -277,15 +284,41 @@ function Wishes() {
       {viewing && (
         <Sheet title={viewing.title} onClose={() => setViewingId(null)}>
           <div className="wishes-view">
-            {viewing.note && <p className="wishes-note">{viewing.note}</p>}
-            <p className="wishes-view-meta">
-              {viewing.added_by === user.id ? '我的心愿' : `${other}的心愿`}
-              {viewing.added_by === user.id && (
-                <button type="button" className="wishes-edit-link" onClick={() => openEdit(viewing)}>
-                  编辑
-                </button>
+            {/* 放大的许愿卡:实现了就盖一个大章,写谁帮忙实现、等了几天 */}
+            <div className={`wishes-big-card${viewing.is_done ? ' is-done' : ''}`}>
+              <p className="wishes-view-meta">
+                {viewing.added_by === user.id ? '我的心愿' : `${other}的心愿`} · {shortDate(viewing.created_at)} 许的
+                {viewing.added_by === user.id && (
+                  <button type="button" className="wishes-edit-link" onClick={() => openEdit(viewing)}>
+                    编辑
+                  </button>
+                )}
+              </p>
+              {viewing.note && <p className="wishes-big-note">{viewing.note}</p>}
+              {viewing.is_done && (
+                <>
+                  <WavyDivider className="wishes-big-wavy" />
+                  <div className="wishes-granted">
+                    <Avatar url={getProfile(viewing.done_by)?.avatar_url} name={getProfile(viewing.done_by)?.name} size={32} />
+                    <span className="wishes-granted-text">
+                      <span className="wishes-granted-who">
+                        {/* 只有对方能帮你实现,所以只有两种情况 */}
+                        {viewing.done_by === user.id ? `我帮${other}实现了` : `${other}帮你实现了`}
+                      </span>
+                      <span className="wishes-granted-when">
+                        {shortDate(viewing.done_at)} · 等了 {waitedDays(viewing.created_at, viewing.done_at)} 天
+                      </span>
+                    </span>
+                    {viewing.done_by === user.id && (
+                      <button type="button" className="wishes-undo" onClick={() => toggleDone(viewing)}>
+                        撤回
+                      </button>
+                    )}
+                  </div>
+                  <Seal number="实现了" unit={shortDate(viewing.done_at)} size={84} className="wishes-big-seal" />
+                </>
               )}
-            </p>
+            </div>
 
             {/* 留言:一条一条,最新的在最下面 */}
             {viewingComments.length > 0 ? (
