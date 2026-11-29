@@ -8,10 +8,12 @@ const ProfileContext = createContext(null)
 export function ProfileProvider({ user, children }) {
   // 所有人的资料(这个 app 里只有你们两个人,所以就是两行)
   const [profiles, setProfiles] = useState([])
+  const [profilesLoaded, setProfilesLoaded] = useState(false) // 第一次拿回来了没
 
   const loadProfiles = useCallback(async () => {
     const { data } = await supabase.from('profiles').select('id, name, avatar_url')
     setProfiles(data ?? [])
+    setProfilesLoaded(true)
   }, [])
 
   useEffect(() => {
@@ -81,6 +83,7 @@ export function ProfileProvider({ user, children }) {
       user,
       profile,
       partner,
+      profilesLoaded,
       // 还没设置名字时,我自己先用邮箱 @ 前面那段;对方先叫"对方"
       displayName: profile.name || user.email.split('@')[0],
       partnerName: partner ? partner.name || '对方' : null,
@@ -89,7 +92,7 @@ export function ProfileProvider({ user, children }) {
       saveName,
       saveAvatar,
     }
-  }, [profiles, user, saveName, saveAvatar])
+  }, [profiles, profilesLoaded, user, saveName, saveAvatar])
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>
 }
