@@ -2,7 +2,17 @@
   min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
   max-width: 600px;
   margin: 0 auto;
-  padding: 0 var(--gutter) 32px;
+  /* 没有大标题,上面只留状态栏的高度 */
+  padding: calc(env(safe-area-inset-top) + 16px) var(--gutter) 32px;
+}
+
+.home-sr-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* 首页上的大圆角卡片 */
@@ -117,7 +127,7 @@
 }
 
 .home-miss-row .home-miss-mine {
-  width: 48px;
+  width: 52px;
 }
 
 .home-miss {
@@ -143,20 +153,36 @@
   background: var(--primary-active);
 }
 
+/* 今天点了几次:手绘的心和数字叠在同一格,"今天"在下面 */
 .home-miss-mine {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  justify-items: center;
   align-items: center;
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: 11px;
+  line-height: 1.3;
   color: var(--muted);
 }
 
+.home-miss-heart-outline,
 .home-miss-mine-number {
+  grid-area: 1 / 1;
+}
+
+.home-miss-heart-outline {
+  color: var(--primary);
+  transform: rotate(-6deg);
+}
+
+.home-miss-mine-number {
+  margin-top: -4px; /* 心的上半部比较宽,数字往上一点才在正中间 */
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 800;
   color: var(--ink);
+}
+
+.home-miss-mine-label {
+  margin-top: -2px;
 }
 
 .home-miss-theirs {
@@ -438,4 +464,129 @@
   .home-quick-pill {
     transition: none;
   }
+}
+
+/* ---- 精简的最上面:红线一行,下面"在一起 102 天"和下一个日子并排 ---- */
+.home-days-row {
+  display: contents; /* 大日子那天:里面的东西照原来一样居中往下排 */
+}
+
+.home-hero.is-compact {
+  gap: 4px;
+  padding: 0 0 4px;
+}
+
+.home-hero.is-compact .home-couple {
+  margin-bottom: 0;
+}
+
+.home-hero.is-compact .home-couple .gfx-thread {
+  height: 34px;
+}
+
+.home-hero.is-compact .home-days-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.home-hero.is-compact .home-days {
+  flex: none;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap; /* 「在一起」不能被挤成直的 */
+}
+
+.home-hero.is-compact .home-together {
+  margin-right: 2px;
+  font-size: 13px;
+}
+
+.home-hero.is-compact .home-days-number {
+  font-size: 34px;
+}
+
+.home-hero.is-compact .home-days-unit {
+  font-size: 15px;
+}
+
+.home-hero.is-compact .home-next {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-top: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.home-hero.is-compact .home-next .gfx-doodle {
+  flex: none;
+  color: var(--primary);
+}
+
+/* 天数:底下手画的一笔、右上角一颗小星星 */
+.home-days-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.home-days-underline {
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  transform: translateX(-50%);
+  color: var(--primary);
+  opacity: 0.85;
+}
+
+.home-days-sparkle {
+  position: absolute;
+  top: -6px;
+  right: -14px;
+  color: var(--primary);
+}
+
+.home-hero:not(.is-compact) .home-days-sparkle {
+  top: -10px;
+  right: -24px;
+}
+
+.home-hero:not(.is-compact) .home-days-underline {
+  bottom: -10px;
+}
+
+/* 动作(想你、快捷入口)和内容(卡片)中间:一条手画的波浪线 */
+.home-wavy {
+  display: block;
+  width: 100%;
+  height: 14px;
+  margin-top: 18px;
+  color: var(--hairline);
+}
+
+/* 卡片标题前面一小段带结的红线 */
+.home-card-title:has(.gfx-knot) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.home-card-title .gfx-knot {
+  flex: none;
+  display: block;
+  color: var(--primary);
+}
+
+.home-next-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.home-next-left {
+  flex: none;
+  white-space: nowrap;
 }

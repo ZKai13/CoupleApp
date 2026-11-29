@@ -1,6 +1,6 @@
-// 首页:想你、我现在需要…(两个人)、更多面板
+// 首页:想你、更多面板、精简的最上面、早晚换顺序
 import { test, expect } from '@playwright/test'
-import { HER, ME, collectErrors, inserts, minutesAgo, mockSupabase, updates } from './mock.js'
+import { HER, ME, collectErrors, inserts, minutesAgo, mockSupabase } from './mock.js'
 
 test('想你:按一下次数 +1,送出一笔', async ({ page }) => {
   const errors = collectErrors(page)
@@ -10,53 +10,6 @@ test('想你:按一下次数 +1,送出一笔', async ({ page }) => {
   await page.locator('.home-miss').click()
   await expect(page.locator('.home-miss-mine-number')).toHaveText('1')
   await expect.poll(() => inserts(log, 'miss_you').length).toBe(1)
-  expect(errors).toEqual([])
-})
-
-test('需要:ta 连按了好几个,一次"收到"全部回掉,重新整理也不会再出现', async ({ page }) => {
-  const errors = collectErrors(page)
-  const tables = {
-    nudges: [
-      { id: 'n3', from_user: ME, kind: 'hug', acked_at: null, created_at: minutesAgo(2) },
-      { id: 'n2', from_user: ME, kind: 'call', acked_at: null, created_at: minutesAgo(10) },
-      { id: 'n1', from_user: ME, kind: 'comfort', acked_at: null, created_at: minutesAgo(30) },
-      { id: 'old', from_user: ME, kind: 'food', acked_at: null, created_at: minutesAgo(60 * 13) }, // 超过 12 小时:不显示
-    ],
-  }
-  const log = await mockSupabase(page, tables, { as: HER })
-  await page.goto('/')
-  const banner = page.locator('.nudge-incoming')
-  await expect(banner).toContainText('凯 想抱抱、想打电话、需要安慰')
-  await expect(banner).not.toContainText('想吃好吃的')
-  await page.locator('.nudge-ack').click()
-  await expect(banner).toHaveCount(0)
-  // 一次请求回掉三个(这个以前是 bug:没有 await 就不会送出去)
-  await expect.poll(() => updates(log, 'nudges').length).toBe(1)
-  expect(updates(log, 'nudges')[0][3]).toContain('in.')
-  await page.reload()
-  await expect(page.locator('.home-miss')).toBeVisible()
-  await expect(banner).toHaveCount(0)
-  expect(errors).toEqual([])
-})
-
-test('需要:选一个告诉对方;没网络时不假装"已告诉"', async ({ page }) => {
-  const errors = collectErrors(page)
-  const log = await mockSupabase(page, { nudges: [] }, { defaults: { nudges: { from_user: ME } } })
-  await page.goto('/')
-  await page.locator('.nudge-open').click()
-  await page.locator('.nudge-chip', { hasText: '想抱抱' }).click()
-  await expect(page.locator('.nudge-chip.is-sent')).toHaveText('已告诉小美')
-  await expect.poll(() => inserts(log, 'nudges')).toEqual([{ kind: 'hug' }])
-  await expect(page.locator('.nudge-grid')).toHaveCount(0) // 自己收起来
-
-  // 断网:送不出去
-  await page.route('http://localhost:54321/rest/v1/nudges*', (r) =>
-    r.request().method() === 'POST' ? r.abort('internetdisconnected') : r.fallback(),
-  )
-  await page.locator('.nudge-open').click()
-  await page.locator('.nudge-chip', { hasText: '想被夸' }).click()
-  await expect(page.locator('.nudge-sheet .sheet-error')).toContainText('没送出去')
-  await expect(page.locator('.nudge-chip.is-sent')).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
@@ -195,3 +148,50 @@ test('第 100 天也盖印章;第 99 天没有', async ({ page }) => {
   await expect(page.locator('.home-days-number')).toHaveText('99')
   await expect(page.locator('.home-celebrate-seal')).toHaveCount(0)
 })
+
+test('首页最上面精简:天数一行 + 下一个日子;大日子才变回大数字和印章;没有「需要」', async ({ page }) => {
+  const errors = collectErrors(page)
+  const back = (n) => {
+    const d = new Date()
+    d.setDate(d.getDate() - n)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+  const tables = { anniversaries: [{ id: 'a', title: '在一起', date: back(101), is_main: true }, { id: 'b', title: '小美生日', date: '2004-12-21', is_main: false }] }
+  await mockSupabase(page, tables)
+  await page.goto('/')
+  await expect(page.locator('.home-hero')).toHaveClass(/is-compact/)
+  await expect(page.locator('.home-days-number')).toHaveText('102')
+  await expect(page.locator('.home-hero .home-next')).toBeVisible()
+  await expect(page.locator('.home-celebrate-seal')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '需要' })).toHaveCount(0)
+  // 想你:数字写在手绘的心里
+  await expect(page.locator('.home-miss-mine .home-miss-heart-outline')).toBeVisible()
+
+  tables.anniversaries[0].date = back(99) // 今天是第 100 天
+  await page.reload()
+  await expect(page.locator('.home-hero')).not.toHaveClass(/is-compact/)
+  await expect(page.locator('.home-celebrate-seal')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+for (const [hour, first] of [
+  [9, '今日一问'],
+  [21, '今天发生了'],
+]) {
+  test(`首页 ${hour} 点:${first}排在比较前面`, async ({ page }) => {
+    const at = new Date()
+    at.setHours(hour, 0, 0, 0)
+    await page.clock.setFixedTime(at)
+    await mockSupabase(
+      page,
+      { miss_you: [{ id: 'x', from_user: HER, created_at: at.toISOString() }] },
+      { rpc: { pick_daily_question: () => ({ text: '最想去哪里旅行?' }), answer_status: () => [] } },
+    )
+    await page.goto('/')
+    await expect(page.locator('.home-question')).toBeVisible()
+    await expect(page.locator('.today-feed, .home-card', { hasText: '今天发生了' }).first()).toBeVisible()
+    const titles = await page.locator('.home-card-title').allTextContents()
+    const order = titles.map((t) => t.trim()).filter((t) => t === '今日一问' || t === '今天发生了')
+    expect(order[0]).toBe(first)
+  })
+}

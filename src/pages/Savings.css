@@ -206,7 +206,7 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding: 0 24px;
+  padding: 0 18px;
   text-align: center;
 }
 
@@ -218,7 +218,15 @@
   line-height: 1.1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+}
+
+.savings-hero-amount.is-mid {
+  font-size: 24px;
+}
+
+.savings-hero-amount.is-long {
+  font-size: 19px;
 }
 
 .savings-split {
@@ -237,8 +245,20 @@
   border-radius: 2px;
 }
 
-.savings-dot.is-them {
-  margin-left: 10px;
+.savings-split {
+  column-gap: 14px;
+}
+
+.savings-who {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.savings-who .savings-dot {
+  flex: none;
 }
 
 .savings-eta {

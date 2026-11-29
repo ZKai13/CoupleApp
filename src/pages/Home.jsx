@@ -12,11 +12,12 @@ import { handoffPhoto } from '../lib/photoHandoff'
 import { dueRecurring } from '../lib/recurring'
 import { dismissPushPrompt, shouldPromptPush, subscribe } from '../lib/push'
 import Avatar from '../components/Avatar'
-import { Doodle, Icon, RedThread, Seal } from '../components/Graphics'
-import TopNav from '../components/TopNav'
+import { Doodle, Icon, Knot, RedThread, Seal, WavyDivider } from '../components/Graphics'
+// TopNav 的样式(面板共用的 UserMenu.css)首页也要用到
+import '../components/TopNav.css'
+import '../components/UserMenu.css'
 import StatusCard from '../components/StatusCard'
 import DateInvitePopup from '../components/DateInvitePopup'
-import { NudgeBanner, NudgeButton, useNudges } from '../components/NudgeCard'
 import LetterNotice from '../components/LetterNotice'
 import TodayFeed from '../components/TodayFeed'
 import { SurpriseGate } from '../components/Surprise'
@@ -30,7 +31,6 @@ function Home() {
   const coverUrls = useSignedUrls('memories', onThisDay.flatMap((m) => m.photos.slice(0, 1)))
   const [dates, setDates] = useState([]) // 答应了、还没到的约会,放进情侣卡"接下来的日子"
   const [question, setQuestion] = useState(null) // 今日一问:{ text, answered: 今天答了的人 };null = 还在加载,false = 没拿到
-  const nudges = useNudges() // 我现在需要…(上面的提示和想你旁边的按钮共用)
   const missYou = useMissYou(user.id) // 想你按钮:今天各点了几次
   const [hearts, setHearts] = useState([]) // 正在飞的小心心(每点一下多一颗,飞到右边的次数上就拿掉)
   const missButtonRef = useRef(null)
@@ -333,9 +333,45 @@ function Home() {
   const next = upcoming[0]
 
 
+  // 早上、下午先看今日一问;晚上 5 点以后先看今天发生了什么
+  const evening = new Date().getHours() >= 17
+  const questionCard = (
+    <>
+      {/* 今日一问:一眼看到题目,下面一句说现在轮到谁。还在加载时标题照常显示,题目和提示先用灰块占位 */}
+      {question === null && (
+        <section className="home-card" aria-hidden="true">
+          <h2 className="home-card-title">
+            <Knot width={26} />
+            今日一问
+          </h2>
+          <span className="skeleton home-question-skeleton" />
+          <span className="skeleton home-hint-skeleton" />
+        </section>
+      )}
+      {/* 两个人都答完了就收起来,首页不用再提醒 */}
+      {question && question.answered.length < 2 && (
+        <Link to="/question" className="home-card home-question">
+          <h2 className="home-card-title">
+            <Knot width={26} />
+            今日一问
+          </h2>
+          <p className="home-next-title">{question.text}</p>
+          <p className="home-question-hint">
+            {question.answered.includes(user.id)
+              ? `等 ${partnerName ?? '对方'} 回答`
+              : question.answered.length > 0
+                ? `${partnerName ?? '对方'} 答好了,等你`
+                : '去回答'}
+          </p>
+        </Link>
+      )}
+    </>
+  )
+
   return (
     <div className="home-page">
-      <TopNav title="首页" />
+      {/* 首页不放大标题,最上面直接是两个人(标题只给读屏软件读) */}
+      <h1 className="home-sr-title">首页</h1>
 
       {/* 今天有对方准备的惊喜:先全屏跳出来 */}
       <SurpriseGate onOpenChange={setSurpriseOpen} onDone={afterSurprise} />
@@ -359,8 +395,9 @@ function Home() {
         </section>
       )}
 
-      {/* 最上面:两个人的头像被一根红线连起来,下面是"在一起 N 天"的大数字和那天的日期,居中排,不放卡片 */}
-      <section className="home-hero">
+      {/* 最上面:两个人的头像被一根红线连起来。平常只占两行(天数 + 下一个日子);
+          第 100 天、周年这种大日子才变回大数字 + 印章 */}
+      <section className={`home-hero${celebrate ? '' : ' is-compact'}`}>
         <span className="home-couple" aria-label={couple.map((p) => p.name).join(' & ')}>
           <Avatar url={couple[0].avatarUrl} name={couple[0].name} size={36} />
           {couple[1] && (
@@ -370,20 +407,37 @@ function Home() {
             </>
           )}
         </span>
-        <p className="home-together">在一起</p>
-        <p className="home-days">
-          {/* 还在加载:数字的位置先放一块灰;加载完了还是没有"在一起那天"才显示 – */}
-          {items === null ? (
-            // 里面放一个空格,灰块就和真数字一样高、站在同一条线上,换成数字时不会跳
-            <span className="home-days-number skeleton home-days-skeleton" aria-hidden="true">&nbsp;</span>
-          ) : (
-            <span ref={daysRef} className="home-days-number">
-              {main ? daysTogether(main.date).toLocaleString('en-US') : '–'}
-            </span>
+        {celebrate && <p className="home-together">在一起</p>}
+        <div className="home-days-row">
+          <p className="home-days">
+            {!celebrate && <span className="home-together">在一起</span>}
+            {/* 还在加载:数字的位置先放一块灰;加载完了还是没有"在一起那天"才显示 – */}
+            {items === null ? (
+              // 里面放一个空格,灰块就和真数字一样高、站在同一条线上,换成数字时不会跳
+              <span className="home-days-number skeleton home-days-skeleton" aria-hidden="true">&nbsp;</span>
+            ) : (
+              <span className="home-days-wrap">
+                <span ref={daysRef} className="home-days-number">
+                  {main ? daysTogether(main.date).toLocaleString('en-US') : '–'}
+                </span>
+                {/* 数字底下手画的一笔、右上角一颗小星星 */}
+                <Doodle kind="underline" size={celebrate ? 120 : 56} className="home-days-underline" />
+                <Doodle kind="sparkle" size={celebrate ? 20 : 13} className="home-days-sparkle" />
+              </span>
+            )}
+            <span className="home-days-unit">天</span>
+          </p>
+          {/* 接下来最近的一个日子(纪念日 / 里程碑 / 约会);点一下去那一页 */}
+          {next && !celebrate && (
+            <Link to={next.to} className={`home-next${next.left <= SOON ? ' is-soon' : ''}`}>
+              {next.left === 0 ? <Doodle kind="sparkle" size={14} /> : <Doodle kind="heart" size={13} />}
+              {/* 名字太长:名字用"…"截掉,天数一定看得到 */}
+              <span className="home-next-name">{next.title}</span>
+              <span className="home-next-left">· {next.left === 0 ? '就是今天' : `${next.left} 天`}</span>
+            </Link>
           )}
-          <span className="home-days-unit">天</span>
-        </p>
-        {main && <p className="home-since">{main.date.replaceAll('-', '.')}</p>}
+        </div>
+        {celebrate && main && <p className="home-since">{main.date.replaceAll('-', '.')}</p>}
         {celebrate && (
           <Seal
             number={celebrate.number}
@@ -393,10 +447,8 @@ function Home() {
             className="home-celebrate-seal"
           />
         )}
-        {/* 接下来最近的一个日子(纪念日 / 里程碑 / 约会),一行小字;点一下去那一页 */}
-        {next && (
+        {next && celebrate && (
           <Link to={next.to} className={`home-next${next.left <= SOON ? ' is-soon' : ''}`}>
-            {next.left === 0 && <Doodle kind="sparkle" size={14} />}
             {next.title} · {next.left === 0 ? '就是今天' : `${next.left} 天`}
           </Link>
         )}
@@ -422,8 +474,6 @@ function Home() {
       {/* 想你:一整条大按钮,右边是今天自己点了几次;对方想你的次数写在下面 */}
       {partner && (
         <>
-        {/* 对方说"需要…":还没按收到就一直在 */}
-        <NudgeBanner nudges={nudges} />
         <section className="home-miss-row">
           <button ref={missButtonRef} className="home-miss" onClick={sendMiss}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -446,13 +496,13 @@ function Home() {
               </span>
             ))}
           </button>
-          {/* 我现在需要…:按了从下面出来几个选项 */}
-          <NudgeButton nudges={nudges} />
+          {/* 今天点了几次:数字写在一颗手绘的心里面 */}
           <p className="home-miss-mine">
+            <Doodle kind="heart" size={50} className="home-miss-heart-outline" />
             <span ref={missCountRef} className="home-miss-mine-number">
               {shownMine}
             </span>
-            今天
+            <span className="home-miss-mine-label">今天</span>
           </p>
           {missYou.theirs > 0 && (
             <p className="home-miss-theirs">
@@ -490,8 +540,13 @@ function Home() {
         <input ref={foodInputRef} type="file" accept="image/*" hidden onChange={pickMealPhoto} />
       </nav>
 
-      {/* 饮食:一行小字 + 细细的进度条(点了去饮食页) */}
-      {food && (
+      <WavyDivider className="home-wavy" />
+
+      {/* 晚上(5 点以后):先看今天发生了什么,今日一问放后面 */}
+      {evening && <TodayFeed />}
+
+      {/* 饮食:一行小字 + 细细的进度条(点了去饮食页)。今天还没记就先不出现 */}
+      {food && food.kcal > 0 && (
         <section className="home-food">
           <Link to="/food" className="home-food-info">
             <span className="home-food-text">
@@ -510,33 +565,15 @@ function Home() {
         </section>
       )}
 
-      {/* 今日一问:一眼看到题目,下面一句说现在轮到谁。还在加载时标题照常显示,题目和提示先用灰块占位 */}
-      {question === null && (
-        <section className="home-card" aria-hidden="true">
-          <h2 className="home-card-title">今日一问</h2>
-          <span className="skeleton home-question-skeleton" />
-          <span className="skeleton home-hint-skeleton" />
-        </section>
-      )}
-      {/* 两个人都答完了就收起来,首页不用再提醒 */}
-      {question && question.answered.length < 2 && (
-        <Link to="/question" className="home-card home-question">
-          <h2 className="home-card-title">今日一问</h2>
-          <p className="home-next-title">{question.text}</p>
-          <p className="home-question-hint">
-            {question.answered.includes(user.id)
-              ? `等 ${partnerName ?? '对方'} 回答`
-              : question.answered.length > 0
-                ? `${partnerName ?? '对方'} 答好了,等你`
-                : '去回答'}
-          </p>
-        </Link>
-      )}
+      {questionCard}
 
       {/* 第 N 天起的一个星期:前 N 天的回顾 */}
       {milestone && (
         <Link to={`/recap?days=${milestone}`} className="home-card home-recap">
-          <h2 className="home-card-title">我们的前 {milestone} 天</h2>
+          <h2 className="home-card-title">
+            <Knot width={26} />
+            我们的前 {milestone} 天
+          </h2>
           <p className="home-next-title">一起回头看看</p>
         </Link>
       )}
@@ -544,18 +581,24 @@ function Home() {
       {/* 年度回顾:12 月和 1 月上半个月才出现 */}
       {recapYear && (
         <Link to={`/recap?year=${recapYear}`} className="home-card home-recap">
-          <h2 className="home-card-title">{recapYear} 年度回顾</h2>
+          <h2 className="home-card-title">
+            <Knot width={26} />
+            {recapYear} 年度回顾
+          </h2>
           <p className="home-next-title">这一年的我们</p>
         </Link>
       )}
 
-      {/* 今天发生了什么:两个人今天做了什么,排成一条时间线 */}
-      <TodayFeed />
+      {/* 今天发生了什么:两个人今天做了什么,排成一条时间线(晚上排到最前面,早上放这里) */}
+      {!evening && <TodayFeed />}
 
       {/* 那年今天:往年今天有回忆才出现,点一下直接打开那条 */}
       {onThisDay.length > 0 && (
         <section className="home-card">
-          <h2 className="home-card-title">那年今天</h2>
+          <h2 className="home-card-title">
+            <Knot width={26} />
+            那年今天
+          </h2>
           {onThisDay.map((m) => (
             <Link key={m.id} to={`/memories?open=${m.id}`} className="home-memory">
               {m.photos.length > 0 && (
