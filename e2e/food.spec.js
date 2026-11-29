@@ -28,6 +28,12 @@ test('我:一周 7 个小圈、还可以吃、同一餐合成一张卡;删一餐
   await expect(page.locator('.food-meal')).toHaveCount(1)
   await expect(page.locator('.food-meal-name')).toHaveText('椰浆饭、炸鸡')
   await expect(page.locator('.food-meal img')).toBeVisible()
+  // 点照片:全屏看整张,点一下关掉
+  await page.getByRole('button', { name: '看 椰浆饭、炸鸡 的大图' }).click()
+  const big = page.getByRole('dialog', { name: '大图' })
+  await expect(big.locator('img')).toBeVisible()
+  await big.click()
+  await expect(big).toHaveCount(0)
   await page.getByRole('button', { name: '删掉 椰浆饭、炸鸡' }).click()
   await expect(page.locator('.food-meal')).toHaveCount(0)
   const del = log.find((l) => l[0] === 'delete' && l[1] === 'meals')
