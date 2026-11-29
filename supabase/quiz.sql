@@ -1,7 +1,7 @@
 -- 默契小测验:每一轮 5 题,每题选"我自己"+ 猜"ta 会选哪个";两个人都答完才看得到对方的答案
 -- 题目在 app 里(src/lib/quiz.js),数据库只记题号和选了第几个
 -- 用法:Supabase 后台 → SQL Editor → 贴上这整段 → Run。重复跑也没关系
--- 跑完还要建一个 Webhook(见 你要做的设置.md)
+-- 跑完还要建一个 Webhook(见 docs/SETUP_CHECKLIST.md)
 
 create table if not exists public.quiz_rounds (
   id uuid primary key default gen_random_uuid(),

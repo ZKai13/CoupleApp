@@ -1,6 +1,6 @@
 -- 每天一张:每人每天拍一张"我现在在干嘛",首页并排显示两个人今天的
 -- 用法:Supabase 后台 → SQL Editor → 贴上这整段 → Run。重复跑也没关系
--- 跑完还要建一个 Webhook(见 你要做的设置.md),对方拍了才会收到通知
+-- 跑完还要建一个 Webhook(见 docs/SETUP_CHECKLIST.md),对方拍了才会收到通知
 
 -- 1. 每一张(一个人一天一张,再拍就换掉)
 create table if not exists public.daily_photos (
