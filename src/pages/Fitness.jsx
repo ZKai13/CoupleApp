@@ -16,6 +16,7 @@ import './Wishlist.css'
 import './Memories.css'
 import './Fitness.css'
 import { Icon } from '../components/Graphics'
+import { useQuickAction } from '../lib/quickAction'
 import { vanish } from '../lib/vanish'
 import Sheet from '../components/Sheet'
 
@@ -123,6 +124,9 @@ function Fitness() {
   function releaseTemp(list) {
     list.forEach((p) => p.blob && URL.revokeObjectURL(p.url))
   }
+
+  // 首页快捷入口「健身打卡」:直接打开今天的打卡面板
+  useQuickAction(loadedMonth !== null, () => openSheet(today))
 
   function openSheet(day) {
     const workout = workoutOf(day, user.id)

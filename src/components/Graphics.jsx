@@ -112,6 +112,10 @@ const ICONS = {
   stay: 'M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5M7 11.5a1.5 1.5 0 1 0 0-.01',
   transport: 'M5 11l2-5h10l2 5M4 11h16v6H4zM7 17v2M17 17v2M7.5 14h1M15.5 14h1',
   movie: 'M4 5h16v14H4zM8 5v14M16 5v14M4 9.5h4M4 14.5h4M16 9.5h4M16 14.5h4',
+  // 存钱罐
+  piggy: 'M5 11a7 6 0 0 1 13-2h2v4l-2 1-1 3h-3v-2H9v2H6l-1-3a6 6 0 0 1 0-3zM15 9h.01M10 6.5h3',
+  // 小纸条(信封)
+  note: 'M4 6h16v12H4zM4 6l8 7 8-7',
 }
 
 export function Icon({ name, size = 16, className = '' }) {

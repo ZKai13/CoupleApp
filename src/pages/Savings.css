@@ -40,119 +40,10 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 18px;
+  padding: 16px;
   background: var(--surface-soft);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
-  cursor: pointer;
-}
-
-.savings-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 24px;
-}
-
-.savings-title {
-  font-size: 17px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.savings-seal {
-  margin: -6px -4px -24px 0; /* 印章压在卡片右上角,不把卡片撑高 */
-}
-
-.savings-amount {
-  font-family: var(--font-display);
-  font-size: 36px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.02em;
-}
-
-.savings-currency {
-  margin-right: 4px;
-  font-size: 18px;
-  letter-spacing: 0;
-}
-
-.savings-target {
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0;
-  color: var(--muted);
-}
-
-/* 进度条:我存的一段 + ta 存的一段,接在一起 */
-.savings-track {
-  display: flex;
-  height: 10px;
-  overflow: hidden;
-  background: var(--surface-strong);
-  border-radius: var(--radius-full);
-}
-
-.savings-fill {
-  height: 100%;
-  transition: width 600ms var(--ease-out);
-}
-
-.savings-fill.is-me,
-.savings-dot.is-me {
-  background: var(--primary);
-}
-
-.savings-fill.is-them,
-.savings-dot.is-them {
-  background: color-mix(in srgb, var(--primary) 45%, var(--surface-strong));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .savings-fill {
-    transition: none;
-  }
-}
-
-.savings-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.savings-split {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.savings-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-full);
-}
-
-.savings-dot.is-them {
-  margin-left: 8px;
-}
-
-.savings-add {
-  flex: none;
-  height: 40px;
-  padding: 0 18px;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--primary-ink);
-  background: var(--primary-soft);
-  border: none;
-  border-radius: var(--radius-full);
   cursor: pointer;
 }
 
@@ -267,4 +158,126 @@
   border: none;
   border-radius: var(--radius-full);
   cursor: pointer;
+}
+
+/* ---- 最上面的大圆环 ---- */
+.savings-hero {
+  align-items: center;
+  gap: 14px;
+  padding: 22px 20px 18px;
+  border-radius: var(--radius-xl);
+}
+
+.savings-hero .savings-title {
+  text-align: center;
+}
+
+.savings-ring {
+  position: relative;
+  flex: none;
+  display: inline-block;
+}
+
+.savings-ring svg {
+  display: block;
+}
+
+.savings-ring-arc {
+  transition: stroke-dasharray 700ms var(--ease-out), stroke-dashoffset 700ms var(--ease-out);
+}
+
+.savings-ring-arc.is-me,
+.savings-dot.is-me {
+  stroke: var(--me);
+  background: var(--me);
+}
+
+.savings-ring-arc.is-them,
+.savings-dot.is-them {
+  stroke: var(--her);
+  background: var(--her);
+}
+
+.savings-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 24px;
+  text-align: center;
+}
+
+.savings-hero-amount {
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.savings-split {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.savings-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.savings-dot.is-them {
+  margin-left: 10px;
+}
+
+.savings-eta {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.savings-eta b {
+  color: var(--ink);
+}
+
+/* ---- 其他目标:一行一个小圆环 ---- */
+.savings-row-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+}
+
+.savings-row-card .savings-row-text {
+  min-width: 0;
+}
+
+.savings-row-pct {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.savings-row-card .savings-seal {
+  flex: none;
+  margin: -8px -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .savings-ring-arc {
+    transition: none;
+  }
 }

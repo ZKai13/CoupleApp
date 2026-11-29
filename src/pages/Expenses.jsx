@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { useQuickAction } from '../lib/quickAction'
 import { supabase } from '../lib/supabase'
 import { useRealtime } from '../lib/useRealtime'
 import { insertOrQueue, isNetworkError, loadCache, queued, saveCache } from '../lib/outbox'
@@ -512,6 +513,9 @@ function Expenses() {
       setSearchParams({}, { replace: true })
     }
   }, [searchParams, loaded])
+
+  // 首页快捷入口「记一笔」:直接打开记账面板
+  useQuickAction(loaded, openAdd)
 
   // 点自己记的某一笔:把原来的内容填进表单,存的时候改掉这一笔
   function openEdit(item) {

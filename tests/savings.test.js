@@ -28,3 +28,21 @@ test('存超过目标:进度条不超过 100%', () => {
   assert.equal(p.left, 0)
   assert.equal(p.mePct, 100)
 })
+
+test('照这个速度几时存满', async () => {
+  const { projectFull } = await import('../src/lib/savings.js')
+  const now = new Date('2026-11-28T12:00:00Z')
+  const at = (days) => new Date(now.getTime() - days * 86400000).toISOString()
+  // 30 天存了 RM300 → 一天 RM10,还差 RM700 → 70 天后
+  const list = [
+    { goal_id: 'g', user_id: 'me', amount_cents: 20000, created_at: at(30) },
+    { goal_id: 'g', user_id: 'her', amount_cents: 10000, created_at: at(5) },
+  ]
+  const d = projectFull(goal, list, now)
+  assert.equal(Math.round((d - now) / 86400000), 70)
+  // 刚存第一笔:至少按 7 天算
+  const one = projectFull(goal, [{ goal_id: 'g', user_id: 'me', amount_cents: 7000, created_at: at(0) }], now)
+  assert.equal(Math.round((one - now) / 86400000), 93)
+  assert.equal(projectFull(goal, [], now), null)
+  assert.equal(projectFull(goal, [{ goal_id: 'g', user_id: 'me', amount_cents: -100, created_at: at(1) }], now), null)
+})

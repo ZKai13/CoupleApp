@@ -157,7 +157,7 @@ function CountUp({ value, active }) {
 
 // 年度回顾:一页一件事,自动往下播(像限时动态:上面一条条进度条,点右边下一页、点左边上一页、按住暂停),也可以左右滑
 function Recap() {
-  const { user, partner, partnerName, getProfile } = useProfile()
+  const { user, partner, partnerName, getProfile, profilesLoaded } = useProfile()
   const thisYear = new Date().getFullYear()
   // 网址可以指定看哪一年(首页一月的入口会带 ?year=去年)
   const [params] = useSearchParams()
@@ -190,6 +190,8 @@ function Recap() {
   useEffect(() => {
     // 看前 N 天要先知道在一起那天
     if (days && mainDate === null) return
+    // 也要等两个人的资料拿回来:不然对方的资料晚一点到,整个回顾会从第一页重新来一次
+    if (!profilesLoaded) return
     let alive = true
     setSlides(null)
     setIndex(0)
@@ -216,7 +218,7 @@ function Recap() {
     }
     // getProfile 每次都是新的函数,不放进来(不然会一直重新拿)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [year, user.id, partner?.id, partnerName, days, mainDate])
+  }, [year, user.id, partner?.id, partnerName, days, mainDate, profilesLoaded])
 
   // 滑到第几页:看哪一页在正中间
   // 程序自己在滑(自动下一页、点一下)的时候,页数已经先改好了;滑动过程中的位置都不管,

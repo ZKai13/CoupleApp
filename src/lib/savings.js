@@ -16,3 +16,19 @@ export function goalProgress(goal, deposits, myId) {
     themPct: (Math.max(0, byThem) / scale) * 100,
   }
 }
+
+// 照这个速度,大概哪一天存满?
+// 用第一笔到今天的平均速度(至少算 7 天,刚开始存的那几天才不会算得太夸张)。
+// 回传 Date;还没开始存、速度是 0 或负、已经满了 → null
+const DAY = 24 * 60 * 60 * 1000
+export function projectFull(goal, deposits, now = new Date()) {
+  const mine = deposits.filter((d) => d.goal_id === goal.id)
+  if (mine.length === 0) return null
+  const total = mine.reduce((sum, d) => sum + d.amount_cents, 0)
+  if (total <= 0 || total >= goal.target_cents) return null
+  const first = Math.min(...mine.map((d) => new Date(d.created_at).getTime()))
+  const days = Math.max(7, (now.getTime() - first) / DAY)
+  const perDay = total / days
+  const left = goal.target_cents - total
+  return new Date(now.getTime() + Math.ceil(left / perDay) * DAY)
+}

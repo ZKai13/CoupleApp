@@ -7,67 +7,169 @@
   margin-top: 16px;
 }
 
-/* 时间线:左边一条竖线,每条回忆前面一个小圆点 */
-.mem-list {
-  position: relative;
+.mem-tabs {
+  margin-top: 4px;
+}
+
+/* ---- 相册:按月分组,三个一排的方格 ---- */
+.mem-month {
+  margin-top: 24px;
+}
+
+.mem-month-head {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin: 16px 0 0;
-  padding: 0 0 0 24px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 4px 10px;
+}
+
+.mem-month-title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.mem-month-count {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.mem-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.mem-list::before {
-  content: '';
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  left: 4px;
-  width: 1.5px;
-  background: var(--hairline);
+.mem-grid-skeleton {
+  margin-top: 24px;
 }
 
-.mem-item {
+.mem-tile {
   position: relative;
-}
-
-.mem-item::before {
-  content: '';
-  position: absolute;
-  top: 22px;
-  left: -24px;
-  width: 9px;
-  height: 9px;
-  background: var(--primary);
-  border: 2px solid var(--canvas);
-  border-radius: var(--radius-full);
-  box-sizing: content-box;
-  margin-left: -2px;
-}
-
-/* 一张回忆卡片:左边文字,右边一张方形缩略图 */
-.mem-card {
-  display: flex;
-  gap: 12px;
+  display: block;
   width: 100%;
-  padding: 16px;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  font: inherit;
   text-align: left;
   color: var(--ink);
-  background: var(--surface-soft);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
+  background: var(--surface-strong);
+  border: none;
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
-.mem-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.mem-tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
+/* 照片上的日期和标题:底下一层渐变,字才看得清 */
+.mem-tile-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 8px 6px;
+  color: #fff;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.5));
+}
+
+.mem-tile-date {
+  font-size: 10px;
+  opacity: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.mem-tile-title {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 没有照片的回忆:纸色方块,字放大一点、直接写在上面 */
+.mem-tile.is-text {
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+}
+
+.mem-tile.is-text .mem-tile-label {
+  top: 0;
+  justify-content: flex-end;
+  color: var(--ink);
+  background: none;
+}
+
+.mem-tile.is-text .mem-tile-date {
+  color: var(--muted);
+}
+
+.mem-tile.is-text .mem-tile-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+/* ---- 地图:恋爱地图里去过的地方 ---- */
+.mem-map {
+  position: relative;
+  margin-top: 16px;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xl);
+}
+
+.mem-map .place-map {
+  height: 58svh;
+}
+
+.mem-map-skeleton {
+  display: block;
+  height: 58svh;
+  min-height: 260px;
+}
+
+.mem-map-count {
+  position: absolute;
+  z-index: 500; /* 盖在地图上面 */
+  left: 12px;
+  bottom: 12px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface-soft) 92%, transparent);
+  border-radius: var(--radius-full);
+}
+
+/* 缩略图右下角的张数 */
+.mem-count {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: var(--radius-full);
+}
+
+/* 查看面板最上面:日期 + 标签 */
 .mem-top {
   display: flex;
   align-items: center;
@@ -86,54 +188,6 @@
   font-size: 12px;
   color: var(--muted);
   background: var(--surface-raised);
-  border-radius: var(--radius-full);
-}
-
-.mem-title {
-  font-size: 18px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.mem-desc {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: 14px;
-  color: var(--muted);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.mem-cover {
-  position: relative;
-  flex: none;
-  align-self: flex-end;
-  width: 96px;
-  height: 96px;
-  background: var(--surface-raised);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.mem-cover img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* 缩略图右下角的张数 */
-.mem-count {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  padding: 0 8px;
-  font-size: 12px;
-  font-weight: 500;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.55);
   border-radius: var(--radius-full);
 }
 
@@ -288,13 +342,19 @@
   object-fit: contain;
 }
 
-/* 骨架屏的卡片:和有照片的回忆卡一样高(上下各 16 + 缩略图 96 + 边框 2) */
 .mem-skeleton {
-  height: 130px;
-  border-radius: var(--radius-lg);
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
 }
 
 /* 还没有回忆:一张空白的拍立得 */
 .memories-empty-polaroid {
   width: 72px;
+}
+
+/* 相册方格里的张数放右上角,不挡下面的标题 */
+.mem-tile .mem-count {
+  z-index: 1;
+  top: 6px;
+  bottom: auto;
 }

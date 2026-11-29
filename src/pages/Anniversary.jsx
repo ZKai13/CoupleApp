@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { daysTogether, daysUntilNext, formatDate, nextMilestone } from '../lib/dates'
+import { parseDate, toDateStr, today } from '../lib/dates'
+import { storyTimeline } from '../lib/story'
 import { useProfile } from '../lib/ProfileContext'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
-import { Knot, Seal } from '../components/Graphics'
+import { Knot } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
 import './Anniversary.css'
 import { vanish } from '../lib/vanish'
@@ -95,75 +96,82 @@ function Anniversary() {
   }
 
   const main = items.find((item) => item.is_main)
-  const days = main ? daysTogether(main.date) : null
-  const milestone = days ? nextMilestone(days) : null
-
-  // 其他纪念日:离得最近的排最前面
-  const others = items
-    .filter((item) => !item.is_main)
-    .map((item) => ({ ...item, daysLeft: daysUntilNext(item.date) }))
-    .sort((a, b) => a.daysLeft - b.daysLeft)
+  const others = items.filter((item) => !item.is_main)
+  const { days, next, items: story } = storyTimeline(main, others, today())
+  const nextDate = next && parseDate(toDateStr(next.date))
 
   return (
     <div className="anniv-page">
       <TopNav title="纪念日" back />
 
-      {/* 最大的一块:在一起第几天 */}
-      <section className="anniv-hero">
-        <p className="anniv-hero-label">我们在一起的第</p>
-        <p className="anniv-hero-number">
-          {/* 还在加载:数字的位置放一块灰(里面一个空格,高度和真数字一样) */}
-          {loaded ? days ?? '–' : <span className="skeleton anniv-days-skeleton" aria-hidden="true">&nbsp;</span>}
-          <span className="anniv-hero-unit">天</span>
-        </p>
-        {main && <p className="anniv-hero-date">从 {formatDate(main.date)} 开始</p>}
-        {/* 下一个里程碑:盖一个"第 N 天"的印章,旁边写还差几天 */}
-        {milestone && (
-          <p className="anniv-hero-milestone">
-            <Seal number={milestone.target} size={64} stamp />
-            <span>再过 {milestone.left} 天</span>
-          </p>
-        )}
-      </section>
+      {/* 最上面:下一个要到的日子,倒数 */}
+      {!loaded ? (
+        <div className="skeleton anniv-next-skeleton" aria-hidden="true" />
+      ) : (
+        next && (
+          <section className={`anniv-next${next.left === 0 ? ' is-today' : ''}`}>
+            <span className="anniv-next-label">{next.left === 0 ? '就是今天' : '下一个'}</span>
+            <span className="anniv-next-title">{next.title}</span>
+            {next.left > 0 && (
+              <span className="anniv-next-count">
+                <span className="anniv-next-small">还有</span>
+                <span className="anniv-next-number">{next.left}</span>
+                <span className="anniv-next-unit">天</span>
+              </span>
+            )}
+            <span className="anniv-next-label">
+              {nextDate.getMonth() + 1} 月 {nextDate.getDate()} 日 · 星期{'日一二三四五六'[nextDate.getDay()]}
+            </span>
+          </section>
+        )
+      )}
 
       {error && <p className="anniv-error" role="alert">出错了:{error}</p>}
 
-      <h2 className="anniv-section-title">其他纪念日</h2>
+      <div className="anniv-section-head">
+        <h2 className="anniv-section-title">我们的故事</h2>
+        {days > 0 && <span className="anniv-muted">在一起 {days} 天</span>}
+      </div>
 
-      {!loaded && <SkeletonRows count={3} height={64} lines={2} />}
+      {!loaded && <SkeletonRows count={3} height={56} lines={2} />}
 
-      {loaded && others.length === 0 && (
+      {loaded && story.length === 0 && (
         <p className="anniv-empty">
           <Knot width={96} className="anniv-empty-knot" />
           点右下角的 + 加一个生日或者重要的日子吧
         </p>
       )}
 
-      <ul className="anniv-list">
-        {others.map((item) => {
-          // 这个纪念日是谁加的(很早以前直接写进数据库的没有记录,就不显示头像)
-          const adder = item.added_by && getProfile(item.added_by)
-          return (
-            <li key={item.id} className="anniv-item" data-vanish={`anniv-${item.id}`}>
-              {/* 点这一块(头像、名字、日期、还有几天)打开修改面板 */}
-              <button className="anniv-item-main" onClick={() => openEdit(item)} aria-label={`修改 ${item.title}`}>
-                {adder && (
-                  <span title={adder.name || ''}>
-                    <Avatar url={adder.avatar_url} name={adder.name} size={28} />
-                  </span>
+      {story.length > 0 && (
+        <ol className="anniv-story">
+          {story.map((s) => {
+            // 这个纪念日是谁加的(很早以前直接写进数据库的没有记录,就不显示头像)
+            const adder = s.item?.added_by && getProfile(s.item.added_by)
+            const body = (
+              <>
+                <span className="anniv-dot" aria-hidden="true" />
+                <span className="anniv-story-date">{s.kind === 'now' ? '今天' : s.dateStr.replaceAll('-', '.')}</span>
+                <span className="anniv-story-title">
+                  {s.title}
+                  {adder && <Avatar url={adder.avatar_url} name={adder.name} size={20} />}
+                </span>
+                {s.sub && <span className="anniv-story-sub">{s.sub}</span>}
+              </>
+            )
+            return (
+              <li key={s.key} className={`anniv-story-item is-${s.kind}`} data-vanish={s.item ? `anniv-${s.item.id}` : undefined}>
+                {s.item ? (
+                  <button className="anniv-story-main" onClick={() => openEdit(s.item)} aria-label={`修改 ${s.title}`}>
+                    {body}
+                  </button>
+                ) : (
+                  <div className="anniv-story-main">{body}</div>
                 )}
-                <span className="anniv-item-text">
-                  <span className="anniv-item-title">{item.title}</span>
-                  <span className="anniv-item-date">{formatDate(item.date)}</span>
-                </span>
-                <span className={`anniv-item-left${item.daysLeft === 0 ? ' is-today' : ''}`}>
-                  {item.daysLeft === 0 ? '就是今天 ♥' : `还有 ${item.daysLeft} 天`}
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+              </li>
+            )
+          })}
+        </ol>
+      )}
 
       <button className="fab" onClick={openAdd} aria-label="添加纪念日">
         <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

@@ -114,6 +114,8 @@ test('回顾像 Wrapped:自动下一页、点右边下一页 / 左边上一页�
   await expect(slides.nth(2)).toHaveClass(/is-in/)
   const big = slides.nth(2).locator('.recap-big span').first()
   await expect(big).toHaveText('300')
+  // 一开始就写着 300(还没开始数),所以要等"真的数完、停在 300"再看记录;不然机器忙的时候会太早去看
+  await expect.poll(() => page.evaluate(() => window.__counts.length > 1 && window.__counts.at(-1))).toBe(300)
   const counts = await page.evaluate(() => window.__counts)
   expect(Math.min(...counts)).toBeLessThan(300)
   expect(counts.at(-1)).toBe(300)

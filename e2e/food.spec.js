@@ -1,6 +1,15 @@
 // 饮食:我(圆环)/ 我们(餐桌照片墙)/ 对方;拍一餐 → 估算 → 点几份 → 记下来(连照片)
 import { test, expect } from '@playwright/test'
-import { HER, ME, PHOTO, collectErrors, inserts, minutesAgo, mockSupabase } from './mock.js'
+import { HER, ME, PHOTO, collectErrors, inserts, mockSupabase } from './mock.js'
+
+// 把浏览器的时钟固定在今天中午 12 点:"5 小时前" 才一定还是今天。
+// (不然在半夜或清晨跑测试,5 小时前会变成昨天,结果就不一样)
+const NOON = new Date()
+NOON.setHours(12, 0, 0, 0)
+const minutesAgo = (n) => new Date(NOON.getTime() - n * 60000).toISOString()
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(NOON)
+})
 
 const meal = (over) => ({ id: `m${Math.random()}`, user_id: ME, eaten_at: minutesAgo(30), name: '椰浆饭', grams: 300, kcal: 540, protein: 20, carbs: 70, fat: 20, photo_path: null, ...over })
 

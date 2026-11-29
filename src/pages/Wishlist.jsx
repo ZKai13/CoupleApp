@@ -310,26 +310,24 @@ function Wishlist() {
     setPicked(null)
   }
 
-  // 一张卡片:有照片就铺在最上面;下面是名字、位置;最底下一行是谁加的 + "标记吃过了"
+  // 一张卡片:有照片就铺在最上面(价位 / 做过了 贴在照片右上角);下面是名字、位置;最底下一行是谁加的 + "标记吃过了"
   function renderItem(item) {
     const adder = getProfile(item.added_by)
+    const price = priceLabel(item.price_range)
+    const tag = item.is_done ? current.doneLabel : price
+    const meta = [!item.photo_url && price, item.area && areaLabel(item.area), item.release_date && releaseLabel(item.release_date)].filter(Boolean)
 
     return (
       <li key={item.id} className={`wish-card${item.is_done ? ' is-done' : ''}`} data-vanish={`wish-${item.id}`}>
         <button className="wish-card-main" onClick={() => openSheet(item)}>
-          {item.photo_url && <img className="wish-photo" src={photoUrls[photoKey(item)]} alt="" loading="lazy" />}
-          <span className="wish-name">{item.name}</span>
-          {(priceLabel(item.price_range) || item.area || item.release_date) && (
-            <span className="wish-meta">
-              {[
-                priceLabel(item.price_range),
-                item.area && areaLabel(item.area),
-                item.release_date && releaseLabel(item.release_date),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
+          {item.photo_url && (
+            <span className="wish-photo-wrap">
+              <img className="wish-photo" src={photoUrls[photoKey(item)]} alt="" loading="lazy" />
+              {tag && <span className={`wish-tag${item.is_done ? ' is-done' : ''}`}>{tag}</span>}
             </span>
           )}
+          <span className="wish-name">{item.name}</span>
+          {meta.length > 0 && <span className="wish-meta">{meta.join(' · ')}</span>}
           {item.location && <span className="wish-location">{item.location}</span>}
         </button>
         <div className="wish-card-foot">
@@ -339,14 +337,37 @@ function Wishlist() {
           <button
             className={`wish-done${item.is_done ? ' is-on' : ''}`}
             aria-pressed={item.is_done}
+            aria-label={item.is_done ? `${current.doneLabel}(再点一下取消)` : `标记${current.doneLabel}`}
             onClick={() => toggleDone(item)}
           >
-            {item.is_done ? `✓ ${current.doneLabel}` : `标记${current.doneLabel}`}
+            {item.is_done ? current.doneLabel : `标记${current.doneLabel}`}
           </button>
         </div>
       </li>
     )
   }
+
+  // 瀑布流:两列,每张放进"目前比较短"的那一列(有照片的卡片算高一点)
+  function masonry(list) {
+    const cols = [[], []]
+    const heights = [0, 0]
+    for (const item of list) {
+      const i = heights[0] <= heights[1] ? 0 : 1
+      cols[i].push(item)
+      heights[i] += (item.photo_url ? 2 : 1) + (item.location ? 0.3 : 0)
+    }
+    return (
+      <div className="wish-masonry">
+        {cols.map((col, i) => (
+          <ul key={i} className="wish-list">
+            {col.map(renderItem)}
+          </ul>
+        ))}
+      </div>
+    )
+  }
+
+  const doneCount = inCategory.filter((item) => item.is_done).length
 
   return (
     <div className="shopping-page wish-page">
@@ -413,11 +434,19 @@ function Wishlist() {
         </div>
       )}
 
-      {/* 今天吃什么:一个小骰子,叠在 + 上面。只有"想吃"、并且有还没吃的才出现 */}
-      {category === 'food' && todo.length > 0 && (
-        <button className="wish-dice" onClick={() => draw(null)} aria-label="今天吃什么">
-          <Icon name="dice" size={22} />
-        </button>
+      {/* 一起做过几个;"抽一家" = 今天吃什么(只从筛出来、还没吃的里面抽) */}
+      {inCategory.length > 0 && (
+        <div className="wish-summary">
+          <span>
+            一起{current.doneLabel.replace('过了', '过')} <b>{doneCount}</b> {category === 'food' ? '家' : '部'}
+          </span>
+          {category === 'food' && todo.length > 0 && (
+            <button className="wish-draw" onClick={() => draw(null)}>
+              <Icon name="dice" size={18} />
+              抽一家
+            </button>
+          )}
+        </div>
       )}
 
       {error && <p className="shopping-error" role="alert">出错了:{error}</p>}
@@ -446,14 +475,14 @@ function Wishlist() {
 
       {inCategory.length > 0 && visible.length === 0 && <div className="shopping-empty">没有符合的</div>}
 
-      {todo.length > 0 && <ul className="wish-list">{todo.map(renderItem)}</ul>}
+      {todo.length > 0 && masonry(todo)}
 
       {done.length > 0 && (
         <>
           <h2 className="wish-section-label">
             {current.doneLabel} · {done.length}
           </h2>
-          <ul className="wish-list">{done.map(renderItem)}</ul>
+          {masonry(done)}
         </>
       )}
 
