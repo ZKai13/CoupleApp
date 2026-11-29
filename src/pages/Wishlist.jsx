@@ -16,6 +16,7 @@ import { vanish } from '../lib/vanish'
 import Sheet from '../components/Sheet'
 import SegmentPill from '../components/SegmentPill'
 import { useEnterAnimation, useSwapIn } from '../lib/motion'
+import { haptic } from '../lib/haptic'
 
 // 两类心愿。value 对应数据库 category 字段(要和 supabase/wishlist.sql 里的一致)。
 // 以前的"想去"(place)搬去恋爱地图了(supabase/places.sql)
@@ -387,7 +388,11 @@ function Wishlist() {
             role="tab"
             aria-selected={category === c.value}
             className={`wish-segment${category === c.value ? ' is-on' : ''}`}
-            onClick={() => changeCategory(c.value)}
+            onClick={() => {
+                // 换到别的分页:轻轻震一下
+                if (c.value !== category) haptic()
+                changeCategory(c.value)
+              }}
           >
             <Icon name={c.value} /> {c.label}
           </button>

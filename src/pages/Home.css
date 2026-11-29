@@ -601,3 +601,35 @@
   flex: none;
   white-space: nowrap;
 }
+
+/* 头像 + 在线的小绿点(压在右下角,外面一圈纸色,看起来像嵌在头像上) */
+.home-person {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+}
+
+.home-online {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 11px;
+  height: 11px;
+  background: var(--online);
+  border-radius: var(--radius-full);
+  box-shadow: 0 0 0 2px var(--canvas);
+  animation: home-online-in 250ms var(--ease-out) both;
+}
+
+@keyframes home-online-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-online {
+    animation: none;
+  }
+}

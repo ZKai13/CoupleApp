@@ -250,7 +250,11 @@ function Wishes() {
             role="tab"
             aria-selected={whose === t.value}
             className={`wishes-tab${whose === t.value ? ' is-on' : ''}`}
-            onClick={() => setWhose(t.value)}
+            onClick={() => {
+                // 换到别的分页:轻轻震一下
+                if (t.value !== whose) haptic()
+                setWhose(t.value)
+              }}
           >
             {t.label}
           </button>

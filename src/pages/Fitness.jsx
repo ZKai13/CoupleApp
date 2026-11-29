@@ -21,6 +21,7 @@ import { vanish } from '../lib/vanish'
 import Sheet from '../components/Sheet'
 import SegmentPill from '../components/SegmentPill'
 import { useSwapIn } from '../lib/motion'
+import { haptic } from '../lib/haptic'
 
 const MAX_PHOTOS = 4
 
@@ -416,7 +417,11 @@ function Fitness() {
               role="tab"
               aria-selected={whose === t.value}
               className={`fit-tab${whose === t.value ? ' is-on' : ''}`}
-              onClick={() => setWhose(t.value)}
+              onClick={() => {
+                // 换到别的分页:轻轻震一下
+                if (t.value !== whose) haptic()
+                setWhose(t.value)
+              }}
             >
               {t.label}
             </button>

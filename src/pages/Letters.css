@@ -15,28 +15,36 @@
   margin-top: 8px;
 }
 
+/* 信封墙:两列,每封歪一点点 */
 .letters-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 12px;
   margin: 16px 0 0;
   padding: 0;
   list-style: none;
 }
 
+.letters-list > li {
+  min-width: 0;
+}
+
 .letters-row {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 4px;
   width: 100%;
-  min-height: 84px;
-  padding: 12px 16px;
+  height: 100%;
+  padding: 18px 10px 14px;
   font: inherit;
   color: var(--ink);
-  text-align: left;
+  text-align: center;
   background: var(--surface-soft);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
+  box-shadow: 0 2px 8px rgba(31, 26, 23, 0.05);
+  transform: rotate(var(--tilt, 0deg));
   cursor: pointer;
 }
 
@@ -44,42 +52,76 @@
   cursor: default;
 }
 
-/* 还没到日子:信封淡一点 */
-.letters-row.is-sealed .letters-envelope {
-  opacity: 0.55;
+.letters-row:not(:disabled):active {
+  transform: rotate(var(--tilt, 0deg)) scale(0.97);
 }
 
-/* 可以打开了:淡胭脂色底,一眼看到 */
+/* 信封 + 压在右下角的倒数章 */
+.letters-envelope-wrap {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 96px;
+  margin-bottom: 6px;
+}
+
+.letters-envelope {
+  display: block;
+}
+
+.letters-seal {
+  position: absolute;
+  right: -14px;
+  bottom: -10px;
+  --seal-bg: var(--surface-soft);
+}
+
+/* 还没到日子:信封淡一点,章是清楚的 */
+.letters-row.is-sealed .letters-envelope {
+  opacity: 0.6;
+}
+
+/* 可以打开了:淡胭脂色底,信封轻轻晃两下(只晃一次,不会一直动) */
 .letters-row.is-ready {
   background: var(--primary-soft);
   border-color: transparent;
 }
 
-.letters-envelope {
-  flex: none;
+.letters-row.is-ready .letters-envelope {
+  transform-origin: 50% 90%;
+  animation: letters-nudge 900ms var(--ease-out) 400ms both;
 }
 
-.letters-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+@keyframes letters-nudge {
+  0%, 100% { rotate: 0deg; }
+  30% { rotate: -5deg; }
+  60% { rotate: 4deg; }
 }
 
 .letters-title {
-  font-size: 16px;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 15px;
   font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .letters-meta {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--muted);
 }
 
 .letters-row.is-ready .letters-meta {
   font-weight: 600;
   color: var(--primary-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letters-row.is-ready .letters-envelope {
+    animation: none;
+  }
 }
 
 /* ---- 读信 ---- */

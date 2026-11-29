@@ -20,6 +20,7 @@ import './Wishlist.css'
 import './Food.css'
 import SegmentPill from '../components/SegmentPill'
 import { useSwapIn } from '../lib/motion'
+import { haptic } from '../lib/haptic'
 
 const round1 = (n) => Math.round(n * 10) / 10
 const GOALS = { gain: '增肌', lose: '减脂', maintain: '维持' }
@@ -320,7 +321,11 @@ function Food() {
               role="tab"
               aria-selected={whose === t.value}
               className={`food-tab${whose === t.value ? ' is-on' : ''}`}
-              onClick={() => setWhose(t.value)}
+              onClick={() => {
+                // 换到别的分页:轻轻震一下
+                if (t.value !== whose) haptic()
+                setWhose(t.value)
+              }}
             >
               {t.label}
             </button>

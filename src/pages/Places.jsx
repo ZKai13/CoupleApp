@@ -17,6 +17,7 @@ import { vanish } from '../lib/vanish'
 import Sheet, { SheetClose } from '../components/Sheet'
 import SegmentPill from '../components/SegmentPill'
 import { useSwapIn } from '../lib/motion'
+import { haptic } from '../lib/haptic'
 
 const FILTERS = [
   { value: 'all', label: '全部' },
@@ -293,7 +294,11 @@ function Places() {
             role="tab"
             aria-selected={filter === f.value}
             className={`wish-segment${filter === f.value ? ' is-on' : ''}`}
-            onClick={() => setFilter(f.value)}
+            onClick={() => {
+                // 换到别的分页:轻轻震一下
+                if (f.value !== filter) haptic()
+                setFilter(f.value)
+              }}
           >
             {f.label}
             {loaded && ` ${countOf(f.value)}`}
