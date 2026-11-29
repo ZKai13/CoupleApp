@@ -10,11 +10,14 @@ import SkeletonRows from '../components/SkeletonRows'
 import './Anniversary.css'
 import { vanish } from '../lib/vanish'
 import Sheet from '../components/Sheet'
+import { useCountUp, useEnterAnimation } from '../lib/motion'
 
 function Anniversary() {
   const { getProfile } = useProfile()
   const [items, setItems] = useState([])
   const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
+  // 刚新增的那一项:从小一点长出来(打开页面时原本就有的不动)
+  useEnterAnimation(items, loaded, 'anniv-')
   const [error, setError] = useState('')
   // 修改面板:正在改哪一个纪念日(null = 面板没开),以及面板里的输入
   const [editing, setEditing] = useState(null)
@@ -99,6 +102,8 @@ function Anniversary() {
   const others = items.filter((item) => !item.is_main)
   const { days, next, items: story } = storyTimeline(main, others, today())
   const nextDate = next && parseDate(toDateStr(next.date))
+  // 倒数的大数字:打开页面时从 0 数上去
+  const countRef = useCountUp(loaded && next ? next.left : 0)
 
   return (
     <div className="anniv-page">
@@ -115,7 +120,7 @@ function Anniversary() {
             {next.left > 0 && (
               <span className="anniv-next-count">
                 <span className="anniv-next-small">还有</span>
-                <span className="anniv-next-number">{next.left}</span>
+                <span ref={countRef} className="anniv-next-number">{next.left}</span>
                 <span className="anniv-next-unit">天</span>
               </span>
             )}

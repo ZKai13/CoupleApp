@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { haptic } from '../lib/haptic'
 import { useRealtime } from '../lib/useRealtime'
@@ -14,6 +14,7 @@ import MoneyInput from '../components/MoneyInput'
 import { Knot, Seal } from '../components/Graphics'
 import SkeletonRows from '../components/SkeletonRows'
 import './Savings.css'
+import { useEnterAnimation } from '../lib/motion'
 
 // 分 → "1,286.40"(整数就不写 .00,大数字比较好看)
 function money(cents) {
@@ -32,14 +33,21 @@ function etaLabel(date) {
 
 // 两种颜色的圆环:先是我存的那段,接着是 ta 存的那段(me / them 是 0~100)
 function SplitRing({ size, stroke, me, them, label, children }) {
+  // 打开页面时圆环从 0 画到现在的进度:第一下先画 0,下一帧再换成真的长度(CSS transition 负责画过去)
+  const [drawn, setDrawn] = useState(false)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setDrawn(true))
+    return () => cancelAnimationFrame(frame)
+  }, [])
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
   const gap = me > 0 && them > 0 ? Math.min(4, c * 0.01) : 0 // 两段中间留一点缝
-  const meLen = Math.max(0, (Math.min(100, me) / 100) * c - gap)
-  const themLen = Math.max(0, (Math.min(100 - me, them) / 100) * c - gap)
+  const meLen = drawn ? Math.max(0, (Math.min(100, me) / 100) * c - gap) : 0
+  const themLen = drawn ? Math.max(0, (Math.min(100 - me, them) / 100) * c - gap) : 0
   const mid = size / 2
+  // 长度是 0 也要画出来(不然从 0 开始的那一下没有东西可以"画过去")
   const arc = (len, offset, cls) =>
-    len > 0 && (
+    (len > 0 || !drawn) && (
       <circle
         className={`savings-ring-arc ${cls}`}
         cx={mid}
@@ -58,7 +66,8 @@ function SplitRing({ size, stroke, me, them, label, children }) {
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
         <circle cx={mid} cy={mid} r={r} fill="none" stroke="var(--surface-strong)" strokeWidth={stroke} />
         {arc(meLen, 0, 'is-me')}
-        {arc(themLen, (me / 100) * c + gap / 2, 'is-them')}
+        {/* ta 的那段接在我的那段后面:画的时候跟着我的那段一起往前 */}
+        {arc(themLen, (drawn ? (Math.min(100, me) / 100) * c : 0) + gap / 2, 'is-them')}
       </svg>
       {children && <span className="savings-ring-center">{children}</span>}
     </span>
@@ -70,6 +79,8 @@ function SplitRing({ size, stroke, me, them, label, children }) {
 function Savings() {
   const { user, partnerName, getProfile } = useProfile()
   const [goals, setGoals] = useState(null) // null = 还在加载
+  // 刚新增的那一项:从小一点长出来(打开页面时原本就有的不动)
+  useEnterAnimation(goals ?? [], goals !== null, 'goal-')
   const [deposits, setDeposits] = useState([])
   const [loadError, setLoadError] = useState('')
   // 面板:{ kind: 'goal'(新增/改目标)| 'deposit'(存一笔)| 'detail'(看记录), goal }

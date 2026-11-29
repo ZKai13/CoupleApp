@@ -15,6 +15,8 @@ import './Wishlist.css'
 import './Places.css'
 import { vanish } from '../lib/vanish'
 import Sheet, { SheetClose } from '../components/Sheet'
+import SegmentPill from '../components/SegmentPill'
+import { useSwapIn } from '../lib/motion'
 
 const FILTERS = [
   { value: 'all', label: '全部' },
@@ -32,6 +34,8 @@ function Places() {
   const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('all')
+  // 换分页:白色底块滑过去,下面的内容淡进来
+  const tabsRef = useSwapIn(filter)
   const [viewingId, setViewingId] = useState(null) // 正在看哪一个
   const [focus, setFocus] = useState(null) // 地图要飞去哪里:{ lat, lng }
   const [bigPhoto, setBigPhoto] = useState(null) // 全屏看的照片网址
@@ -281,7 +285,8 @@ function Places() {
 
       <PlacesMap places={shown} selectedId={viewingId} onSelect={(id) => view(items.find((p) => p.id === id))} focus={focus} />
 
-      <div className="wish-segmented" role="tablist" aria-label="筛选">
+      <div ref={tabsRef} className="seg-track wish-segmented" role="tablist" aria-label="筛选">
+          <SegmentPill index={FILTERS.findIndex((f) => f.value === filter)} count={FILTERS.length} />
         {FILTERS.map((f) => (
           <button
             key={f.value}

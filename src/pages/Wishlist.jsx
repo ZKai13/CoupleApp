@@ -14,6 +14,8 @@ import './Wishlist.css'
 import { Doodle, Icon } from '../components/Graphics'
 import { vanish } from '../lib/vanish'
 import Sheet from '../components/Sheet'
+import SegmentPill from '../components/SegmentPill'
+import { useEnterAnimation, useSwapIn } from '../lib/motion'
 
 // 两类心愿。value 对应数据库 category 字段(要和 supabase/wishlist.sql 里的一致)。
 // 以前的"想去"(place)搬去恋爱地图了(supabase/places.sql)
@@ -53,9 +55,13 @@ function Wishlist() {
   const { getProfile } = useProfile()
   const [items, setItems] = useState([])
   const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
+  // 刚新增的那一项:从小一点长出来(打开页面时原本就有的不动)
+  useEnterAnimation(items, loaded, 'wish-')
   // 每张照片能打开的临时网址:{ photoKey: 网址 }
   const photoUrls = useSignedUrls('wishlist', items.filter((item) => item.photo_url).map(photoKey))
   const [category, setCategory] = useState('food')
+  // 换分页:白色底块滑过去,下面的内容淡进来
+  const tabsRef = useSwapIn(category)
   const [priceFilter, setPriceFilter] = useState(null) // 筛选:只看这个价位(null = 不筛)
   const [areaFilter, setAreaFilter] = useState(null) // 筛选:只看这个地区
   const [error, setError] = useState('')
@@ -373,7 +379,8 @@ function Wishlist() {
     <div className="shopping-page wish-page">
       <TopNav title="一起吃一起看" back />
 
-      <div className="wish-segmented" role="tablist">
+      <div ref={tabsRef} className="seg-track wish-segmented" role="tablist">
+          <SegmentPill index={CATEGORIES.findIndex((c) => c.value === category)} count={CATEGORIES.length} />
         {CATEGORIES.map((c) => (
           <button
             key={c.value}

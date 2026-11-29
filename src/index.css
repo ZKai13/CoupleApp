@@ -529,3 +529,80 @@ a:active,
     --on-primary: #1c1428;
   }
 }
+
+/* ---- 分页的白色底块:换分页时滑过去(components/SegmentPill.jsx) ---- */
+.seg-track {
+  position: relative;
+  isolation: isolate;
+}
+
+.seg-track > button {
+  position: relative;
+  z-index: 1;
+}
+
+/* 底色交给滑动的那一块画,按钮自己不画 */
+.seg-track > button.is-on {
+  background: transparent;
+  box-shadow: none;
+}
+
+.seg-pill {
+  position: absolute;
+  z-index: 0;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px - (var(--n) - 1) * 2px) / var(--n));
+  background: var(--surface-raised);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  transition: transform 200ms var(--ease-out);
+}
+
+@media (prefers-color-scheme: dark) {
+  .seg-pill {
+    background: var(--border-strong);
+    box-shadow: none;
+  }
+}
+
+/* ---- 照片墙、许愿卡:打开页面时一张接一张贴上去(最多排到第 8 张) ---- */
+.stagger-in > * {
+  animation: stagger-in 250ms var(--ease-out) both;
+}
+
+.stagger-in > :nth-child(2) { animation-delay: 40ms; }
+.stagger-in > :nth-child(3) { animation-delay: 80ms; }
+.stagger-in > :nth-child(4) { animation-delay: 120ms; }
+.stagger-in > :nth-child(5) { animation-delay: 160ms; }
+.stagger-in > :nth-child(6) { animation-delay: 200ms; }
+.stagger-in > :nth-child(7) { animation-delay: 240ms; }
+.stagger-in > :nth-child(n + 8) { animation-delay: 280ms; }
+
+/* 用 scale / translate 这两个单独的属性:不会盖掉卡片本来的歪斜(transform: rotate) */
+@keyframes stagger-in {
+  from {
+    opacity: 0;
+    scale: 1.04;
+    translate: 0 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stagger-in > * {
+    animation: stagger-fade 150ms ease both;
+    animation-delay: 0ms !important;
+  }
+
+  @keyframes stagger-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .seg-pill {
+    transition: none;
+  }
+}

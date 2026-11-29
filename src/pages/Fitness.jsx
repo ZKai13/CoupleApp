@@ -19,6 +19,8 @@ import { Icon } from '../components/Graphics'
 import { useQuickAction } from '../lib/quickAction'
 import { vanish } from '../lib/vanish'
 import Sheet from '../components/Sheet'
+import SegmentPill from '../components/SegmentPill'
+import { useSwapIn } from '../lib/motion'
 
 const MAX_PHOTOS = 4
 
@@ -34,6 +36,8 @@ function Fitness() {
   const [error, setError] = useState('')
   const [picked, setPicked] = useState(today) // 点中的那一天
   const [whose, setWhose] = useState('me') // 'me' = 我的,'us' = 我们一起,'them' = 对方的
+  // 换分页:白色底块滑过去,下面的内容淡进来
+  const tabsRef = useSwapIn(whose)
   const [history, setHistory] = useState([]) // 最近 120 天两个人练过的日子和部位(算连续几周、最久没练的部位)
 
   // 打卡面板:editing = { day, workout }(workout 是那天已经有的打卡,没有就是 undefined);null = 面板没开
@@ -400,7 +404,8 @@ function Fitness() {
 
       {/* 我 / 我们 / ta */}
       {partner && (
-        <div className="fit-tabs" role="tablist">
+        <div ref={tabsRef} className="seg-track fit-tabs" role="tablist">
+          <SegmentPill index={['me', 'us', 'them'].indexOf(whose)} count={3} />
           {[
             { value: 'me', label: '我' },
             { value: 'us', label: '我们' },
