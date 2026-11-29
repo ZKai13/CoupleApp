@@ -8,6 +8,7 @@ import { partsLabel } from '../lib/workouts'
 import { nudgeLabel } from '../lib/nudges'
 import { timeLabel, todayStr } from '../lib/dates'
 import Avatar from './Avatar'
+import { Knot } from './Graphics'
 import './TodayFeed.css'
 
 const SHOW = 5 // 平常只显示最新的几条,其他按"全部"才展开
@@ -73,7 +74,10 @@ function TodayFeed() {
 
   return (
     <section className="home-card today-feed">
-      <h2 className="home-card-title">今天发生了</h2>
+      <h2 className="home-card-title">
+        <Knot width={26} />
+        今天发生了
+      </h2>
       <ol className="today-feed-list">
         {shown.map((item, i) => (
           <li
