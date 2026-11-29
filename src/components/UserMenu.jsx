@@ -320,7 +320,7 @@ function UserMenu() {
             </div>
           </div>
 
-          {/* 快捷指令记账:Apple Pay / TNG 截图 / 敲手机背面自动记一笔。设定步骤在 SHORTCUTS_SETUP.md */}
+          {/* 快捷指令记账:Apple Pay / TNG 截图 / 敲手机背面自动记一笔。设定步骤在 docs/SHORTCUTS_SETUP.md */}
           {token !== false && (
             <>
               <h3 className="settings-label">快捷指令记账</h3>

@@ -6,7 +6,7 @@
 //   text     = 截图里认出来的整段文字(TNG 截图用),这里自己找出金额
 //   source   = applepay / tng / manual
 // 收到后存进 pending_expenses(待确认),再推通知给自己:点一下去记账页补分类。
-// 部署方法见 SHORTCUTS_SETUP.md。注意:这个 Function 要关掉 "Verify JWT"(快捷指令拿不到登录凭证,改用记账钥匙认人)
+// 部署方法见 docs/SHORTCUTS_SETUP.md。注意:这个 Function 要关掉 "Verify JWT"(快捷指令拿不到登录凭证,改用记账钥匙认人)
 
 import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'npm:@supabase/supabase-js@2'

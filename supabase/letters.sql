@@ -1,7 +1,7 @@
 -- 时光胶囊:写一封信,设一个打开日期。到那天之前,收信的人只看得到信封(看不到内容)
 -- "看不到内容"是数据库规则挡的,不是 app 藏起来,所以就算懂技术也偷看不了
 -- 用法:Supabase 后台 → SQL Editor → 贴上这整段 → Run。重复跑也没关系
--- 跑完还要建一个 Webhook(见 你要做的设置.md)
+-- 跑完还要建一个 Webhook(见 docs/SETUP_CHECKLIST.md)
 
 create table if not exists public.letters (
   id uuid primary key default gen_random_uuid(),

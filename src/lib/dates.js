@@ -48,10 +48,6 @@ export function daysUntilNext(dateStr) {
 // 下一个整数里程碑,比如第 100 天、365 天
 const MILESTONES = [100, 200, 300, 365, 500, 600, 700, 730, 1000, 1095, 1500, 1825]
 
-export function nextMilestone(days) {
-  const target = MILESTONES.find((m) => m > days)
-  return target ? { target, left: target - days } : null
-}
 
 // 今天是不是值得庆祝的大日子:在一起 N 周年,或第 100 / 365 / 1000… 天(和早上的通知用同一份 MILESTONES)。
 // 是的话返回印章上要写的 { number, unit },不是就 null

@@ -1,4 +1,4 @@
-// Google Maps:地图和搜地点。key 和 Map ID 放在 .env.local(电脑上)和 Vercel 的环境变量里,设置方法见 GOOGLE_MAPS_SETUP.md
+// Google Maps:地图和搜地点。key 和 Map ID 放在 .env.local(电脑上)和 Vercel 的环境变量里,设置方法见 docs/GOOGLE_MAPS_SETUP.md
 const KEY = import.meta.env.VITE_GOOGLE_MAPS_KEY
 // Map ID:新版的地图标记、跟着手机切换深色模式都要用到。没设的话先用 Google 给测试用的
 export const MAP_ID = import.meta.env.VITE_GOOGLE_MAP_ID || 'DEMO_MAP_ID'

@@ -1,51 +1,5 @@
 /* 每天一张(首页卡片 + 全部的那一页共用) */
 
-
-.daily-pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-  padding: 10px 8px 0;
-}
-
-.daily-slot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 0;
-  font: inherit;
-  color: var(--ink);
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-.daily-slot:disabled {
-  cursor: default;
-}
-
-.daily-polaroid {
-  width: 100%;
-  max-width: 132px;
-}
-
-/* 右边那张往另一边歪,两张看起来像随手贴上去的 */
-.daily-slot.is-right .daily-polaroid {
-  transform: rotate(3deg);
-}
-
-
-.daily-name {
-  max-width: 100%;
-  overflow: hidden;
-  font-size: 13px;
-  color: var(--muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* 看大图 / 拍好以后的面板 */
 .daily-viewer-img {
   display: block;

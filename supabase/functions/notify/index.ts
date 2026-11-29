@@ -3,7 +3,7 @@
 // 多了一行、或 date_invites 新增/修改、nudges 被按"收到"时叫它,它负责把通知寄到"对方"的手机。
 // 另外每天早上 8 点,定时任务(supabase/reminders.sql)会叫它一次 { type: 'REMIND' }:
 // 纪念日、约会(两个人都收到),今天可以打开的信、今天到期的固定支出(只寄给那个人)。
-// 部署方法见 supabase/PUSH_SETUP.md
+// 部署方法见 docs/PUSH_SETUP.md
 
 import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'npm:@supabase/supabase-js@2'

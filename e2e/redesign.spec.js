@@ -1,6 +1,6 @@
 // 首页快捷入口 + 存钱 / 纪念日 / 想吃想看 / 回忆 改版
 import { test, expect } from '@playwright/test'
-import { HER, ME, collectErrors, dayStr, daysAgo, inserts, mockSupabase } from './mock.js'
+import { HER, ME, collectErrors, dayStr, daysAgo, mockSupabase } from './mock.js'
 
 const back = (n) => dayStr(daysAgo(n))
 

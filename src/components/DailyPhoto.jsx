@@ -11,35 +11,6 @@ import Avatar from './Avatar'
 import Sheet from './Sheet'
 import './DailyPhoto.css'
 
-// 看一张(大图 + 那句话);自己今天的那张可以换
-// showAllLink:下面多一个"以前的每一张"(首页打开时用;已经在那一页就不用)
-export function DailyPhotoViewer({ photo, url, name, onClose, onReplace, onDelete, showAllLink = false }) {
-  return (
-    <Sheet title={name} onClose={onClose}>
-      <img className="daily-viewer-img" src={url} alt="" />
-      <p className="daily-viewer-meta">
-        {photo.caption && <span className="daily-viewer-caption">{photo.caption}</span>}
-        <span className="daily-muted">{timeLabel(photo.created_at)}</span>
-      </p>
-      {onReplace && (
-        <button className="daily-secondary" onClick={onReplace}>
-          换一张
-        </button>
-      )}
-      {showAllLink && (
-        <Link to="/daily" className="daily-all-link">
-          以前的每一张
-        </Link>
-      )}
-      {onDelete && (
-        <button className="daily-delete" onClick={onDelete}>
-          删掉这张
-        </button>
-      )}
-    </Sheet>
-  )
-}
-
 // 拍好以后:看一下、补一句话、发出去
 function DailyPhotoCompose({ preview, busy, error, onSend, onClose }) {
   const [caption, setCaption] = useState('')

@@ -1,6 +1,6 @@
 -- 我现在需要…:一排按钮(想抱抱、需要安慰…),按了对方收到通知,对方可以回"收到"
 -- 用法:Supabase 后台 → SQL Editor → 贴上这整段 → Run。重复跑也没关系
--- 跑完还要建一个 Webhook(见 你要做的设置.md)
+-- 跑完还要建一个 Webhook(见 docs/SETUP_CHECKLIST.md)
 
 create table if not exists public.nudges (
   id uuid primary key default gen_random_uuid(),
