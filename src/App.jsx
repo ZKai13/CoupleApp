@@ -30,6 +30,7 @@ const pages = {
   Moods: () => import('./pages/Moods'),
   Dates: () => import('./pages/Dates'),
   Fitness: () => import('./pages/Fitness'),
+  Period: () => import('./pages/Period'),
   Places: () => import('./pages/Places'),
 }
 const Login = lazy(pages.Login)
@@ -53,6 +54,7 @@ const Question = lazy(pages.Question)
 const Moods = lazy(pages.Moods)
 const Dates = lazy(pages.Dates)
 const Fitness = lazy(pages.Fitness)
+const Period = lazy(pages.Period)
 const Places = lazy(pages.Places)
 
 // 首页显示好以后,趁手机闲着把其他页面先下载好,之后点进去就不用等
@@ -131,6 +133,7 @@ function App() {
             <Route path="/moods" element={<Moods />} />
             <Route path="/dates" element={<Dates />} />
             <Route path="/fitness" element={<Fitness />} />
+            <Route path="/period" element={<Period />} />
             <Route path="/map" element={<Places />} />
             {/* "更多"现在是底部面板(TabBar 里),以前的网址回首页 */}
             <Route path="/more" element={<Navigate to="/" replace />} />

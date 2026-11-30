@@ -47,6 +47,8 @@
   --status-other: var(--chart-rest);
   --her: #6e7c4f;
   --online: #4f9a5e; /* 对方在线的小绿点 */
+  --period: #b6475a; /* 经期:比主色深一点的玫瑰红 */
+  --period-soft: #f4e1e1;
 
   /* 记账分类图标的底色(浅色模式:淡淡的暖色) */
   --cat-food: #f4e1e3;
@@ -245,6 +247,8 @@ input {
     --skeleton: #2a2520;
     --her: #a9b784;
     --online: #6fc480; /* 对方在线的小绿点 */
+    --period: #e58a99;
+    --period-soft: #3a2328;
     --shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
     /* 图表分类颜色(深色模式:同样的八个色相,按深色底重新挑过深浅) */
     --chart-food: #c9566a;

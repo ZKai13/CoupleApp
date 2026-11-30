@@ -40,6 +40,7 @@
 | 想你 | 点一下,爱心飞进今天的次数;首页显示对方今天想了你几次 |
 | 小纸条 | 聊天样式、实时同步、未读红点、已读、对方正在输入、长按送爱心 |
 | 记账 / 分析 | 三本账、平分或请客、结清、固定支出、快捷指令自动记账(设定见 [SHORTCUTS_SETUP.md](SHORTCUTS_SETUP.md));分析页有和上个月比、平均每天、花最多的一天、分类和付款方式 |
+| 经期 | 今天来了 / 结束了、每天的量和感觉;平均周期、预测下次、推迟几天;画在状态日历上;可以选择让对方在首页看到「经期第 N 天」(只有自己能看全部记录) |
 | 饮食 | 拍照让 Gemini 估算,调份量再存;每日目标的圆环;「我们」分页是两个人的餐桌照片墙;照片可以全屏看 |
 | 健身 | 打卡练了哪里、照片,对方可以加油;连续几周、这星期、这个月练了哪里;「我们」分页是两人各占半格的月历 |
 | 一起存钱 | 两种颜色的进度圆环(各存了多少)、照这个速度几时存满 |
@@ -114,6 +115,7 @@
 | 今天的状态 | `daily_status.sql` → `daily_status_custom.sql` |
 | 每日一问 | `daily_questions.sql` |
 | 想你 | `miss_you.sql` |
+| 经期记录 | `periods.sql`(只有自己看得到;对方只透过 `partner_period_today()` 看到分享的那一天) |
 | 饮食、拍收据记账 | `meals.sql`,然后部署 Edge Function `food-estimate`(Secrets 放 `GEMINI_API_KEY`,可选 `GEMINI_MODEL`) |
 | 快捷指令自动记账 | `quick_expense.sql`,然后照 [SHORTCUTS_SETUP.md](SHORTCUTS_SETUP.md) 部署 `quick-expense` |
 | 通知 | `push.sql`,然后照 [PUSH_SETUP.md](PUSH_SETUP.md) 设置 Edge Function 和 Webhook |

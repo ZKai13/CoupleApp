@@ -35,6 +35,7 @@ export const MORE_GROUPS = [
     title: '生活',
     items: [
       { to: '/fitness', title: '健身', icon: 'M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12' },
+      { to: '/period', title: '经期', icon: 'M12 3.5c3 3.6 6 6.9 6 10.2a6 6 0 0 1-12 0c0-3.3 3-6.6 6-10.2z' },
       { to: '/food', title: '饮食', icon: 'M4 11h16a8 8 0 0 1-16 0zM9 4.5c0 1-1 1.5-1 2.5M13 4.5c0 1-1 1.5-1 2.5M17 4.5c0 1-1 1.5-1 2.5' },
       { to: '/savings', title: '一起存钱', icon: 'M5 9a7 6 0 0 1 13-1.5h1.5v4H18a7 6 0 0 1-3 3.5V18h-3v-2h-2v2H7v-3a6.5 6 0 0 1-2-6zM9 7.5h4M15.5 10h.01' },
       { to: '/wishlist', title: '一起吃一起看', icon: 'M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-1.7 1.4-2.5 3.7-2.5 6.5 0 1.6.8 2.5 2.5 2.5V21' },

@@ -4,6 +4,8 @@ import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
 import { monthSummary, statusColor, statusLabel } from '../lib/moods'
 import { dayHeading, shiftMonth, todayStr } from '../lib/dates'
+import { dayKind, periodSummary } from '../lib/periods'
+import { Icon } from '../components/Graphics'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import SkeletonRows from '../components/SkeletonRows'
@@ -19,6 +21,17 @@ function Moods() {
   const [rows, setRows] = useState([]) // 这个月所有人的状态
   const [loadedMonth, setLoadedMonth] = useState(null) // 已经拿回来的是哪个月;和正在看的月不一样 = 还在加载,显示骨架屏
   const [picked, setPicked] = useState(today) // 点中的那一天,下面显示两个人那天写的话
+
+  // 自己的经期(数据库只给自己的):日历上来了的日子放一颗小水滴,预测的放空心水滴。
+  // 还没跑 periods.sql 时拿不到,就当作没有
+  const [periods, setPeriods] = useState([])
+  useEffect(() => {
+    supabase
+      .from('periods')
+      .select('id, start_on, end_on')
+      .then(({ data }) => setPeriods(data ?? []))
+  }, [])
+  const periodInfo = periodSummary(periods, today)
 
   useEffect(() => {
     const [y, m] = month.split('-').map(Number)
@@ -109,6 +122,7 @@ function Moods() {
           // 两个人选了一样的心情:这格淡粉底,小彩蛋
           const same = moods.length === 2 && moods[0] && moods[0] === moods[1]
           const isFuture = day > today
+          const period = periods.length ? dayKind(day, periods, periodInfo, today) : null
           return (
             <button
               key={day}
@@ -127,6 +141,11 @@ function Moods() {
                 />
               ))}
               <span className="mood-cell-date">{Number(day.slice(8))}</span>
+              {period && (
+                <span className={`status-period is-${period}`} aria-label={period === 'period' ? '经期' : '预测的经期'}>
+                  <Icon name="drop" size={11} />
+                </span>
+              )}
             </button>
           )
         })}

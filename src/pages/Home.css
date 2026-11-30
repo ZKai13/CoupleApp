@@ -633,3 +633,45 @@
     animation: none;
   }
 }
+
+/* 对方经期中、今天选了让我知道:一张淡玫瑰色的小卡片 */
+.home-period {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: var(--period-soft);
+  border-radius: var(--radius-lg);
+}
+
+.home-period-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--period);
+  background: var(--surface-soft);
+  border-radius: var(--radius-full);
+}
+
+.home-period-icon .gfx-icon {
+  fill: currentColor;
+}
+
+.home-period-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.home-period-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.home-period-sub {
+  font-size: 12px;
+  color: var(--muted);
+}

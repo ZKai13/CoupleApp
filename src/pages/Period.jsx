@@ -1,0 +1,398 @@
+import { useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { useRealtime } from '../lib/useRealtime'
+import { useProfile } from '../lib/ProfileContext'
+import { haptic } from '../lib/haptic'
+import { vanish } from '../lib/vanish'
+import { parseDate, shiftMonth, toDateStr, todayStr } from '../lib/dates'
+import { FLOWS, SYMPTOMS, cycleHistory, dayKind, periodSummary } from '../lib/periods'
+import { useCountUp } from '../lib/motion'
+import TopNav from '../components/TopNav'
+import Sheet from '../components/Sheet'
+import { Icon } from '../components/Graphics'
+import './Period.css'
+
+// "11 月 29 日" / 跨年的写 "2027 年 1 月 3 日"
+function dayLabel(str) {
+  const d = parseDate(str)
+  const year = d.getFullYear() === new Date().getFullYear() ? '' : `${d.getFullYear()} 年 `
+  return `${year}${d.getMonth() + 1} 月 ${d.getDate()} 日`
+}
+const shortDay = (str) => `${Number(str.slice(5, 7))}/${Number(str.slice(8))}`
+
+// 周期圆环:一圈 = 一个周期,红色那段 = 经期那几天,白点 = 今天在周期的哪里
+const SIZE = 220
+const STROKE = 18
+const R = (SIZE - STROKE) / 2
+const C = 2 * Math.PI * R
+function CycleRing({ summary, children }) {
+  const T = summary.avgCycle
+  const periodLen = summary.current ? Math.max(summary.current.day, summary.avgLength) : summary.avgLength
+  const arc = (Math.min(periodLen, T) / T) * C
+  const day = summary.cycleDay ? Math.min(summary.cycleDay, T) : null
+  const angle = day ? ((day - 0.5) / T) * 2 * Math.PI : 0
+  return (
+    <div className="period-ring">
+      <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
+        <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" stroke="var(--period-soft)" strokeWidth={STROKE} />
+        {summary.cycleDay && (
+          <circle
+            className="period-ring-arc"
+            cx={SIZE / 2}
+            cy={SIZE / 2}
+            r={R}
+            fill="none"
+            stroke="var(--period)"
+            strokeWidth={STROKE}
+            strokeLinecap="round"
+            strokeDasharray={`${arc} ${C}`}
+            transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
+          />
+        )}
+        {day && <circle className="period-ring-today" cx={SIZE / 2 + R * Math.sin(angle)} cy={SIZE / 2 - R * Math.cos(angle)} r={12} />}
+      </svg>
+      <div className="period-ring-center">{children}</div>
+    </div>
+  )
+}
+
+// 经期:记哪天来、哪天结束,每天的量和感觉;算出平均周期,预测下次。
+// 只有自己看得到(supabase/periods.sql 的规则);对方只看得到"今天、勾了让 ta 知道"的那一天
+function Period() {
+  const { partner, partnerName } = useProfile()
+  const today = todayStr()
+  const [periods, setPeriods] = useState(null) // null = 还在拿
+  const [logs, setLogs] = useState([])
+  const [loadError, setLoadError] = useState('')
+  const [month, setMonth] = useState(today.slice(0, 7))
+  const [sheet, setSheet] = useState(null) // { kind: 'log', day, flow, symptoms, share } | { kind: 'period', period?, start, end }
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function load() {
+    const [p, l] = await Promise.all([
+      supabase.from('periods').select('*').order('start_on', { ascending: true }),
+      supabase.from('period_logs').select('*'),
+    ])
+    if (p.error || l.error) {
+      setLoadError('还没设置好:要先在 Supabase 运行 supabase/periods.sql')
+      setPeriods([])
+      return
+    }
+    setLoadError('')
+    setPeriods(p.data)
+    setLogs(l.data)
+  }
+  useRealtime('periods', ['periods', 'period_logs'], load)
+
+  const list = periods ?? []
+  const summary = periodSummary(list, today)
+  const history = cycleHistory(list, summary)
+  const logOf = (day) => logs.find((l) => l.day === day)
+  const other = partnerName ?? 'ta'
+
+  // 圆环中间的大数字:打开页面时从 0 数上去
+  const big = summary.current ? summary.current.day : summary.late || (summary.daysToNext ?? 0)
+  const bigRef = useCountUp(periods ? big : 0)
+
+  // ---- 动作 ----
+  function openLog(day) {
+    const log = logOf(day)
+    setError('')
+    setSheet({ kind: 'log', day, flow: log?.flow ?? null, symptoms: log?.symptoms ?? [], share: log?.share ?? true })
+  }
+
+  async function startToday() {
+    haptic()
+    const { error } = await supabase.from('periods').insert({ start_on: today })
+    if (error) return setLoadError(error.message)
+    await load()
+    openLog(today)
+  }
+
+  async function endToday() {
+    haptic()
+    const { error } = await supabase.from('periods').update({ end_on: today }).eq('id', summary.current.period.id)
+    if (error) return setLoadError(error.message)
+    load()
+  }
+
+  async function saveLog() {
+    if (busy) return
+    setBusy(true)
+    const { day, flow, symptoms, share } = sheet
+    const { error } = await supabase
+      .from('period_logs')
+      .upsert({ day, flow, symptoms, share, updated_at: new Date().toISOString() }, { onConflict: 'user_id,day' })
+    setBusy(false)
+    if (error) return setError(error.message)
+    haptic()
+    setSheet(null)
+    load()
+  }
+
+  async function savePeriod() {
+    const { period, start, end } = sheet
+    if (busy || !start || (end && end < start)) return
+    setBusy(true)
+    const fields = { start_on: start, end_on: end || null }
+    const { error } = period
+      ? await supabase.from('periods').update(fields).eq('id', period.id)
+      : await supabase.from('periods').insert(fields)
+    setBusy(false)
+    if (error) return setError(error.code === '23505' ? '那天已经记过了' : error.message)
+    setSheet(null)
+    load()
+  }
+
+  // 删除要点两次:第一次按钮变成"再点一次",防止手滑
+  async function deletePeriod() {
+    if (!sheet.confirm) return setSheet({ ...sheet, confirm: true })
+    const { period } = sheet
+    const { error } = await supabase.from('periods').delete().eq('id', period.id)
+    if (error) return setError(error.message)
+    setSheet(null)
+    await vanish(`period-${period.id}`, () => setPeriods((all) => all.filter((p) => p.id !== period.id)))
+  }
+
+  // ---- 月历 ----
+  const [y, m] = month.split('-').map(Number)
+  const daysInMonth = new Date(y, m, 0).getDate()
+  const blanks = new Date(y, m - 1, 1).getDay()
+
+  return (
+    <div className="period-page">
+      <TopNav title="经期" back />
+      {loadError && <p className="period-error">{loadError}</p>}
+
+      {/* 最上面:周期圆环 + 中间的大数字 */}
+      <CycleRing summary={summary}>
+        {periods === null ? (
+          <span className="skeleton period-big-skeleton" aria-hidden="true" />
+        ) : summary.current ? (
+          <>
+            <span className="period-ring-label">经期</span>
+            <span className="period-big">
+              <span className="period-big-unit">第</span>
+              <span ref={bigRef} className="period-big-number">{big}</span>
+              <span className="period-big-unit">天</span>
+            </span>
+            <span className="period-ring-sub">{summary.current.left > 0 ? `大约还有 ${summary.current.left} 天` : '差不多结束了'}</span>
+          </>
+        ) : summary.late ? (
+          <>
+            <span className="period-ring-label">推迟了</span>
+            <span className="period-big">
+              <span ref={bigRef} className="period-big-number">{big}</span>
+              <span className="period-big-unit">天</span>
+            </span>
+          </>
+        ) : summary.nextStart ? (
+          <>
+            <span className="period-ring-label">距离下次</span>
+            <span className="period-big">
+              <span ref={bigRef} className="period-big-number">{big}</span>
+              <span className="period-big-unit">天</span>
+            </span>
+            <span className="period-ring-sub">大约 {dayLabel(summary.nextStart)}</span>
+          </>
+        ) : (
+          <span className="period-ring-label">还没有记录</span>
+        )}
+      </CycleRing>
+
+      {periods !== null && (
+        <div className="period-actions">
+          {summary.current ? (
+            <>
+              <button className="period-primary" onClick={() => openLog(today)}>
+                记一下今天
+              </button>
+              <button className="period-secondary" onClick={endToday}>
+                结束了
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="period-primary" onClick={startToday}>
+                今天来了
+              </button>
+              <button className="period-secondary" onClick={() => setSheet({ kind: 'period', start: '', end: '' })}>
+                补记以前的
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* 三个小数字 */}
+      {list.length > 0 && (
+        <div className="period-stats">
+          <div className="period-stat">
+            <span className="period-stat-label">平均周期</span>
+            <span className="period-stat-value">{summary.hasHistory ? `${summary.avgCycle} 天` : '—'}</span>
+          </div>
+          <div className="period-stat">
+            <span className="period-stat-label">平均经期</span>
+            <span className="period-stat-value">{summary.avgLength} 天</span>
+          </div>
+          <div className="period-stat">
+            <span className="period-stat-label">下次大约</span>
+            <span className="period-stat-value">{summary.nextStart ? shortDay(summary.nextStart) : '—'}</span>
+          </div>
+        </div>
+      )}
+
+      {/* 月历:实心 = 来了,虚线 = 预测,小点 = 那天记了感觉;点一天记那天 */}
+      <div className="period-month">
+        <span className="period-month-label">{month.replace('-', ' 年 ')} 月</span>
+        <button className="period-month-arrow" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="上个月">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M10 3L5 8l5 5" />
+          </svg>
+        </button>
+        <button className="period-month-arrow" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="下个月">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 3l5 5-5 5" />
+          </svg>
+        </button>
+      </div>
+      <div className="period-cal">
+        {'日一二三四五六'.split('').map((w) => (
+          <span key={w} className="period-weekday">
+            {w}
+          </span>
+        ))}
+        {Array.from({ length: blanks }, (_, i) => (
+          <span key={`b${i}`} />
+        ))}
+        {Array.from({ length: daysInMonth }, (_, i) => {
+          const day = toDateStr(new Date(y, m - 1, i + 1))
+          const kind = dayKind(day, list, summary, today)
+          const log = logOf(day)
+          const future = day > today
+          return (
+            <button
+              key={day}
+              className={`period-day${kind ? ` is-${kind}` : ''}${day === today ? ' is-today' : ''}`}
+              disabled={future}
+              onClick={() => openLog(day)}
+              aria-label={`${dayLabel(day)}${kind === 'period' ? ' 经期' : kind === 'predicted' ? ' 预测' : ''}`}
+            >
+              {i + 1}
+              {log && (log.symptoms.length > 0 || log.flow) && <span className="period-day-dot" />}
+            </button>
+          )
+        })}
+      </div>
+
+      {/* 以前的周期 */}
+      {history.length > 0 && (
+        <>
+          <h2 className="period-section">以前的周期</h2>
+          <ul className="period-history">
+            {history.map((c) => (
+              <li key={c.period.id} data-vanish={`period-${c.period.id}`}>
+                <button
+                  className="period-history-row"
+                  onClick={() => setSheet({ kind: 'period', period: c.period, start: c.period.start_on, end: c.period.end_on ?? '' })}
+                >
+                  <span className="period-history-date">{shortDay(c.period.start_on)}</span>
+                  <span className="period-history-track">
+                    <span style={{ width: `${Math.min(100, ((c.length ?? summary.avgLength) / c.cycle) * 100)}%` }} />
+                  </span>
+                  <span className="period-history-len">
+                    {c.length ? `${c.length} 天` : '进行中'}
+                    {!c.ongoing && <span className="period-muted"> · 隔 {c.cycle} 天</span>}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {/* 记某一天:量、感觉、要不要让对方知道 */}
+      {sheet?.kind === 'log' && (
+        <Sheet title={dayLabel(sheet.day)} onClose={() => setSheet(null)}>
+          <div className="period-form">
+            <p className="period-form-label">量</p>
+            <div className="period-flows" role="radiogroup" aria-label="量">
+              {FLOWS.map((f) => (
+                <button
+                  key={f.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={sheet.flow === f.value}
+                  className={`period-flow${sheet.flow === f.value ? ' is-on' : ''}`}
+                  onClick={() => setSheet({ ...sheet, flow: sheet.flow === f.value ? null : f.value })}
+                >
+                  <span className="period-drops">
+                    {Array.from({ length: f.drops }, (_, i) => (
+                      <Icon key={i} name="drop" size={14} />
+                    ))}
+                  </span>
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <p className="period-form-label">感觉</p>
+            <div className="period-chips">
+              {SYMPTOMS.map((s) => {
+                const on = sheet.symptoms.includes(s)
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={on}
+                    className={`period-chip${on ? ' is-on' : ''}`}
+                    onClick={() => setSheet({ ...sheet, symptoms: on ? sheet.symptoms.filter((x) => x !== s) : [...sheet.symptoms, s] })}
+                  >
+                    {s}
+                  </button>
+                )
+              })}
+            </div>
+            {partner && (
+              <label className="period-share">
+                <span>让{other}也知道</span>
+                <input type="checkbox" switch="" role="switch" checked={sheet.share} onChange={(e) => setSheet({ ...sheet, share: e.target.checked })} />
+              </label>
+            )}
+            {error && <p className="sheet-error">{error}</p>}
+            <button className="sheet-primary period-full" disabled={busy} onClick={saveLog}>
+              记好了
+            </button>
+          </div>
+        </Sheet>
+      )}
+
+      {/* 补记 / 改一次经期的开始和结束 */}
+      {sheet?.kind === 'period' && (
+        <Sheet title={sheet.period ? '改一下' : '补记以前的'} onClose={() => setSheet(null)}>
+          <div className="period-form">
+            <label className="period-date">
+              <span>开始</span>
+              <input type="date" className="sheet-input" max={today} value={sheet.start} onChange={(e) => setSheet({ ...sheet, start: e.target.value })} />
+            </label>
+            <label className="period-date">
+              <span>结束</span>
+              <input type="date" className="sheet-input" min={sheet.start || undefined} max={today} value={sheet.end} onChange={(e) => setSheet({ ...sheet, end: e.target.value })} />
+            </label>
+            {error && <p className="sheet-error">{error}</p>}
+            <button className="sheet-primary period-full" disabled={busy || !sheet.start || (sheet.end && sheet.end < sheet.start)} onClick={savePeriod}>
+              保存
+            </button>
+            {sheet.period && (
+              <button className="period-delete" onClick={deletePeriod}>
+                {sheet.confirm ? '再点一次,确定删除' : '删除这一次'}
+              </button>
+            )}
+          </div>
+        </Sheet>
+      )}
+    </div>
+  )
+}
+
+export default Period
