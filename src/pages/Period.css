@@ -114,6 +114,21 @@
   border: 1px solid var(--hairline);
 }
 
+/* 按错了 / 改一下这一次:两个按钮下面一行小字,占满整排 */
+.period-fix {
+  grid-column: 1 / -1;
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
 /* ---- 三个小数字 ---- */
 .period-stats {
   display: grid;

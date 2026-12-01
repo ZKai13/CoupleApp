@@ -151,8 +151,18 @@ function Period() {
     const { period } = sheet
     const { error } = await supabase.from('periods').delete().eq('id', period.id)
     if (error) return setError(error.message)
+    // 那几天记的量和感觉也一起删掉(不然月历上还留着小点、对方首页还可能看到)
+    await supabase.from('period_logs').delete().gte('day', period.start_on).lte('day', period.end_on ?? today)
     setSheet(null)
     await vanish(`period-${period.id}`, () => setPeriods((all) => all.filter((p) => p.id !== period.id)))
+    setLogs((all) => all.filter((l) => l.day < period.start_on || l.day > (period.end_on ?? today)))
+  }
+
+  // 改 / 删现在这一次(按错了也从这里删)
+  function editCurrent() {
+    const period = summary.current.period
+    setError('')
+    setSheet({ kind: 'period', period, start: period.start_on, end: period.end_on ?? '' })
   }
 
   // ---- 月历 ----
@@ -210,6 +220,10 @@ function Period() {
               </button>
               <button className="period-secondary" onClick={endToday}>
                 结束了
+              </button>
+              {/* 按错了、日子记错了:改这一次的日子,或整个删掉 */}
+              <button className="period-fix" onClick={editCurrent}>
+                {summary.current.day === 1 ? '按错了?' : '改一下这一次'}
               </button>
             </>
           ) : (

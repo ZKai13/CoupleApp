@@ -69,3 +69,21 @@ test('对方没分享:首页没有这张卡片', async ({ page }) => {
   await expect(page.locator('.home-miss')).toBeVisible()
   await expect(page.locator('.home-period')).toHaveCount(0)
 })
+
+test('按错了「今天来了」:按"按错了?"→ 删除这一次,今天的记录也一起删掉', async ({ page }) => {
+  const errors = collectErrors(page)
+  const tables = { periods: [], period_logs: [] }
+  await mockSupabase(page, tables, { defaults: { periods: { id: 'p1', user_id: ME } } })
+  await page.goto('/period')
+  await page.getByRole('button', { name: '今天来了' }).click()
+  await page.getByRole('button', { name: '记好了' }).click()
+  await expect(page.getByRole('button', { name: '按错了?' })).toBeVisible()
+
+  await page.getByRole('button', { name: '按错了?' }).click()
+  await page.getByRole('button', { name: '删除这一次' }).click()
+  await page.getByRole('button', { name: '再点一次,确定删除' }).click()
+  await expect(page.getByRole('button', { name: '今天来了' })).toBeVisible()
+  expect(tables.periods).toHaveLength(0)
+  expect(tables.period_logs).toHaveLength(0)
+  expect(errors).toEqual([])
+})
