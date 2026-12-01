@@ -69,7 +69,7 @@ test('手指往下滑也会关(touch)', async ({ page }) => {
 
 test('在"更多"里打开我的资料:盖在更多面板上面,关掉后更多还在', async ({ page }) => {
   await page.locator('.tab-bar-item', { hasText: '更多' }).click()
-  await page.locator('.user-menu-row').click()
+  await page.getByRole('button', { name: '我的资料与设置' }).click()
   await expect(sheet(page)).toBeVisible()
   // 等面板滑上来的动画播完(不然面板可能还在屏幕下面,量不到)
   await page.waitForFunction(() => document.querySelector('.sheet')?.getAnimations().every((a) => a.playState === 'finished'))

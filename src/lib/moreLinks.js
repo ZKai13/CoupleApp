@@ -1,6 +1,7 @@
 // "更多"里的全部功能(底部面板 components/MorePanel.jsx 用)
-// FEATURED:最上面四张大卡片,每张写着"现在的状态"(lib/moreStatus.js 去拿)
+// FEATURED:最上面四张大卡片的默认值,每张写着"现在的状态"(lib/moreStatus.js 去拿);每个人可以自己换(lib/shortcuts.js)
 // MORE_GROUPS:下面三组,每组一排可以左右滑的方卡片;tint = 那一组的颜色(MorePanel.css 的 is-rose / is-sage / is-sky)
+//   每个页面都放在某一组里;被选成大卡片的,就不在下面的那一排重复出现
 // icon:24×24 的线条图标路径
 export const FEATURED = [
   { to: '/question', title: '每日一问', icon: 'M5 5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-4 3v-3H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z' },
@@ -14,6 +15,9 @@ export const MORE_GROUPS = [
     title: '我们俩',
     tint: 'rose',
     items: [
+      FEATURED[0],
+      FEATURED[1],
+      FEATURED[2],
       { to: '/quiz', title: '默契测验', icon: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM9.5 9.5a2.5 2.5 0 0 1 4.8 1c0 1.7-2.3 2-2.3 3.5M12 17h.01' },
       { to: '/memories', title: '回忆', icon: 'M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM21 15l-5-5-11 10M9 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z' },
       { to: '/wishes', title: '小心愿', icon: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z' },
@@ -25,6 +29,7 @@ export const MORE_GROUPS = [
     title: '生活',
     tint: 'sage',
     items: [
+      FEATURED[3],
       { to: '/food', title: '饮食', icon: 'M4 11h16a8 8 0 0 1-16 0zM9 4.5c0 1-1 1.5-1 2.5M13 4.5c0 1-1 1.5-1 2.5M17 4.5c0 1-1 1.5-1 2.5' },
       { to: '/fitness', title: '健身', icon: 'M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12' },
       { to: '/savings', title: '一起存钱', icon: 'M5 9a7 6 0 0 1 13-1.5h1.5v4H18a7 6 0 0 1-3 3.5V18h-3v-2h-2v2H7v-3a6.5 6 0 0 1-2-6zM9 7.5h4M15.5 10h.01' },
@@ -46,5 +51,8 @@ export const MORE_GROUPS = [
 
 export const FEEDBACK_LINK = { to: '/feedback', title: '意见单', icon: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4' }
 
+// 所有可以放进"更多"大卡片、首页快捷入口的页面
+export const ALL_PAGES = MORE_GROUPS.flatMap((g) => g.items)
+
 // 这些页面都算"更多"底下的:在这些页面时,底部的"更多"亮着
-export const MORE_ROUTES = ['/more', FEEDBACK_LINK.to, ...FEATURED.map((i) => i.to), ...MORE_GROUPS.flatMap((g) => g.items.map((i) => i.to))]
+export const MORE_ROUTES = ['/more', FEEDBACK_LINK.to, ...ALL_PAGES.map((i) => i.to)]

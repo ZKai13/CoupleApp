@@ -1,10 +1,13 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { FEATURED, FEEDBACK_LINK, MORE_GROUPS } from '../lib/moreLinks'
+import { ALL_PAGES, FEEDBACK_LINK, MORE_GROUPS } from '../lib/moreLinks'
 import { useMoreStatus } from '../lib/moreStatus'
 import { useProfile } from '../lib/ProfileContext'
+import { DEFAULT_FEATURED, FEATURED_COUNT, useShortcuts } from '../lib/shortcuts'
+import { useLongPress } from '../lib/longPress'
 import UserMenu from './UserMenu'
+import ShortcutEditor from './ShortcutEditor'
 import {
   BACK_MS,
   DISMISS_DISTANCE,
@@ -16,7 +19,6 @@ import {
   reduceMotion,
   releaseVelocity,
 } from '../lib/sheetGestures'
-import './MoreRows.css'
 import './MorePanel.css'
 
 // 拉的手感和其他面板同一套(lib/sheetGestures.js);只有"打开"的时间是这里自己的
@@ -27,6 +29,12 @@ function MorePanel({ onClose }) {
   const navigate = useNavigate()
   const { user, partnerName } = useProfile()
   const status = useMoreStatus(user.id, partnerName) // 上面四张大卡片的"现在怎样"
+  // 上面四张大卡片放哪四个:每个人自己选(长按其中一张就能换),存在 lib/shortcuts.js
+  const [featuredIds, saveFeatured] = useShortcuts('featured', user.id)
+  const [editing, setEditing] = useState(false)
+  const holdFeatured = useLongPress(() => setEditing(true))
+  const byPath = Object.fromEntries(ALL_PAGES.map((p) => [p.to, p]))
+  const featured = featuredIds.map((to) => byPath[to]).filter(Boolean)
   const sheetRef = useRef(null)
   const scrimRef = useRef(null)
   const dragRef = useRef(null) // 正在拉:{ id, startY, dy, samples, active }
@@ -48,10 +56,10 @@ function MorePanel({ onClose }) {
     if (sheet.scrollHeight <= sheet.clientHeight + 1) sheet.classList.add('is-fit')
   }, [])
 
-  // 键盘按 Esc 也能关
+  // 键盘按 Esc 也能关(上面还开着别的面板时,先让那个面板关)
   useEffect(() => {
     function onKey(e) {
-      if (e.key === 'Escape') dismiss()
+      if (e.key === 'Escape' && !document.querySelector('.sheet-scrim')) dismiss()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -84,6 +92,8 @@ function MorePanel({ onClose }) {
   // ---- 往下拉 ----
   function onPointerDown(e) {
     if (closingRef.current || (e.pointerType === 'mouse' && e.button !== 0)) return
+    // 盖在上面的面板(我的资料、排大卡片)也会把事件传上来:不是按在这个面板上的不管
+    if (!sheetRef.current.contains(e.target)) return
     const fits = sheetRef.current.classList.contains('is-fit')
     if (!fits && !e.target.closest('.more-panel-grabber')) return
     dragRef.current = { id: e.pointerId, startY: e.clientY, dy: 0, samples: [], active: false }
@@ -156,12 +166,29 @@ function MorePanel({ onClose }) {
         <span className="more-panel-grabber" aria-hidden="true">
           <span />
         </span>
-        {/* 最上面:四张大卡片,写着现在的状态;有事要做的(等你回答、信可以打开了…)整张变淡粉色 */}
+        {/* 标题一行:右边是意见单(笔)和自己的头像(资料与设置) */}
+        <div className="more-panel-head">
+          <h2 className="more-panel-heading">更多</h2>
+          <button type="button" className="more-panel-round" aria-label={FEEDBACK_LINK.title} onClick={() => go(FEEDBACK_LINK.to)}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={FEEDBACK_LINK.icon} />
+            </svg>
+          </button>
+          <UserMenu />
+        </div>
+
+        {/* 最上面:四张大卡片,写着现在的状态;有事要做的(等你回答、信可以打开了…)整张变淡粉色。长按换成别的 */}
         <div className="more-featured">
-          {FEATURED.map((item) => {
+          {featured.map((item) => {
             const st = status[item.to]
             return (
-              <button key={item.to} type="button" className={`more-featured-card${st?.hot ? ' is-hot' : ''}`} onClick={() => go(item.to)}>
+              <button
+                key={item.to}
+                type="button"
+                className={`more-featured-card${st?.hot ? ' is-hot' : ''}`}
+                onClick={() => go(item.to)}
+                {...holdFeatured}
+              >
                 <span className="more-featured-icon" aria-hidden="true">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <path d={item.icon} />
@@ -174,38 +201,39 @@ function MorePanel({ onClose }) {
           })}
         </div>
 
-        {/* 下面:每组一排方卡片,左右滑(像 App Store 一排一排的) */}
-        {MORE_GROUPS.map((group) => (
-          <section key={group.title} className="more-panel-group">
-            <h2 className="more-panel-title">{group.title}</h2>
-            <div className="more-shelf">
-              {group.items.map((item) => (
-                <button key={item.to} type="button" className={`more-panel-item is-${group.tint}`} onClick={() => go(item.to)}>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d={item.icon} />
-                  </svg>
-                  <span className="more-panel-item-title">{item.title}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        ))}
+        {/* 下面:每组一排方卡片,左右滑(像 App Store 一排一排的);已经在上面大卡片的不重复 */}
+        {MORE_GROUPS.map((group) => {
+          const items = group.items.filter((item) => !featuredIds.includes(item.to))
+          if (!items.length) return null
+          return (
+            <section key={group.title} className="more-panel-group">
+              <h2 className="more-panel-title">{group.title}</h2>
+              <div className="more-shelf">
+                {items.map((item) => (
+                  <button key={item.to} type="button" className={`more-panel-item is-${group.tint}`} onClick={() => go(item.to)}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d={item.icon} />
+                    </svg>
+                    <span className="more-panel-item-title">{item.title}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )
+        })}
 
-        {/* 最下面:意见单 + 设置(我的资料、通知、退出登录) */}
-        <div className="more-list more-panel-settings">
-          <button type="button" className="more-row" onClick={() => go(FEEDBACK_LINK.to)}>
-            <span className="more-row-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d={FEEDBACK_LINK.icon} />
-              </svg>
-            </span>
-            <span className="more-row-title">{FEEDBACK_LINK.title}</span>
-            <svg className="more-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M1 1l6 6-6 6" />
-            </svg>
-          </button>
-          <UserMenu />
-        </div>
+        {editing && (
+          <ShortcutEditor
+            title="上面四张大卡片"
+            groups={MORE_GROUPS.map((g) => ({ title: g.title, items: g.items.map((i) => ({ ...i, id: i.to })) }))}
+            value={featuredIds}
+            max={FEATURED_COUNT}
+            exact
+            defaults={DEFAULT_FEATURED}
+            onSave={saveFeatured}
+            onClose={() => setEditing(false)}
+          />
+        )}
       </div>
     </div>,
     document.body,

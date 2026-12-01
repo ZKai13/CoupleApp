@@ -1,0 +1,149 @@
+/* 自己排快捷入口的面板 */
+.shortcut-count {
+  margin: -8px 0 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.shortcut-group + .shortcut-group {
+  margin-top: 16px;
+}
+
+.shortcut-group-title {
+  margin: 0 0 8px;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* 一排三格 */
+.shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.shortcut-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  min-height: 76px;
+  padding: 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+
+.shortcut-tile svg {
+  color: var(--muted);
+}
+
+.shortcut-tile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* 选了:淡胭脂底,图标变主色,右上角写着第几个 */
+.shortcut-tile.is-on {
+  background: var(--primary-soft);
+  border-color: transparent;
+}
+
+.shortcut-tile.is-on svg {
+  color: var(--primary);
+}
+
+/* 满了:没选的变淡(还是看得到有哪些) */
+.shortcut-tile:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.shortcut-tile-title {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.shortcut-tile-order {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-primary);
+  background: var(--primary);
+  border-radius: var(--radius-full);
+  animation: shortcut-pop 200ms var(--ease-out);
+}
+
+@keyframes shortcut-pop {
+  from { transform: scale(0.5); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.shortcut-error {
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--error);
+}
+
+/* 最下面:左边"恢复默认"小字,右边"好了" */
+.shortcut-actions {
+  position: sticky;
+  bottom: calc(-1 * max(24px, env(safe-area-inset-bottom)));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 20px calc(-1 * var(--gutter)) calc(-1 * max(24px, env(safe-area-inset-bottom)));
+  padding: 12px var(--gutter) max(24px, env(safe-area-inset-bottom));
+  background: var(--surface-sheet);
+  border-top: 1px solid var(--hairline-soft);
+}
+
+.shortcut-reset {
+  height: 44px;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.shortcut-reset:disabled {
+  color: var(--muted-soft);
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shortcut-tile { transition: none; }
+  .shortcut-tile-order { animation: none; }
+}

@@ -110,3 +110,71 @@ test('回忆:按月份的相册;地图看去过的地方,点了去恋爱地图',
   await expect(page.locator('.mem-map-count')).toHaveText('一起去过 1 个地方')
   expect(errors).toEqual([])
 })
+
+test('首页快捷入口可以自己排:按最后的小按钮,选的顺序就是排出来的顺序,存进自己的资料', async ({ page }) => {
+  const errors = collectErrors(page)
+  const tables = {}
+  await mockSupabase(page, tables)
+  await page.goto('/')
+  const quick = page.getByRole('navigation', { name: '快捷入口' })
+  await expect(quick.getByRole('link', { name: '记一笔' })).toBeVisible()
+
+  await quick.getByRole('button', { name: '排快捷入口' }).click()
+  const sheet = page.getByRole('dialog', { name: '快捷入口' })
+  // 全部取消,再选回忆、记一笔
+  for (const name of ['记一笔', '拍一餐', '健身打卡', '存一笔', '写纸条']) await sheet.getByRole('button', { name, exact: true }).click()
+  await sheet.getByRole('button', { name: '回忆' }).click()
+  await sheet.getByRole('button', { name: '记一笔' }).click()
+  await sheet.getByRole('button', { name: '好了' }).click()
+  await expect(sheet).toBeHidden()
+
+  await expect(quick.getByRole('link')).toHaveText(['回忆', '记一笔'])
+  expect(tables.profiles.find((p) => p.id === ME).home_shortcuts).toEqual(['/memories', 'expense'])
+
+  // 重新打开 app 还是这样
+  await page.reload()
+  await expect(quick.getByRole('link')).toHaveText(['回忆', '记一笔'])
+  await quick.getByRole('link', { name: '回忆' }).click()
+  await expect(page).toHaveURL(/\/memories$/)
+  expect(errors).toEqual([])
+})
+
+test('「更多」:右上角意见单、头像;长按大卡片换成别的,下面那一排就不重复', async ({ page }) => {
+  const errors = collectErrors(page)
+  const tables = {}
+  await mockSupabase(page, tables)
+  await page.goto('/')
+  await page.getByRole('button', { name: '更多' }).last().click()
+  const panel = page.getByRole('dialog', { name: '更多' })
+  await expect(panel.getByRole('button', { name: '意见单' })).toBeVisible()
+  await expect(panel.getByRole('button', { name: '我的资料与设置' })).toBeVisible()
+  await expect(panel.locator('.more-panel-item', { hasText: '每日一问' })).toHaveCount(0)
+
+  // 长按「经期」:打开排大卡片的面板
+  const card = panel.locator('.more-featured-card', { hasText: '经期' })
+  await page.waitForTimeout(500) // 等面板滑上来停好
+  const box = await card.boundingBox()
+  await page.mouse.move(box.x + 30, box.y + 30)
+  await page.mouse.down()
+  await page.waitForTimeout(700)
+  await page.mouse.up()
+  const sheet = page.getByRole('dialog', { name: '上面四张大卡片' })
+  await expect(sheet).toBeVisible()
+  await expect(page).not.toHaveURL(/period/) // 长按不是点一下
+
+  // 满了:要先拿掉一个才能选别的
+  await expect(sheet.getByRole('button', { name: '回忆' })).toBeDisabled()
+  await sheet.getByRole('button', { name: /^经期/ }).click()
+  await sheet.getByRole('button', { name: '回忆' }).click()
+  await sheet.getByRole('button', { name: '好了' }).click()
+  await expect(sheet).toBeHidden()
+
+  await expect(panel.locator('.more-featured-title')).toHaveText(['每日一问', '纪念日', '时光胶囊', '回忆'])
+  await expect(panel.locator('.more-panel-item', { hasText: '回忆' })).toHaveCount(0)
+  await expect(panel.locator('.more-panel-item', { hasText: '经期' })).toHaveCount(1)
+  expect(tables.profiles.find((p) => p.id === ME).more_featured).toEqual(['/question', '/anniversary', '/letters', '/memories'])
+
+  await panel.getByRole('button', { name: '意见单' }).click()
+  await expect(page).toHaveURL(/\/feedback$/)
+  expect(errors).toEqual([])
+})
