@@ -94,9 +94,9 @@ HTTP Headers 加 `x-webhook-secret` = 和以前同一串暗号),只有下面这�
 - [ ] Supabase → SQL Editor:运行 `supabase/shortcuts.sql`(不跑也能排,只是存在这部手机上,换手机或重新加到主屏幕就回到默认)
 
 ## 购物清单改版
-- [ ] Supabase → SQL Editor:运行 `supabase/shopping_wants.sql`(不跑的话「一起」照常能用,「我想买」存不进去)
+- [x] Supabase → SQL Editor:运行 `supabase/shopping_wants.sql`(不跑的话「一起」照常能用,「我想买」存不进去)
 
 ## 经期分享、月亮
-- [ ] Supabase → SQL Editor:运行 `supabase/period_sharing.sql`(经期「让对方看到」;要先跑过 periods.sql)
-- [ ] Supabase → SQL Editor:运行 `supabase/moons.sql`(月亮)
-- [ ] Supabase → SQL Editor:运行 `supabase/meetups.sql`(下次见面;不跑也会照平常的星期一到五倒数,只是设不了特别的日子)
+- [x] Supabase → SQL Editor:运行 `supabase/period_sharing.sql`(经期「让对方看到」;要先跑过 periods.sql)
+- [x] Supabase → SQL Editor:运行 `supabase/moons.sql`(月亮)
+- [x] Supabase → SQL Editor:运行 `supabase/meetups.sql`(下次见面;不跑也会照平常的星期一到五倒数,只是设不了特别的日子)

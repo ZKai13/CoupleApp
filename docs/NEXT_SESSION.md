@@ -36,7 +36,7 @@
 - 用户说过:健身页和「一起吃一起看」的样子是他要的,不要再提议改
 
 ## 我(用户)要做的
-- [ ] 到 Supabase → SQL Editor 运行 `supabase/shopping_wants.sql`、`supabase/period_sharing.sql`、`supabase/moons.sql`、`supabase/meetups.sql`(都可以重复跑)
+- [x] `shopping_wants.sql`、`period_sharing.sql`、`moons.sql`、`meetups.sql` 已经跑好了(2026-12-01,Claude 透过 Supabase 管理接口跑的)
 
 - [ ] 到 Supabase → SQL Editor 运行 `supabase/periods.sql`(重复跑也没关系)。没跑之前经期页会显示「还没设置好」,其他功能不受影响
 - [ ] 请她试一次:经期页「今天来了 → 记一下」,看我的首页有没有出现小卡片
@@ -54,6 +54,6 @@
 - 项目说明在 `.claude/CLAUDE.md`,设计规则在根目录 `DESIGN.md`
 - 改界面前先在设计画布(Design artifact)上画给我挑,挑好再做
 - 合并流程:我说「合并」→ 开 PR → 等 CI 的 `check` 和 `e2e` 都过 → 用 `expectedHeadSha` 合并
-- 新的 SQL 文件要能重复跑,告诉我去 SQL Editor 运行
+- 新的 SQL 文件要能重复跑;Claude 可以透过 Supabase 管理接口(api.supabase.com)自己跑,跑之前先跟我说
 - 跑 npm 前先 `export PATH="$HOME/.local/node/bin:$PATH"`;如果 `vite: not found`,先 `npm ci`
 - 跟日期有关的测试要小心「今天是几号」(月初、清晨会让测试结果不一样):用固定时间或依今天算
