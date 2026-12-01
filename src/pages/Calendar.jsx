@@ -6,6 +6,7 @@ import { useProfile } from '../lib/ProfileContext'
 import { EVENT_KINDS, buildMonth, monthDays } from '../lib/calendar'
 import { dayHeading, shiftMonth, todayStr } from '../lib/dates'
 import { vanish } from '../lib/vanish'
+import MeetCountdown from '../components/MeetCountdown'
 import TopNav from '../components/TopNav'
 import Sheet from '../components/Sheet'
 import './Calendar.css'
@@ -114,6 +115,8 @@ function Calendar() {
   return (
     <div className="cal-page">
       <TopNav title="日历" back />
+      {/* 下次见面:点一下设日子(放假不见面、周末约了) */}
+      <MeetCountdown variant="row" />
 
       <button className="fab" onClick={openAdd} aria-label="加一件事">
         <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

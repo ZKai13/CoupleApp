@@ -17,6 +17,8 @@ import Sheet from '../components/Sheet'
 import SegmentPill from '../components/SegmentPill'
 import { useEnterAnimation, useSwapIn } from '../lib/motion'
 import { haptic } from '../lib/haptic'
+import { handoffMemory } from '../lib/memoryHandoff'
+import { useNavigate } from 'react-router-dom'
 
 // 两类心愿。value 对应数据库 category 字段(要和 supabase/wishlist.sql 里的一致)。
 // 以前的"想去"(place)搬去恋爱地图了(supabase/places.sql)
@@ -60,6 +62,8 @@ function Wishlist() {
   useEnterAnimation(items, loaded, 'wish-')
   // 每张照片能打开的临时网址:{ photoKey: 网址 }
   const photoUrls = useSignedUrls('wishlist', items.filter((item) => item.photo_url).map(photoKey))
+  const [askMemory, setAskMemory] = useState(null) // 刚标"吃过了"的那一样:问要不要记成回忆
+  const navigate = useNavigate()
   const [category, setCategory] = useState('food')
   // 换分页:白色底块滑过去,下面的内容淡进来
   const tabsRef = useSwapIn(category)
@@ -129,7 +133,21 @@ function Wishlist() {
       .update({ is_done: !item.is_done })
       .eq('id', item.id)
     if (error) setError(error.message)
+    // 刚标"吃过了 / 看过了":问一句要不要顺手记成回忆
+    else if (!item.is_done) setAskMemory(item)
     loadItems()
+  }
+
+  // 记成回忆:名字、照片、地方带去回忆页的新建面板
+  function toMemory(item) {
+    handoffMemory({
+      title: item.name,
+      tag: item.category === 'food' ? '美食' : '日常',
+      description: item.location || null,
+      photoUrl: item.photo_url ? photoUrls[photoKey(item)] : null,
+    })
+    setAskMemory(null)
+    navigate('/memories')
   }
 
   // ---- 添加/编辑面板 ----
@@ -675,6 +693,21 @@ function Wishlist() {
             </button>
             <button className="sheet-primary" onClick={closePicked} disabled={rolling}>
               就这个
+            </button>
+          </div>
+        </Sheet>
+      )}
+
+      {/* 刚标"吃过了 / 看过了":要不要顺手记成回忆 */}
+      {askMemory && (
+        <Sheet title="记成回忆?" onClose={() => setAskMemory(null)}>
+          <p className="wish-memory-text">{askMemory.name}的名字和照片会先帮你填好</p>
+          <div className="wish-result-actions">
+            <button className="sheet-secondary" onClick={() => setAskMemory(null)}>
+              不用
+            </button>
+            <button className="sheet-primary" onClick={() => toMemory(askMemory)}>
+              记成回忆
             </button>
           </div>
         </Sheet>

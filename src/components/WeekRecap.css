@@ -1,0 +1,85 @@
+/* 首页的一周小结 */
+.week-recap {
+  margin-top: 16px;
+  padding: 14px 16px 6px;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+}
+
+.week-recap-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.week-recap-knot {
+  flex: none;
+  color: var(--primary);
+}
+
+.week-recap-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.week-recap-range {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.week-recap-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -6px -8px -6px auto;
+  color: var(--muted-soft);
+  background: none;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.week-recap-lines {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-recap-lines li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.week-recap-lines li + li {
+  border-top: 1px solid var(--hairline-soft);
+}
+
+.week-recap-big {
+  flex: none;
+  min-width: 72px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.week-recap-big small {
+  margin-left: 2px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.week-recap-text {
+  font-size: 14px;
+  color: var(--body);
+}

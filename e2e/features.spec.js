@@ -206,3 +206,18 @@ test('每天一张的照片墙:拍立得一天一排,两个人并排;点一排�
   await expect(page.getByRole('button', { name: '下个月' })).toBeEnabled()
   expect(errors).toEqual([])
 })
+
+test('一起吃一起看:标"吃过了"→ 记成回忆 → 回忆页的新建面板已经填好名字和标签', async ({ page }) => {
+  const errors = collectErrors(page)
+  await mockSupabase(page, {
+    wishlist_items: [{ id: 'w', name: '老街炒粿条', category: 'food', price_range: '20-40', location: '怡保老街', photo_url: null, is_done: false, added_by: ME, created_at: new Date().toISOString() }],
+    memories: [],
+  })
+  await page.goto('/wishlist')
+  await page.getByRole('button', { name: '标记吃过了' }).click()
+  await page.getByRole('button', { name: '记成回忆' }).click()
+  await expect(page).toHaveURL(/\/memories$/)
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('textbox').first()).toHaveValue('老街炒粿条')
+  expect(errors).toEqual([])
+})

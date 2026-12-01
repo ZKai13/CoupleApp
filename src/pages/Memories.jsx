@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { takeMemory } from '../lib/memoryHandoff'
 import { resizeToFit } from '../lib/image'
 import { useSignedUrls } from '../lib/storage'
 import TopNav from '../components/TopNav'
@@ -141,6 +142,23 @@ function Memories() {
     setSheetError('')
     setConfirmDelete(false)
   }
+
+  // 从「一起吃一起看」按"记成回忆"过来:打开新建面板,名字、标签、照片都先填好
+  useEffect(() => {
+    const draft = takeMemory()
+    if (!draft) return
+    openSheet(null)
+    setTitle(draft.title ?? '')
+    setTag(draft.tag ?? null)
+    setDescription(draft.description ?? '')
+    if (draft.photoUrl) {
+      fetch(draft.photoUrl)
+        .then((r) => r.blob())
+        .then((file) => resizeToFit(file, 1080))
+        .then((blob) => setPhotos([{ blob, url: URL.createObjectURL(blob) }]))
+        .catch(() => {}) // 照片拿不到就算了,自己再选
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   function closeSheet() {
     releaseTemp(photos)

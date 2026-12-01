@@ -5,7 +5,7 @@
 ## 现在的状态
 
 - 经期记录和「更多」面板 B2 都做好了,在 PR 里合并进 `main`(合并完以后,`main` 就是最新的)。
-- 测试:88 个单元测试、125 个浏览器测试,全部通过。
+- 测试:97 个单元测试、138 个浏览器测试,全部通过。
 - 做过的功能清单见 [TODOLIST.md](TODOLIST.md) 的「已完成」。
 
 ### 最近做的两样(新 session 改这两样时可以先看这些文件)
@@ -27,8 +27,16 @@
 - `src/pages/Shopping.jsx`(三个分页都在里面)、小工具 `src/lib/shopping.js`(图标猜测、链接标签、RM 格式、"这一趟";`tests/shopping.test.js` 测)
 - 资料都在 `shopping_items`:`kind` = together / want;想买的照片在私人存储桶 `shopping`;设计稿在 Claude 的画布「购物清单 · 三个方向」最下面一排
 
+### 最新:经期分享、月亮、一周小结、吃过了记成回忆
+- 经期「她的」:`src/pages/Period.jsx` 里的 `PartnerPeriod`;数据库 `supabase/period_sharing.sql`(三个 security definer 函数照开关回传);小提醒 `careTip`、容易怀孕的日子 `isFertile` 在 `src/lib/periods.js`
+- 月亮:`src/pages/Moon.jsx`、`src/lib/moons.js`、`supabase/moons.sql`;故意不发通知、不进回顾和日历
+- 一周小结:`src/components/WeekRecap.jsx`、`src/lib/weekRecap.js`
+- 吃过了 → 回忆:`src/lib/memoryHandoff.js`(Wishlist 放、Memories 拿)
+- 下次见面:`src/components/MeetCountdown.jsx`(首页 + 日历页)、`src/lib/meet.js`、`supabase/meetups.sql`;他们平常周末不见面
+- 用户说过:健身页和「一起吃一起看」的样子是他要的,不要再提议改
+
 ## 我(用户)要做的
-- [ ] 到 Supabase → SQL Editor 运行 `supabase/shopping_wants.sql`(重复跑也没关系)
+- [x] `shopping_wants.sql`、`period_sharing.sql`、`moons.sql`、`meetups.sql` 已经跑好了(2026-12-01,Claude 透过 Supabase 管理接口跑的)
 
 - [ ] 到 Supabase → SQL Editor 运行 `supabase/periods.sql`(重复跑也没关系)。没跑之前经期页会显示「还没设置好」,其他功能不受影响
 - [ ] 请她试一次:经期页「今天来了 → 记一下」,看我的首页有没有出现小卡片
@@ -39,14 +47,13 @@
 
 ## 下一批可以做的(还没开始)
 
-1. **一周小结**:每个星期天晚上首页出现一张卡片:这周一起拍了几天、想了对方几次、一起花了多少,点进去像迷你回顾(可以参考 `src/lib/recap.js`)
-2. **个人 GitHub 首页 README**:要先跟我问读什么系、想找哪种实习
+1. **个人 GitHub 首页 README**:要先跟我问读什么系、想找哪种实习
 
 ## 规则提醒(新 session 也要照做)
 
 - 项目说明在 `.claude/CLAUDE.md`,设计规则在根目录 `DESIGN.md`
 - 改界面前先在设计画布(Design artifact)上画给我挑,挑好再做
 - 合并流程:我说「合并」→ 开 PR → 等 CI 的 `check` 和 `e2e` 都过 → 用 `expectedHeadSha` 合并
-- 新的 SQL 文件要能重复跑,告诉我去 SQL Editor 运行
+- 新的 SQL 文件要能重复跑;Claude 可以透过 Supabase 管理接口(api.supabase.com)自己跑,跑之前先跟我说
 - 跑 npm 前先 `export PATH="$HOME/.local/node/bin:$PATH"`;如果 `vite: not found`,先 `npm ci`
 - 跟日期有关的测试要小心「今天是几号」(月初、清晨会让测试结果不一样):用固定时间或依今天算
