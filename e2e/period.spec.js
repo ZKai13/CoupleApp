@@ -112,18 +112,33 @@ test('自己没有记录、对方有分享:看到「小美的经期」,只能看
 
 test('对方设置了但全部关掉:写"还没打开分享"', async ({ page }) => {
   await mockSupabase(page, { periods: [], period_logs: [], period_sharing: [] }, {
-    rpc: { partner_period_sharing: () => [{ user_id: HER, share_status: false, share_calendar: false, share_logs: false }], partner_periods: () => [], partner_period_logs: () => [] },
+    rpc: { partner_period_sharing: () => [{ user_id: HER, share_status: false, share_calendar: false, share_logs: false, is_set: true }], partner_periods: () => [], partner_period_logs: () => [] },
   })
   await page.goto('/period')
   await expect(page.getByText('小美还没打开分享')).toBeVisible()
 })
 
-test('自己的经期页:让对方看到的三个开关,存进 period_sharing', async ({ page }) => {
+test('自己的经期页:默认全开,第一次提示对方看得到;"知道了"以后不再提示;可以关掉一个', async ({ page }) => {
   const tables = { periods: [{ id: 'p', user_id: ME, start_on: day(40), end_on: day(35) }], period_logs: [], period_sharing: [] }
   await mockSupabase(page, tables)
   await page.goto('/period')
-  await page.getByRole('button', { name: '让小美看到 ›' }).click()
-  await page.getByRole('switch', { name: '月历' }).click()
+  await expect(page.getByRole('status')).toContainText('小美现在看得到你的经期')
+  await page.getByRole('button', { name: '知道了' }).click()
+  await expect(page.getByText('小美现在看得到你的经期')).toHaveCount(0)
+  expect(tables.period_sharing[0]).toMatchObject({ user_id: ME, share_status: true, share_calendar: true, share_logs: true })
+
+  await page.getByRole('button', { name: '小美看得到 ›' }).click()
   await expect(page.getByRole('switch', { name: '月历' })).toHaveAttribute('aria-checked', 'true')
-  expect(tables.period_sharing[0]).toMatchObject({ user_id: ME, share_calendar: true, share_status: false })
+  await page.getByRole('switch', { name: '月历' }).click()
+  await expect(page.getByRole('switch', { name: '月历' })).toHaveAttribute('aria-checked', 'false')
+  expect(tables.period_sharing[0]).toMatchObject({ share_calendar: false, share_status: true })
+})
+
+test('对方没有经期记录:不会出现「凯的经期」切换', async ({ page }) => {
+  await mockSupabase(page, { periods: [{ id: 'p', user_id: ME, start_on: day(40), end_on: day(35) }], period_logs: [], period_sharing: [] }, {
+    rpc: { partner_period_sharing: () => [{ user_id: HER, share_status: true, share_calendar: true, share_logs: true, is_set: false }], partner_periods: () => [], partner_period_logs: () => [] },
+  })
+  await page.goto('/period')
+  await expect(page.getByRole('button', { name: '今天来了' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: '小美的' })).toHaveCount(0)
 })
