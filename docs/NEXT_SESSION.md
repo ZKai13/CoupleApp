@@ -1,0 +1,43 @@
+# 下一个 session 从这里接着做
+
+更新:2026-12-01。给新的 Claude Code session 看的交接说明(也给我自己看)。
+
+## 现在的状态
+
+- 经期记录和「更多」面板 B2 都做好了,在 PR 里合并进 `main`(合并完以后,`main` 就是最新的)。
+- 测试:82 个单元测试、120 个浏览器测试,全部通过。
+- 做过的功能清单见 [TODOLIST.md](TODOLIST.md) 的「已完成」。
+
+### 最近做的两样(新 session 改这两样时可以先看这些文件)
+
+- **经期记录**:`src/pages/Period.jsx`、`src/lib/periods.js`(预测都在这里,`tests/periods.test.js` 测)、`supabase/periods.sql`
+  - 只有自己读得到自己的记录;对方首页的「经期第 N 天」只透过数据库函数 `partner_period_today()` 拿「今天、而且勾了分享」的那一天
+  - 状态日历(`src/pages/Moods.jsx`)上自己经期的日子有小水滴
+- **「更多」面板 B2**:`src/components/MorePanel.jsx` + `MorePanel.css`
+  - 功能清单和分组在 `src/lib/moreLinks.js`:`FEATURED`(上面四张大卡片)和 `MORE_GROUPS`(我们俩 / 生活 / 看看,每组有 `tint` 颜色)
+  - 大卡片的「现在的状态」在 `src/lib/moreStatus.js`(每日一问轮到谁、下一个纪念日、可以打开的信、经期)
+  - 加新功能时:放进 `MORE_GROUPS` 的某一组(或换掉 `FEATURED` 里的一个),再在 `src/App.jsx` 加路由
+
+## 我(用户)要做的
+
+- [ ] 到 Supabase → SQL Editor 运行 `supabase/periods.sql`(重复跑也没关系)。没跑之前经期页会显示「还没设置好」,其他功能不受影响
+- [ ] 请她试一次:经期页「今天来了 → 记一下」,看我的首页有没有出现小卡片
+- [ ] 两个人同时开着 app,看头像旁边的在线小绿点
+- [ ] GitHub 把 repo 改成 Public(Settings → Danger Zone → Change repository visibility),在 About 写一句英文简介和 topics
+- [ ] 去 Supabase 确认 Authentication 里的「Allow new users to sign up」是关的
+- [ ] 还没测过的手机项目见 [SETUP_CHECKLIST.md](SETUP_CHECKLIST.md)
+
+## 下一批可以做的(还没开始)
+
+1. **首页快捷入口可以自己选**:长按那一排小药丸,选要哪几个、什么顺序;两个人各自设定(可以存在 `profiles` 或新的小表)
+2. **一周小结**:每个星期天晚上首页出现一张卡片:这周一起拍了几天、想了对方几次、一起花了多少,点进去像迷你回顾(可以参考 `src/lib/recap.js`)
+3. **个人 GitHub 首页 README**:要先跟我问读什么系、想找哪种实习
+
+## 规则提醒(新 session 也要照做)
+
+- 项目说明在 `.claude/CLAUDE.md`,设计规则在根目录 `DESIGN.md`
+- 改界面前先在设计画布(Design artifact)上画给我挑,挑好再做
+- 合并流程:我说「合并」→ 开 PR → 等 CI 的 `check` 和 `e2e` 都过 → 用 `expectedHeadSha` 合并
+- 新的 SQL 文件要能重复跑,告诉我去 SQL Editor 运行
+- 跑 npm 前先 `export PATH="$HOME/.local/node/bin:$PATH"`;如果 `vite: not found`,先 `npm ci`
+- 跟日期有关的测试要小心「今天是几号」(月初、清晨会让测试结果不一样):用固定时间或依今天算

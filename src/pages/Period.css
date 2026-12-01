@@ -1,0 +1,422 @@
+.period-page {
+  min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 40px;
+  /* 最上面淡淡一层玫瑰色,往下变回纸色(参考 Do? 的粉色渐层,颜色照「暮色」) */
+  background: linear-gradient(180deg, var(--period-soft) 0, var(--canvas) 360px) no-repeat;
+}
+
+.period-error {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--error);
+}
+
+/* ---- 周期圆环 ---- */
+.period-ring {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  margin: 8px auto 0;
+}
+
+.period-ring svg {
+  display: block;
+}
+
+.period-ring-arc {
+  transition: stroke-dasharray 600ms var(--ease-out);
+}
+
+.period-ring-today {
+  fill: var(--surface-raised);
+  stroke: var(--period);
+  stroke-width: 3;
+}
+
+.period-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.period-ring-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--period);
+}
+
+.period-big {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+/* 圆圆的粗体大数字 */
+.period-big-number {
+  font-family: var(--font-display);
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--period);
+  font-variant-numeric: tabular-nums;
+}
+
+.period-big-unit {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.period-ring-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.period-big-skeleton {
+  width: 80px;
+  height: 56px;
+  border-radius: var(--radius-md);
+}
+
+/* ---- 两个按钮 ---- */
+.period-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.period-primary,
+.period-secondary {
+  height: 52px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.period-primary {
+  color: var(--on-primary);
+  background: var(--period);
+  border: none;
+}
+
+.period-secondary {
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+}
+
+/* ---- 三个小数字 ---- */
+.period-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.period-stat {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+}
+
+.period-stat-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.period-stat-value {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* ---- 月历 ---- */
+.period-month {
+  display: flex;
+  align-items: center;
+  margin-top: 24px;
+}
+
+.period-month-label {
+  margin-right: 4px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.period-month-arrow {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.period-cal {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.period-weekday {
+  padding-bottom: 2px;
+  font-size: 11px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.period-day {
+  position: relative;
+  height: 42px;
+  padding: 6px 0 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline-soft);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.period-day:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* 来了:实心玫瑰红 */
+.period-day.is-period {
+  color: var(--on-primary);
+  background: var(--period);
+  border-color: transparent;
+}
+
+/* 预测:虚线框 */
+.period-day.is-predicted {
+  color: var(--period);
+  background: transparent;
+  border: 1.5px dashed var(--period);
+  opacity: 1;
+}
+
+.period-day.is-today {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* 那天记了量或感觉:下面一个小点 */
+.period-day-dot {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  background: var(--period);
+  border-radius: var(--radius-full);
+}
+
+.period-day.is-period .period-day-dot {
+  background: var(--on-primary);
+}
+
+/* ---- 以前的周期 ---- */
+.period-section {
+  margin: 28px 4px 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.period-history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.period-history-row {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.period-history-date {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.period-history-track {
+  height: 10px;
+  overflow: hidden;
+  background: var(--period-soft);
+  border-radius: var(--radius-full);
+}
+
+.period-history-track span {
+  display: block;
+  height: 100%;
+  background: var(--period);
+  border-radius: var(--radius-full);
+}
+
+.period-history-len {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.period-muted {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* ---- 面板 ---- */
+.period-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.period-form-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.period-flows {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.period-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 0;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+
+.period-flow.is-on {
+  font-weight: 700;
+  background: var(--period-soft);
+  border-color: var(--period);
+}
+
+.period-drops {
+  display: flex;
+  gap: 1px;
+  color: var(--period);
+}
+
+.period-drops .gfx-icon {
+  fill: currentColor;
+}
+
+.period-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.period-chip {
+  min-height: 36px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.period-chip.is-on {
+  font-weight: 600;
+  color: var(--period);
+  background: var(--period-soft);
+  border-color: transparent;
+}
+
+/* 让 ta 也知道:iOS 的开关(<input type=checkbox switch>,其他手机是一般的勾选框) */
+.period-share {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 14px;
+  font-size: 15px;
+  font-weight: 600;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+}
+
+.period-share input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--period);
+}
+
+.period-date {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.period-full {
+  width: 100%;
+}
+
+.period-delete {
+  min-height: 44px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--error);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .period-ring-arc {
+    transition: none;
+  }
+}

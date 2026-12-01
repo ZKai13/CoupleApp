@@ -54,59 +54,143 @@
   border-radius: var(--radius-full);
 }
 
+/* ---- 最上面:四张大卡片(两列),写着现在的状态 ---- */
+.more-featured {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.more-featured-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 14px;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 有事要做(等你回答、信可以打开了、经期中…):整张淡胭脂色 */
+.more-featured-card.is-hot {
+  background: var(--primary-soft);
+  border-color: transparent;
+}
+
+.more-featured-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 8px;
+  color: var(--primary-ink);
+  background: var(--surface-raised);
+  border-radius: 12px;
+}
+
+.more-featured-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.more-featured-status {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.more-featured-card.is-hot .more-featured-status {
+  font-weight: 600;
+  color: var(--primary-ink);
+}
+
+/* ---- 下面:每组一排方卡片,左右滑 ---- */
 .more-panel-group + .more-panel-group {
-  margin-top: 10px;
+  margin-top: 14px;
 }
 
 .more-panel-title {
   padding: 0 4px 8px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--muted);
 }
 
-.more-panel-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  row-gap: 10px;
+/* 一排:贴齐屏幕左右边,滑到底也不会被面板的边切掉;隐藏滚动条;滑完停在一张卡片的开头 */
+.more-shelf {
+  display: flex;
+  gap: 10px;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 0 var(--gutter) 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 var(--gutter);
+  scrollbar-width: none;
+}
+
+.more-shelf::-webkit-scrollbar {
+  display: none;
 }
 
 .more-panel-item {
+  flex: none;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  padding: 2px 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 104px;
+  height: 96px;
+  padding: 12px;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--ink);
+  text-align: left;
   white-space: nowrap;
-  background: none;
   border: none;
+  border-radius: var(--radius-lg);
+  scroll-snap-align: start;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
-.more-panel-icon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  color: var(--body);
-  background: var(--surface-strong);
-  border-radius: 16px;
-  transition: transform 120ms var(--ease-out);
+/* 三组三种颜色:我们俩 = 胭脂粉、生活 = 绿、看看 = 蓝(深色模式变量会自己换) */
+.more-panel-item.is-rose {
+  --tint: var(--primary);
 }
 
-.more-panel-icon.is-accent {
-  color: var(--primary-ink);
-  background: var(--primary-soft);
+.more-panel-item.is-sage {
+  --tint: var(--her);
 }
 
-/* 按下去:图标缩一点点(按的反馈) */
-.more-panel-item:active .more-panel-icon {
-  transform: scale(0.94);
+.more-panel-item.is-sky {
+  --tint: var(--chart-transport);
+}
+
+.more-panel-item {
+  background: color-mix(in srgb, var(--tint, var(--muted)) 14%, var(--surface-soft));
+}
+
+.more-panel-item svg {
+  color: var(--tint, var(--muted));
+}
+
+.more-panel-item-title {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .more-panel-settings {
@@ -120,10 +204,4 @@
   background: none;
   border: none;
   cursor: pointer;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .more-panel-icon {
-    transition: none;
-  }
 }

@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { FEEDBACK_LINK, MORE_GROUPS } from '../lib/moreLinks'
+import { FEATURED, FEEDBACK_LINK, MORE_GROUPS } from '../lib/moreLinks'
+import { useMoreStatus } from '../lib/moreStatus'
+import { useProfile } from '../lib/ProfileContext'
 import UserMenu from './UserMenu'
 import {
   BACK_MS,
@@ -23,6 +25,8 @@ const OPEN_MS = 360
 // "更多":按底部的"更多"从下面拉上来的面板。往下拉、点灰色背景、选了一个功能都会收起来
 function MorePanel({ onClose }) {
   const navigate = useNavigate()
+  const { user, partnerName } = useProfile()
+  const status = useMoreStatus(user.id, partnerName) // 上面四张大卡片的"现在怎样"
   const sheetRef = useRef(null)
   const scrimRef = useRef(null)
   const dragRef = useRef(null) // 正在拉:{ id, startY, dy, samples, active }
@@ -152,18 +156,35 @@ function MorePanel({ onClose }) {
         <span className="more-panel-grabber" aria-hidden="true">
           <span />
         </span>
+        {/* 最上面:四张大卡片,写着现在的状态;有事要做的(等你回答、信可以打开了…)整张变淡粉色 */}
+        <div className="more-featured">
+          {FEATURED.map((item) => {
+            const st = status[item.to]
+            return (
+              <button key={item.to} type="button" className={`more-featured-card${st?.hot ? ' is-hot' : ''}`} onClick={() => go(item.to)}>
+                <span className="more-featured-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d={item.icon} />
+                  </svg>
+                </span>
+                <span className="more-featured-title">{item.title}</span>
+                <span className="more-featured-status">{st?.text ?? '\u00a0'}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        {/* 下面:每组一排方卡片,左右滑(像 App Store 一排一排的) */}
         {MORE_GROUPS.map((group) => (
           <section key={group.title} className="more-panel-group">
             <h2 className="more-panel-title">{group.title}</h2>
-            <div className="more-panel-grid">
+            <div className="more-shelf">
               {group.items.map((item) => (
-                <button key={item.to} type="button" className="more-panel-item" onClick={() => go(item.to)}>
-                  <span className={`more-panel-icon${group.accent ? ' is-accent' : ''}`} aria-hidden="true">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d={item.icon} />
-                    </svg>
-                  </span>
-                  {item.title}
+                <button key={item.to} type="button" className={`more-panel-item is-${group.tint}`} onClick={() => go(item.to)}>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d={item.icon} />
+                  </svg>
+                  <span className="more-panel-item-title">{item.title}</span>
                 </button>
               ))}
             </div>

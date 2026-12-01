@@ -195,3 +195,34 @@ for (const [hour, first] of [
     expect(order[0]).toBe(first)
   })
 }
+
+test('更多:最上面四张大卡片写着现在的状态,有事要做的变粉色;下面三组一排排', async ({ page }) => {
+  const errors = collectErrors(page)
+  const day = (n) => {
+    const d = new Date()
+    d.setDate(d.getDate() - n)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+  await mockSupabase(
+    page,
+    {
+      anniversaries: [{ id: 'a', title: '在一起', date: day(101), is_main: true }, { id: 'b', title: '小美生日', date: `2004-${day(-3).slice(5)}`, is_main: false }],
+      letters: [{ id: 'L', from_user: HER, to_user: ME, body: '…', open_on: day(0), opened_at: null, created_at: new Date().toISOString() }],
+      periods: [{ id: 'p', user_id: ME, start_on: day(1), end_on: null }],
+    },
+    { rpc: { pick_daily_question: () => ({ text: '题目' }), answer_status: () => [{ user_id: HER }] } },
+  )
+  await page.goto('/')
+  await page.locator('.tab-bar-item', { hasText: '更多' }).click()
+  const card = (name) => page.locator('.more-featured-card', { hasText: name })
+  await expect(card('每日一问')).toContainText('小美答好了,等你')
+  await expect(card('每日一问')).toHaveClass(/is-hot/)
+  await expect(card('纪念日')).toContainText('小美生日 · 3 天')
+  await expect(card('时光胶囊')).toContainText('1 封可以打开了')
+  await expect(card('经期')).toContainText('经期第 2 天')
+  await expect(page.locator('.more-panel-title')).toHaveText(['我们俩', '生活', '看看'])
+  await expect(page.locator('.more-shelf').first().locator('.more-panel-item')).toHaveCount(5)
+  await card('时光胶囊').click()
+  await expect(page).toHaveURL(/\/letters$/)
+  expect(errors).toEqual([])
+})

@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test'
 import { HER, ME, dayStr, mockSupabase } from './mock.js'
 
-const ROUTES = ['/map', '/', '/expenses', '/analysis', '/notes', '/shopping', '/anniversary', '/feedback', '/wishlist', '/wishes', '/memories', '/moods', '/question', '/dates', '/fitness', '/food', '/savings', '/daily', '/quiz', '/recap', '/letters', '/calendar']
+const ROUTES = ['/period', '/map', '/', '/expenses', '/analysis', '/notes', '/shopping', '/anniversary', '/feedback', '/wishlist', '/wishes', '/memories', '/moods', '/question', '/dates', '/fitness', '/food', '/savings', '/daily', '/quiz', '/recap', '/letters', '/calendar']
 
 const LONG = '这是一个非常非常长的名字用来测试会不会把版面挤坏掉的标题啊啊啊'
 const NOSPACE = 'SuperLongUnbreakableWordWithoutAnySpacesAtAll_1234567890'
@@ -32,6 +32,8 @@ function worstCase() {
     places: [{ id: 'p', name: LONG, lat: 3.1, lng: 101.6, status: 'been', tips: [], created_at: now }],
     meals: [{ id: 'm', user_id: ME, eaten_at: now, name: LONG, grams: 300, kcal: 2640, protein: 30, carbs: 80, fat: 20 }],
     workouts: [{ id: 'w', user_id: ME, day: dayStr(), parts: ['chest', 'back', 'legs', 'arms', 'shoulders'], note: LONG, photos: [], workout_cheers: [], created_at: now }],
+    periods: [{ id: 'pp1', user_id: ME, start_on: dayStr(new Date(Date.now() - 40 * 864e5)), end_on: dayStr(new Date(Date.now() - 35 * 864e5)) }, { id: 'pp2', user_id: ME, start_on: dayStr(new Date(Date.now() - 2 * 864e5)), end_on: null }],
+    period_logs: [{ user_id: ME, day: dayStr(), flow: 'heavy', symptoms: ['肚子痛', '腰酸', '头痛', '想吃甜的', '没力气', '情绪低落', '长痘', '胸胀'], share: true }],
     calendar_events: [{ id: 'c', title: '期末考试周超级长的名字测试测试', kind: 'exam', start_day: dayStr(), end_day: dayStr(), created_by: ME }],
   }
 }

@@ -85,3 +85,7 @@ HTTP Headers 加 `x-webhook-secret` = 和以前同一串暗号),只有下面这�
 
 ## 饮食新版(存照片)
 - [x] Supabase → SQL Editor:运行 `supabase/meals_photos.sql`(饮食的照片才存得下来;不跑也能记,只是没有照片)
+
+## 经期记录
+
+- [ ] 到 Supabase → SQL Editor 运行 `supabase/periods.sql`(重复跑也没关系)

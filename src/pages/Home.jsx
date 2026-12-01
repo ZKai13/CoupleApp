@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { haptic } from '../lib/haptic'
-import { celebration, recentMilestone, daysBetween, daysTogether, daysUntilNext, milestoneSoon, today, todayStr } from '../lib/dates'
+import { celebration, recentMilestone, daysBetween, daysTogether, daysUntilNext, milestoneSoon, parseDate, today, todayStr } from '../lib/dates'
+import { FLOWS } from '../lib/periods'
 import { builtinQuestion } from '../lib/questions'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
@@ -35,6 +36,7 @@ function Home() {
   const [hearts, setHearts] = useState([]) // 正在飞的小心心(每点一下多一颗,飞到右边的次数上就拿掉)
   const missButtonRef = useRef(null)
   const missCountRef = useRef(null)
+  const [partnerPeriod, setPartnerPeriod] = useState(null) // 对方今天勾了让我知道的经期:{ start_on, flow, symptoms };没有就 null
   const [food, setFood] = useState(null) // 饮食小卡片:{ kcal: 今天吃了多少, goal: 目标 kcal 或 null };null = 还没拿到/还没建表就不显示
   const foodInputRef = useRef(null)
   const navigate = useNavigate()
@@ -168,6 +170,12 @@ function Home() {
       .subscribe()
     return () => supabase.removeChannel(channel)
   }, [user.id])
+
+  // 对方的经期:只有对方今天记了、而且勾了"让 ta 知道"才拿得到(数据库函数把关,见 supabase/periods.sql)。
+  // 还没跑 periods.sql 时会出错,当作没有就好
+  useEffect(() => {
+    supabase.rpc('partner_period_today').then(({ data }) => setPartnerPeriod(data?.[0] ?? null))
+  }, [])
 
   // 拍一餐:选好照片 → 交给饮食页 → 跳过去,直接到"补一句话"那一步
   function pickMealPhoto(e) {
@@ -477,6 +485,27 @@ function Home() {
 
       {/* 今天的状态:我和对方各选了什么 */}
       <StatusCard />
+
+      {/* 对方经期中,而且今天选了让我知道:一张小卡片,提醒多照顾 ta */}
+      {partnerPeriod && (
+        <section className="home-period">
+          <span className="home-period-icon">
+            <Icon name="drop" size={18} />
+          </span>
+          <span className="home-period-text">
+            <span className="home-period-title">
+              {partnerName} 经期第 {daysBetween(parseDate(partnerPeriod.start_on), today()) + 1} 天
+            </span>
+            {(partnerPeriod.symptoms.length > 0 || partnerPeriod.flow) && (
+              <span className="home-period-sub">
+                {partnerPeriod.symptoms.length > 0
+                  ? partnerPeriod.symptoms.join(' · ')
+                  : `量${FLOWS.find((f) => f.value === partnerPeriod.flow)?.label ?? ''}`}
+              </span>
+            )}
+          </span>
+        </section>
+      )}
 
       {/* 想你:一整条大按钮,右边是今天自己点了几次;对方想你的次数写在下面 */}
       {partner && (
