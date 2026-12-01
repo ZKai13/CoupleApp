@@ -1,161 +1,582 @@
+/* 购物清单:一起(格子)/ 我想买 / ta 想买(卡片) */
 .shopping-page {
   min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
   max-width: 600px;
   margin: 0 auto;
-  /* 左右留白;上下避开 iPhone 底部横条 */
-  padding: 0 var(--gutter) 104px; /* 底部多留一截,不被右下角的 + 挡住 */
+  padding: 0 var(--gutter) 112px; /* 底部多留一截,不被右下角的 + 挡住 */
+  /* 她的颜色淡底(和记账、健身的 --her 同一个色) */
+  --her-soft: color-mix(in srgb, var(--her) 16%, var(--surface-soft));
+  --me-soft: var(--primary-soft);
+}
+
+.shopping-tabs {
+  margin-bottom: 16px;
+}
+
+.shopping-tabs .segment {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .shopping-error {
-  margin-top: 16px;
+  margin: 0 0 12px;
   font-size: 14px;
   color: var(--error);
 }
 
-/* 清单 */
-.shopping-section-label {
-  margin: 32px 0 4px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
+.shopping-skeleton {
+  margin-top: 8px;
 }
 
-.shopping-list {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.shopping-item {
+/* ---- 一起:上面的输入框 ---- */
+.shopping-add {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--hairline-soft);
-}
-
-/* 圆形勾选框:买了就变成黑色实心 + 白色对勾 */
-.shopping-check {
-  flex: none;
-  appearance: none;
-  -webkit-appearance: none;
-  width: 28px;
-  height: 28px;
-  margin: 0;
-  background: var(--canvas) center / 16px no-repeat;
-  border: 1.5px solid var(--border-strong);
+  gap: 10px;
+  height: 48px;
+  padding: 0 16px;
+  color: var(--primary);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-full);
-  cursor: pointer;
 }
 
-.shopping-check:checked {
-  /* 勾下去:勾勾从小变大"啪"一下(很快,逛超市会连点很多次) */
-  animation: shopping-check-pop 200ms var(--ease-out);
-  background-color: var(--ink);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
-  border-color: var(--ink);
+.shopping-add:focus-within {
+  border-color: var(--border-strong);
 }
 
-.shopping-item-name {
+.shopping-add input {
   flex: 1;
   min-width: 0;
-  font-size: 16px;
-  overflow-wrap: anywhere;
+  height: 100%;
+  padding: 0;
+  font: inherit;
+  font-size: 16px; /* 小于 16px iPhone 会自动放大 */
+  color: var(--ink);
+  background: none;
+  border: none;
+  outline: none;
 }
 
-.shopping-item-name {
-  transition: color 150ms ease;
-}
-
-/* 删除线:不是一下子出现,而是从左边"画"过去(其实是一条背景线,宽度从 0 变成 100%) */
-.shopping-item-text {
-  background: linear-gradient(currentColor, currentColor) no-repeat 0 55% / 0% 1.5px;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-  transition: background-size 150ms var(--ease-out);
-}
-
-.shopping-item.is-bought .shopping-item-name {
+.shopping-add input::placeholder {
   color: var(--muted-soft);
 }
 
-.shopping-item.is-bought .shopping-item-text {
-  background-size: 100% 1.5px;
+/* 每一区的标题:左边名字,右边还差几样 / 小字 */
+.shopping-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 30px;
+  margin: 18px 4px 12px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .shopping-item-name,
-  .shopping-item-text {
-    transition: none;
-  }
+.shopping-head h2 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
 }
 
-/* 删除按钮:白底描边的小圆按钮 */
-.shopping-delete {
+.shopping-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.shopping-left b {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.shopping-hint {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* 小圆环:虚线是还没买的,胭脂色那一段是这一趟买到的 */
+.shopping-ring {
+  margin-left: 2px;
+  transform: rotate(-12deg);
+}
+
+.shopping-ring-track {
+  stroke: color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+.shopping-ring-fill {
+  stroke: var(--primary);
+  transition: stroke-dasharray 300ms var(--ease-out);
+}
+
+/* ---- 格子 ---- */
+.shopping-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.shopping-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  height: 96px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--primary-soft);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms var(--ease-out);
+}
+
+.shopping-tile:active {
+  transform: scale(0.96);
+}
+
+.shopping-tile svg {
   flex: none;
+  color: var(--primary);
+}
+
+.shopping-tile-name {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 角落:谁加的(第一个字) */
+.shopping-tile-who {
+  position: absolute;
+  top: 8px;
+  right: 8px;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 20px;
+  height: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--primary-ink);
+  background: var(--surface-raised);
+  border-radius: 50%;
+}
+
+.shopping-tile-who.is-them {
+  color: var(--her);
+}
+
+/* 最近买过:虚线框、灰色 */
+.shopping-tile.is-old {
+  font-weight: 500;
   color: var(--muted);
-  background: var(--canvas);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-full);
-  cursor: pointer;
+  background: var(--surface-soft);
+  border: 1px dashed var(--border-strong);
 }
 
-.shopping-delete:active {
-  background: var(--surface-strong);
+.shopping-tile.is-old svg {
+  color: var(--muted-soft);
 }
 
-/* 空状态 */
+.shopping-wavy {
+  display: block;
+  width: 100%;
+  height: 14px;
+  margin-top: 22px;
+  color: var(--border-strong);
+}
+
+/* ---- 买齐了:虚线框里一个大印章 ---- */
+.shopping-done {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 210px;
+  border: 1px dashed var(--hairline);
+  border-radius: var(--radius-lg);
+}
+
+.shopping-done p {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.shopping-seal {
+  --seal-bg: var(--canvas);
+}
+
+.shopping-spark {
+  position: absolute;
+  color: color-mix(in srgb, var(--primary) 40%, transparent);
+}
+
+.shopping-spark.is-a {
+  top: 34px;
+  left: 18%;
+}
+
+.shopping-spark.is-b {
+  right: 20%;
+  bottom: 50px;
+}
+
+/* ---- 空的时候 ---- */
 .shopping-empty {
-  padding: 48px 0;
+  padding: 40px 0;
+  font-size: 14px;
   text-align: center;
   color: var(--muted);
 }
 
-.shopping-empty-heart {
-  /* 空状态的图形(Graphics.jsx):居中,和下面的字隔开一点 */
+.shopping-empty-icon {
   display: block;
-  margin: 0 auto 16px;
+  margin: 0 auto 14px;
+  color: var(--primary);
 }
 
-@media (prefers-color-scheme: dark) {
-  .shopping-check:checked {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%230f0e0f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
-  }
+/* ---- 想买的:卡片 ---- */
+.shopping-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 4px 18px;
+  font-size: 13px;
+  color: var(--muted);
 }
 
-/* 添加面板 */
-.shopping-sheet-form {
+.shopping-total b {
+  margin-left: 4px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.shopping-want {
+  position: relative;
+  margin-bottom: 14px;
+  padding: 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+}
+
+/* 纸胶带:我的粉、她的绿;一张贴左边、一张贴右边 */
+.shopping-tape {
+  position: absolute;
+  top: -8px;
+  left: 22px;
+  width: 54px;
+  height: 16px;
+  background: color-mix(in srgb, var(--primary) 30%, transparent);
+  transform: rotate(-6deg);
+  pointer-events: none;
+}
+
+.shopping-tape.is-right {
+  right: 30px;
+  left: auto;
+  transform: rotate(5deg);
+}
+
+.is-theirs .shopping-tape {
+  background: color-mix(in srgb, var(--her) 35%, transparent);
+}
+
+.shopping-want-main {
+  display: flex;
+  gap: 14px;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+}
+
+button.shopping-want-main {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.shopping-want-photo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  overflow: hidden;
+  color: var(--primary);
+  background: var(--me-soft);
+  border-radius: var(--radius-md);
+}
+
+.is-theirs .shopping-want-photo {
+  color: var(--her);
+  background: var(--her-soft);
+}
+
+.shopping-want-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shopping-want-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 2px;
+}
+
+.shopping-want-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.shopping-want-note {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.shopping-want-price {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary-ink);
+}
+
+.is-theirs .shopping-want-price {
+  color: var(--her);
+}
+
+.shopping-want-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-left: 98px; /* 和文字对齐(照片 84 + 间距 14) */
+}
+
+.shopping-want-actions:empty {
+  display: none;
+}
+
+.shopping-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--body);
+  text-decoration: none;
+  background: none;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.shopping-chip.is-wish {
+  color: var(--primary-ink);
+  border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+.shopping-chip:disabled {
+  color: var(--muted-soft);
+  border-color: var(--hairline-soft);
+  cursor: default;
+}
+
+.shopping-liked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--her);
+}
+
+/* 她那边每一张的"我也喜欢" */
+.shopping-heart {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -6px -6px -6px auto;
+  padding: 0;
+  color: var(--primary);
+  background: none;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 160ms var(--ease-out);
+}
+
+.shopping-heart:active {
+  transform: scale(0.85);
+}
+
+/* 入手了:卡片淡掉,盖一个章 */
+.shopping-want.is-got .shopping-want-main {
+  opacity: 0.6;
+}
+
+.shopping-got-seal {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  margin-top: -36px;
+  --seal-bg: var(--surface-soft);
+}
+
+.is-theirs .shopping-got-seal {
+  color: var(--her);
+}
+
+/* ---- 面板 ---- */
+.shopping-delete-btn {
+  width: 100%;
+  min-height: 48px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--error);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.shopping-want-form {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.shopping-sheet-form .sheet-input,
-.shopping-sheet-form .sheet-primary {
+.shopping-want-form .sheet-primary {
   width: 100%;
+  margin-top: 4px;
 }
 
-.shopping-added {
+.shopping-photo-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 120px;
+  padding: 0;
+  overflow: hidden;
+  font: inherit;
   font-size: 14px;
+  color: var(--muted);
+  background: none;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.shopping-photo-pick svg {
+  color: var(--primary);
+}
+
+.shopping-photo-pick img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shopping-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.shopping-field > span {
+  padding: 0 4px;
+  font-size: 13px;
   color: var(--muted);
 }
 
-@keyframes shopping-check-pop {
-  from {
-    background-size: 4px;
-  }
-  to {
-    background-size: 16px;
-  }
+.shopping-field .sheet-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.shopping-field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* 金额前面的 RM */
+.shopping-money em {
+  position: absolute;
+  bottom: 0;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  font-size: 16px;
+  font-style: normal;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.shopping-money .sheet-input {
+  padding-left: 48px;
+}
+
+.shopping-want-more {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.shopping-want-more .sheet-secondary {
+  width: 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shopping-check:checked {
-    animation: none;
+  .shopping-tile,
+  .shopping-heart,
+  .shopping-ring-fill {
+    transition: none;
   }
 }
