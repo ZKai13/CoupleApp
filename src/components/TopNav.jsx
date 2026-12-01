@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import './TopNav.css'
 // 底部面板(sheet)的共用样式写在 UserMenu.css。每一页都有 TopNav,在这里载入,
@@ -9,8 +10,22 @@ import './UserMenu.css'
 // back:标题左边多一个圆形返回按钮,回到刚刚那一页(没有上一页就回首页)。从"更多"面板进来的页面都用这个;
 // backTo 填一个网址(比如 "/expenses")时,返回按钮固定回到那一页;
 // right 是放在最右边的东西(比如一个圆形小按钮,样式用 top-nav-action)
+// 往下滑、大标题滚出画面以后,上面会浮出一条玻璃小标题列(返回 + 标题);滑回顶端就收起来
 function TopNav({ title, back, backTo, right }) {
   const navigate = useNavigate()
+  const headerRef = useRef(null)
+  const [floating, setFloating] = useState(false) // 大标题滚出画面了:上面浮出玻璃小标题列
+
+  // 看大标题还在不在画面里(只在"进出"的那一下通知,不是每滚一下都算)
+  useEffect(() => {
+    const header = headerRef.current
+    if (!header || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => {
+      setFloating(!entry.isIntersecting && entry.boundingClientRect.top < 0)
+    })
+    observer.observe(header)
+    return () => observer.disconnect()
+  }, [])
   // react-router 在每一页的 history 记了 idx:大于 0 就表示有上一页可以回去
   function goBack() {
     if (window.history.state?.idx > 0) navigate(-1)
@@ -23,19 +38,31 @@ function TopNav({ title, back, backTo, right }) {
     </svg>
   )
 
+  const backButton = back ? (
+    <button type="button" className="top-nav-back" aria-label="返回" onClick={goBack}>
+      {arrow}
+    </button>
+  ) : backTo ? (
+    <Link to={backTo} className="top-nav-back" aria-label="返回">
+      {arrow}
+    </Link>
+  ) : null
+
   return (
-    <header className="top-nav">
+    <>
+    {/* 往下滑才出现的玻璃小标题列(DESIGN.md「玻璃层」) */}
+    {/* 收着的时候里面是空的(画面上不会有两个返回按钮) */}
+    <div className="top-nav-float" data-shown={floating} aria-hidden={!floating}>
+      {floating && (
+        <>
+          {backButton}
+          <span className="top-nav-float-title">{title}</span>
+        </>
+      )}
+    </div>
+    <header ref={headerRef} className="top-nav">
       <div className="top-nav-side">
-        {back && (
-          <button type="button" className="top-nav-back" aria-label="返回" onClick={goBack}>
-            {arrow}
-          </button>
-        )}
-        {backTo && (
-          <Link to={backTo} className="top-nav-back" aria-label="返回">
-            {arrow}
-          </Link>
-        )}
+        {backButton}
         <h1 className="top-nav-title">{title}</h1>
       </div>
       {right && (
@@ -44,6 +71,7 @@ function TopNav({ title, back, backTo, right }) {
         </div>
       )}
     </header>
+    </>
   )
 }
 

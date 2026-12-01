@@ -100,3 +100,6 @@ HTTP Headers 加 `x-webhook-secret` = 和以前同一串暗号),只有下面这�
 - [x] Supabase → SQL Editor:运行 `supabase/period_sharing.sql`(经期「让对方看到」;要先跑过 periods.sql)
 - [x] Supabase → SQL Editor:运行 `supabase/moons.sql`(月亮)
 - [x] Supabase → SQL Editor:运行 `supabase/meetups.sql`(下次见面;不跑也会照平常的星期一到五倒数,只是设不了特别的日子)
+
+## 经期默认全开
+- [ ] Supabase → SQL Editor:再运行一次 `supabase/period_sharing.sql`(改成默认全开;一定要在合并之前跑,不然她会看到"凯看得到",其实还看不到)

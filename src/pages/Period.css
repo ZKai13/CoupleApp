@@ -548,3 +548,43 @@ span.period-day {
   text-align: center;
   cursor: default;
 }
+
+/* 第一次:提示对方现在看得到(默认是开着的) */
+.period-notice {
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  background: var(--period-soft);
+  border-radius: var(--radius-lg);
+}
+
+.period-notice p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.period-notice-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.period-notice-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.period-notice-btn.is-ok {
+  color: var(--on-primary);
+  background: var(--period);
+  border-color: transparent;
+}

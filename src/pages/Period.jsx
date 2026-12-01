@@ -84,14 +84,28 @@ function Period() {
       safe(supabase.rpc('partner_period_logs')),
     ])
     if (mine.error) return setSharing(null)
-    setSharing(mine.data ?? { share_status: false, share_calendar: false, share_logs: false })
+    // 还没设置过 = 全开(isSet: false 时,上面会提示"ta 现在看得到")
+    setSharing(mine.data ? { ...mine.data, isSet: true } : { share_status: true, share_calendar: true, share_logs: true, isSet: false })
     const row = Array.isArray(share.data) ? share.data[0] : share.data
-    setTheirs(row ? { share: row, periods: ps.data ?? [], logs: ls.data ?? [] } : null)
+    const periods = ps.data ?? []
+    // 对方有分享的经期才看;或对方自己把"第几天""月历"都关了 → 写"还没打开分享"
+    const closed = row?.is_set && !row.share_status && !row.share_calendar
+    setTheirs(row && (periods.length > 0 || closed) ? { share: row, periods, logs: ls.data ?? [] } : null)
+  }
+
+  // "知道了":把现在的开关存起来,算设置过了,提示就不再出现
+  async function confirmSharing() {
+    haptic()
+    const { error } = await supabase
+      .from('period_sharing')
+      .upsert({ user_id: user.id, share_status: sharing.share_status, share_calendar: sharing.share_calendar, share_logs: sharing.share_logs, updated_at: new Date().toISOString() })
+    if (error) return setError(error.message)
+    setSharing({ ...sharing, isSet: true })
   }
 
   async function toggleShare(key) {
     haptic()
-    const next = { ...sharing, [key]: !sharing[key] }
+    const next = { ...sharing, [key]: !sharing[key], isSet: true }
     setSharing(next)
     const { error } = await supabase
       .from('period_sharing')
@@ -223,6 +237,20 @@ function Period() {
       <TopNav title="经期" back />
       {canSwitch && <PeriodSwitch view="mine" other={other} onChange={setView} />}
       {loadError && <p className="period-error">{loadError}</p>}
+      {/* 默认是开着的:第一次一定让她知道对方看得到,可以马上关 */}
+      {partner && sharing && !sharing.isSet && list.length > 0 && (
+        <div className="period-notice" role="status">
+          <p>{other}现在看得到你的经期(第几天、月历、每天的感觉)</p>
+          <div className="period-notice-actions">
+            <button type="button" className="period-notice-btn" onClick={() => setSheet({ kind: 'share' })}>
+              改一下
+            </button>
+            <button type="button" className="period-notice-btn is-ok" onClick={confirmSharing}>
+              知道了
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 最上面:周期圆环 + 中间的大数字 */}
       <CycleRing summary={summary}>

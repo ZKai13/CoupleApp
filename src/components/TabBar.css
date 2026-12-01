@@ -12,13 +12,13 @@
   max-width: 420px;
   margin: 0 auto;
   padding: 6px;
-  /* 半透明毛玻璃(apple-design):后面的内容会隐约透出来 */
-  background: color-mix(in srgb, var(--canvas) 72%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  /* 玻璃(DESIGN.md「玻璃层」,变量在 index.css):很透明,后面的内容模糊又鲜艳;上缘一条亮光 */
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  border: 1px solid var(--glass-edge);
   border-radius: var(--radius-full);
-  /* 一圈很淡的边 + 唯一的那种阴影,让它浮在纸上 */
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent), var(--shadow);
+  box-shadow: var(--glass-shine), var(--glass-shadow);
   /* 手指在导航栏上拖动时,不让浏览器抢去当"滚动页面"(滑动手势要靠它) */
   touch-action: none;
   /* 关掉长按选字、长按弹出的系统菜单、点按时的灰色闪一下 */
@@ -61,7 +61,9 @@
   left: 6px;
   /* 宽度 = 一颗按钮的宽度:(总宽 - 左右 padding - 按钮之间的空隙) ÷ 按钮数量 */
   width: calc((100% - 12px - (var(--tab-count) - 1) * 4px) / var(--tab-count));
-  background: var(--primary-soft);
+  /* 选中的那一颗:玻璃上再浮起来一颗更亮的小玻璃 */
+  background: var(--glass-lens);
+  box-shadow: var(--glass-lens-shine);
   border-radius: var(--radius-full);
   pointer-events: none;
   will-change: transform;
@@ -131,4 +133,21 @@
   color: var(--on-primary);
   background: var(--primary);
   border-radius: var(--radius-full);
+}
+
+/* 玻璃表面的一层斜斜的反光(左上亮、中间透明、右下一点点) */
+.tab-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--glass-sheen);
+  pointer-events: none;
+}
+
+/* 系统设置「降低透明度」打开:玻璃变回实心(看得比较清楚) */
+@media (prefers-reduced-transparency: reduce) {
+  .tab-bar {
+    background: var(--surface-sheet);
+  }
 }
