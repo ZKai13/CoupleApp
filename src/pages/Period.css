@@ -435,3 +435,108 @@
     transition: none;
   }
 }
+
+/* ---- 让对方看到 / 看对方的 ---- */
+.period-switch {
+  margin-bottom: 8px;
+}
+
+.period-share-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.period-share-note {
+  margin-top: 14px;
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+/* 对方还没打开分享 */
+.period-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 64px 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.period-empty .gfx-icon {
+  color: var(--period);
+}
+
+/* "她今天说":一排小标签 */
+.period-said {
+  margin-top: 16px;
+  padding: 14px 16px;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+}
+
+.period-said h2 {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.period-said-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.period-said-chips span {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--primary-ink);
+  background: var(--period-soft);
+  border-radius: var(--radius-full);
+}
+
+/* 给对方的小提醒 */
+.period-care {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: var(--period-soft);
+  border-radius: var(--radius-lg);
+}
+
+.period-care .gfx-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--period);
+}
+
+.period-care p {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.period-care-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.period-care-actions .period-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}

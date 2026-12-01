@@ -1,11 +1,13 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useRealtime } from '../lib/useRealtime'
 import { useProfile } from '../lib/ProfileContext'
 import { haptic } from '../lib/haptic'
 import { vanish } from '../lib/vanish'
 import { parseDate, shiftMonth, toDateStr, todayStr } from '../lib/dates'
-import { FLOWS, SYMPTOMS, cycleHistory, dayKind, periodSummary } from '../lib/periods'
+import { FLOWS, SYMPTOMS, careTip, cycleHistory, dayKind, periodSummary } from '../lib/periods'
+import { useMissYou } from '../lib/missYou'
 import { useCountUp } from '../lib/motion'
 import TopNav from '../components/TopNav'
 import Sheet from '../components/Sheet'
@@ -59,7 +61,7 @@ function CycleRing({ summary, children }) {
 // 经期:记哪天来、哪天结束,每天的量和感觉;算出平均周期,预测下次。
 // 只有自己看得到(supabase/periods.sql 的规则);对方只看得到"今天、勾了让 ta 知道"的那一天
 function Period() {
-  const { partner, partnerName } = useProfile()
+  const { user, partner, partnerName } = useProfile()
   const today = todayStr()
   const [periods, setPeriods] = useState(null) // null = 还在拿
   const [logs, setLogs] = useState([])
@@ -68,8 +70,40 @@ function Period() {
   const [sheet, setSheet] = useState(null) // { kind: 'log', day, flow, symptoms, share } | { kind: 'period', period?, start, end }
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // 让对方看到:我的三个开关;对方的开关和 ta 分享给我的(supabase/period_sharing.sql)
+  const [sharing, setSharing] = useState(null) // null = 还没跑 SQL / 还没拿到
+  const [theirs, setTheirs] = useState(null) // { share, periods, logs };null = 对方没设置过分享
+  const [view, setView] = useState(null) // 'mine' | 'theirs';null = 自动(自己没记录、对方有分享 → 看对方的)
+
+  async function loadSharing() {
+    const safe = (q) => Promise.resolve(q).catch(() => ({ error: true }))
+    const [mine, share, ps, ls] = await Promise.all([
+      safe(supabase.from('period_sharing').select('*').maybeSingle()),
+      safe(supabase.rpc('partner_period_sharing')),
+      safe(supabase.rpc('partner_periods')),
+      safe(supabase.rpc('partner_period_logs')),
+    ])
+    if (mine.error) return setSharing(null)
+    setSharing(mine.data ?? { share_status: false, share_calendar: false, share_logs: false })
+    const row = Array.isArray(share.data) ? share.data[0] : share.data
+    setTheirs(row ? { share: row, periods: ps.data ?? [], logs: ls.data ?? [] } : null)
+  }
+
+  async function toggleShare(key) {
+    haptic()
+    const next = { ...sharing, [key]: !sharing[key] }
+    setSharing(next)
+    const { error } = await supabase
+      .from('period_sharing')
+      .upsert({ user_id: user.id, share_status: next.share_status, share_calendar: next.share_calendar, share_logs: next.share_logs, updated_at: new Date().toISOString() })
+    if (error) {
+      setSharing(sharing)
+      setError(error.message)
+    }
+  }
 
   async function load() {
+    loadSharing()
     const [p, l] = await Promise.all([
       supabase.from('periods').select('*').order('start_on', { ascending: true }),
       supabase.from('period_logs').select('*'),
@@ -83,7 +117,7 @@ function Period() {
     setPeriods(p.data)
     setLogs(l.data)
   }
-  useRealtime('periods', ['periods', 'period_logs'], load)
+  useRealtime('periods', ['periods', 'period_logs', 'period_sharing'], load)
 
   const list = periods ?? []
   const summary = periodSummary(list, today)
@@ -170,9 +204,24 @@ function Period() {
   const daysInMonth = new Date(y, m, 0).getDate()
   const blanks = new Date(y, m - 1, 1).getDay()
 
+  // 看谁的:自己没有记录、对方设置过分享 → 默认看对方的;两个人都有 → 上面可以切换
+  const showTheirs = view ? view === 'theirs' : periods !== null && list.length === 0 && Boolean(theirs)
+  const canSwitch = periods !== null && list.length > 0 && Boolean(theirs)
+
+  if (showTheirs && theirs) {
+    return (
+      <div className="period-page">
+        <TopNav title={`${other}的经期`} back />
+        {canSwitch && <PeriodSwitch view="theirs" other={other} onChange={setView} />}
+        <PartnerPeriod other={other} data={theirs} today={today} />
+      </div>
+    )
+  }
+
   return (
     <div className="period-page">
       <TopNav title="经期" back />
+      {canSwitch && <PeriodSwitch view="mine" other={other} onChange={setView} />}
       {loadError && <p className="period-error">{loadError}</p>}
 
       {/* 最上面:周期圆环 + 中间的大数字 */}
@@ -235,6 +284,11 @@ function Period() {
                 补记以前的
               </button>
             </>
+          )}
+          {partner && sharing && list.length > 0 && (
+            <button className="period-fix" onClick={() => setSheet({ kind: 'share' })}>
+              {sharing.share_status || sharing.share_calendar || sharing.share_logs ? `${other}看得到 ›` : `让${other}看到 ›`}
+            </button>
           )}
         </div>
       )}
@@ -381,6 +435,29 @@ function Period() {
         </Sheet>
       )}
 
+      {/* 让对方看到:三个开关(数据库照这个决定给对方什么) */}
+      {sheet?.kind === 'share' && sharing && (
+        <Sheet title={`让${other}看到`} onClose={() => setSheet(null)}>
+          <div className="settings-group">
+            {[
+              { key: 'share_status', label: '经期第几天、下次大约几时' },
+              { key: 'share_calendar', label: '月历', hint: '来的日子和预测的日子' },
+              { key: 'share_logs', label: '每天的量和感觉', hint: '每一天记的时候还可以再选' },
+            ].map((row) => (
+              <div key={row.key} className="settings-row">
+                <span>
+                  {row.label}
+                  {row.hint && <small className="period-share-hint">{row.hint}</small>}
+                </span>
+                <button className={`switch${sharing[row.key] ? ' is-on' : ''}`} role="switch" aria-checked={sharing[row.key]} aria-label={row.label} onClick={() => toggleShare(row.key)} />
+              </div>
+            ))}
+          </div>
+          <p className="period-share-note">全部关掉,{other}就什么都看不到。随时可以改。</p>
+          {error && <p className="sheet-error">{error}</p>}
+        </Sheet>
+      )}
+
       {/* 补记 / 改一次经期的开始和结束 */}
       {sheet?.kind === 'period' && (
         <Sheet title={sheet.period ? '改一下' : '补记以前的'} onClose={() => setSheet(null)}>
@@ -406,6 +483,163 @@ function Period() {
         </Sheet>
       )}
     </div>
+  )
+}
+
+// 两个人都有记录、对方也分享了:上面切换看谁的
+function PeriodSwitch({ view, other, onChange }) {
+  return (
+    <div className="segmented period-switch" role="tablist" aria-label="看谁的">
+      {[
+        { value: 'mine', label: '我的' },
+        { value: 'theirs', label: `${other}的` },
+      ].map((t) => (
+        <button
+          key={t.value}
+          role="tab"
+          aria-selected={view === t.value}
+          className={`segment${view === t.value ? ' is-on' : ''}`}
+          onClick={() => {
+            if (t.value !== view) haptic()
+            onChange(t.value)
+          }}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// 对方的经期:只显示 ta 开了的部分,只能看
+function PartnerPeriod({ other, data, today }) {
+  const { user } = useProfile()
+  const { share, periods, logs } = data
+  const [month, setMonth] = useState(today.slice(0, 7))
+  const missYou = useMissYou(user.id)
+  const summary = periodSummary(periods, today)
+  const todayLog = logs.find((l) => l.day === today)
+  const tip = share.share_status || share.share_logs ? careTip(todayLog?.symptoms ?? [], summary.current?.day ?? null) : null
+  const nothing = !share.share_status && !share.share_calendar && !share.share_logs
+  const flowLabel = FLOWS.find((f) => f.value === todayLog?.flow)?.label
+
+  if (nothing) {
+    return (
+      <div className="period-empty">
+        <Icon name="drop" size={28} />
+        <p>{other}还没打开分享</p>
+      </div>
+    )
+  }
+
+  const [y, m] = month.split('-').map(Number)
+  const daysInMonth = new Date(y, m, 0).getDate()
+  const blanks = new Date(y, m - 1, 1).getDay()
+
+  return (
+    <>
+      {share.share_status && (
+        <CycleRing summary={summary}>
+          {summary.current ? (
+            <>
+              <span className="period-ring-label">经期</span>
+              <span className="period-big">
+                <span className="period-big-unit">第</span>
+                <span className="period-big-number">{summary.current.day}</span>
+                <span className="period-big-unit">天</span>
+              </span>
+              <span className="period-ring-sub">{summary.current.left > 0 ? `大约还有 ${summary.current.left} 天` : '差不多结束了'}</span>
+            </>
+          ) : summary.late ? (
+            <>
+              <span className="period-ring-label">推迟了</span>
+              <span className="period-big">
+                <span className="period-big-number">{summary.late}</span>
+                <span className="period-big-unit">天</span>
+              </span>
+            </>
+          ) : summary.nextStart ? (
+            <>
+              <span className="period-ring-label">距离下次</span>
+              <span className="period-big">
+                <span className="period-big-number">{summary.daysToNext}</span>
+                <span className="period-big-unit">天</span>
+              </span>
+              <span className="period-ring-sub">大约 {dayLabel(summary.nextStart)}</span>
+            </>
+          ) : (
+            <span className="period-ring-label">还没有记录</span>
+          )}
+        </CycleRing>
+      )}
+
+      {todayLog && (todayLog.flow || todayLog.symptoms.length > 0) && (
+        <section className="period-said">
+          <h2>{other}今天说</h2>
+          <div className="period-said-chips">
+            {flowLabel && <span>量:{flowLabel}</span>}
+            {todayLog.symptoms.map((x) => (
+              <span key={x}>{x}</span>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {tip && (
+        <section className="period-care">
+          <Icon name="heart" size={20} />
+          <p>{tip}</p>
+        </section>
+      )}
+
+      {(summary.current || todayLog) && (
+        <div className="period-care-actions">
+          <button type="button" className="period-secondary" onClick={() => missYou.send()}>
+            想你一下
+          </button>
+          <Link to="/notes" className="period-secondary">
+            写张纸条
+          </Link>
+        </div>
+      )}
+
+      {share.share_calendar && (
+        <>
+          <div className="period-month">
+            <span className="period-month-label">{month.replace('-', ' 年 ')} 月</span>
+            <button className="period-month-arrow" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="上个月">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M10 3L5 8l5 5" />
+              </svg>
+            </button>
+            <button className="period-month-arrow" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="下个月">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 3l5 5-5 5" />
+              </svg>
+            </button>
+          </div>
+          <div className="period-cal">
+            {'日一二三四五六'.split('').map((w) => (
+              <span key={w} className="period-weekday">
+                {w}
+              </span>
+            ))}
+            {Array.from({ length: blanks }, (_, i) => (
+              <span key={`b${i}`} />
+            ))}
+            {Array.from({ length: daysInMonth }, (_, i) => {
+              const day = toDateStr(new Date(y, m - 1, i + 1))
+              const kind = dayKind(day, periods, summary, today)
+              return (
+                <span key={day} className={`period-day${kind ? ` is-${kind}` : ''}${day === today ? ' is-today' : ''}`}>
+                  {i + 1}
+                </span>
+              )
+            })}
+          </div>
+        </>
+      )}
+    </>
   )
 }
 

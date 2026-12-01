@@ -96,3 +96,38 @@ export function cycleHistory(periods, summary) {
     .reverse()
     .slice(0, 6)
 }
+
+// ---- 给对方看的:照她今天的感觉,告诉 ta 可以怎么做 ----
+const CARE = {
+  肚子痛: '她今天肚子痛,帮她准备一个热水袋,别让她碰冰的',
+  腰酸: '她今天腰酸,帮她揉揉腰,重的东西你来拿',
+  头痛: '她今天头痛,让她早点休息,房间暗一点、安静一点',
+  想吃甜的: '她今天想吃甜的,买一杯她喜欢的回去吧',
+  没力气: '她今天没力气,今天的家务你来做',
+  情绪低落: '她今天心情不太好,多抱抱她,不用讲道理',
+  长痘: '她今天长痘,别提这件事,夸她好看就对了',
+  胸胀: '她今天胸胀不舒服,抱的时候轻一点',
+}
+
+// symptoms:她今天勾的感觉(可能没有);day:经期第几天(不在经期 = null)
+export function careTip(symptoms = [], day = null) {
+  const first = symptoms.find((s) => CARE[s])
+  if (first) return CARE[first]
+  if (day === 1 || day === 2) return '头两天通常最不舒服,今天对她温柔一点'
+  if (day) return '经期还没结束,记得让她多喝温水、早点睡'
+  return null
+}
+
+// ---- 容易怀孕的日子(大约):每个周期的排卵日 ≈ 下次来的前 14 天,前 5 天到后 1 天 ----
+// 只是用平均周期推出来的,不准的时候很多,所以只拿来"提醒一下",不能当避孕的方法
+export function isFertile(day, periods, summary) {
+  if (!periods.length) return false
+  const starts = periods.map((p) => p.start_on).sort()
+  const before = starts.filter((s) => s <= day).pop()
+  if (!before) return false
+  const T = summary.avgCycle
+  let gap = daysBetween(parseDate(before), parseDate(day))
+  gap = gap % T // 已经超过一个周期(下次还没记):照平均周期往后推
+  const ovulation = T - 14
+  return gap >= ovulation - 5 && gap <= ovulation + 1
+}

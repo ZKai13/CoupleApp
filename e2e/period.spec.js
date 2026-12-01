@@ -87,3 +87,43 @@ test('按错了「今天来了」:按"按错了?"→ 删除这一次,今天的�
   expect(tables.period_logs).toHaveLength(0)
   expect(errors).toEqual([])
 })
+
+test('自己没有记录、对方有分享:看到「小美的经期」,只能看;今天的感觉和小提醒', async ({ page }) => {
+  const errors = collectErrors(page)
+  await mockSupabase(
+    page,
+    { periods: [], period_logs: [], period_sharing: [] },
+    {
+      rpc: {
+        partner_period_sharing: () => [{ user_id: HER, share_status: true, share_calendar: true, share_logs: true }],
+        partner_periods: () => [{ id: 'x', start_on: day(1), end_on: null }],
+        partner_period_logs: () => [{ day: day(0), flow: 'heavy', symptoms: ['肚子痛'] }],
+      },
+    },
+  )
+  await page.goto('/period')
+  await expect(page.getByRole('heading', { name: '小美的经期' })).toBeVisible()
+  await expect(page.locator('.period-big-number')).toHaveText('2')
+  await expect(page.getByText('量:多')).toBeVisible()
+  await expect(page.getByText('热水袋')).toBeVisible()
+  await expect(page.getByRole('button', { name: '今天来了' })).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('对方设置了但全部关掉:写"还没打开分享"', async ({ page }) => {
+  await mockSupabase(page, { periods: [], period_logs: [], period_sharing: [] }, {
+    rpc: { partner_period_sharing: () => [{ user_id: HER, share_status: false, share_calendar: false, share_logs: false }], partner_periods: () => [], partner_period_logs: () => [] },
+  })
+  await page.goto('/period')
+  await expect(page.getByText('小美还没打开分享')).toBeVisible()
+})
+
+test('自己的经期页:让对方看到的三个开关,存进 period_sharing', async ({ page }) => {
+  const tables = { periods: [{ id: 'p', user_id: ME, start_on: day(40), end_on: day(35) }], period_logs: [], period_sharing: [] }
+  await mockSupabase(page, tables)
+  await page.goto('/period')
+  await page.getByRole('button', { name: '让小美看到 ›' }).click()
+  await page.getByRole('switch', { name: '月历' }).click()
+  await expect(page.getByRole('switch', { name: '月历' })).toHaveAttribute('aria-checked', 'true')
+  expect(tables.period_sharing[0]).toMatchObject({ user_id: ME, share_calendar: true, share_status: false })
+})
