@@ -68,3 +68,81 @@
   color: var(--on-ink);
   background: var(--ink);
 }
+
+/* ---- 往下滑才出现的玻璃小标题列(DESIGN.md「玻璃层」) ---- */
+.top-nav-float {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 8px);
+  left: max(12px, calc((100vw - 600px) / 2 + 12px));
+  right: max(12px, calc((100vw - 600px) / 2 + 12px));
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-full);
+  box-shadow: var(--glass-shine), var(--glass-shadow);
+  /* 收着:往上缩一点、透明;出来时往下浮出 */
+  opacity: 0;
+  transform: translateY(-8px) scale(0.98);
+  pointer-events: none;
+  transition: opacity 200ms var(--ease-out), transform 240ms var(--ease-out);
+}
+
+.top-nav-float[data-shown='true'] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+/* 斜斜的反光 */
+.top-nav-float::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--glass-sheen);
+  pointer-events: none;
+}
+
+.top-nav-float .top-nav-back {
+  position: relative;
+  background: color-mix(in srgb, #fff 40%, transparent);
+}
+
+.top-nav-float-title {
+  position: relative;
+  min-width: 0;
+  padding-left: 6px;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-color-scheme: dark) {
+  .top-nav-float .top-nav-back {
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-nav-float {
+    transform: none;
+    transition: opacity 150ms ease;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .top-nav-float {
+    background: var(--surface-sheet);
+  }
+}

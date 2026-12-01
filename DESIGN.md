@@ -270,6 +270,31 @@
 
 **不用 emoji 当装饰**:标题、按钮里不放 emoji。
 
+## 5.5 玻璃层(Liquid Glass 风格,2026-12 加的)
+
+照 Apple 的分法:**只有一直浮在内容上面的控件**用玻璃,内容本身(卡片、照片、文字、面板)还是纸。
+
+**可以用玻璃的,只有这三样:**
+1. 底部 Tab 栏(选中的那一格是一颗更亮的小玻璃 `--glass-lens`)
+2. 右下角的 + 按钮(带主色的玻璃珠)
+3. 往下滑、大标题滚出画面后才浮出来的标题列(`TopNav` 的 `.top-nav-float`)
+
+**不用玻璃:** 从下面拉上来的面板(要打字、看数字,透明会干扰阅读,而且整片玻璃最耗效能)、卡片、清单。「线,不是影」的规则在这些地方照旧。
+
+玻璃的样子都在 `src/index.css` 的 `--glass-*` 变量(浅色、深色各一套):
+
+| 变量 | 是什么 |
+|---|---|
+| `--glass-bg` | 很透明的底色 |
+| `--glass-filter` | 后面的东西:模糊 + 颜色更鲜艳 |
+| `--glass-edge` | 一圈很淡的白边 |
+| `--glass-shine` | 上缘一条亮光、下缘一点反光(inset 阴影) |
+| `--glass-shadow` | 浮起来的影子 |
+| `--glass-sheen` | 表面斜斜的反光(放在 `::before`) |
+| `--glass-lens` / `--glass-lens-shine` | 玻璃上选中的那一颗 |
+
+iPhone 的 Safari 做不到「玻璃边缘把后面的东西折弯」,所以只做模糊、亮边、反光。系统设置打开「降低透明度」时,玻璃变回实心(`prefers-reduced-transparency`)。
+
 ## 6. Mobile & Motion(来自 skills,和上面冲突时以这里为准)
 
 这些规则来自 `mobile-native`、`emil-design-eng`、`apple-design` 这几个 skills。
