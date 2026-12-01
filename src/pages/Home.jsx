@@ -25,6 +25,7 @@ import StatusCard from '../components/StatusCard'
 import DateInvitePopup from '../components/DateInvitePopup'
 import LetterNotice from '../components/LetterNotice'
 import TodayFeed from '../components/TodayFeed'
+import WeekRecap from '../components/WeekRecap'
 import { SurpriseGate } from '../components/Surprise'
 import './Home.css'
 
@@ -606,6 +607,9 @@ function Home() {
       )}
 
       <WavyDivider className="home-wavy" />
+
+      {/* 星期天傍晚到星期一:这一周的小结 */}
+      <WeekRecap />
 
       {/* 晚上(5 点以后):先看今天发生了什么,今日一问放后面 */}
       {evening && <TodayFeed />}
