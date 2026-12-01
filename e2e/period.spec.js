@@ -48,7 +48,8 @@ test('有以前的记录:距离下次几天、月历上画出来、以前的周�
   await expect(page.locator('.period-stat-value').first()).toHaveText('28 天')
   await expect(page.locator('.period-history-row')).toHaveCount(3)
   await expect(page.locator('.period-history-row').first()).toContainText('5 天')
-  // 月历:上次的 5 天是实心的
+  // 月历:上次的 5 天是实心的(上次在上个月的话,先翻到上个月)
+  if (day(8).slice(0, 7) !== day(0).slice(0, 7)) await page.getByRole('button', { name: '上个月' }).click()
   await expect(page.locator('.period-day.is-period')).not.toHaveCount(0)
   expect(errors).toEqual([])
 })
