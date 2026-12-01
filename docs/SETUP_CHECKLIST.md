@@ -89,3 +89,6 @@ HTTP Headers 加 `x-webhook-secret` = 和以前同一串暗号),只有下面这�
 ## 经期记录
 
 - [ ] 到 Supabase → SQL Editor 运行 `supabase/periods.sql`(重复跑也没关系)
+
+## 快捷入口自己排
+- [ ] Supabase → SQL Editor:运行 `supabase/shortcuts.sql`(不跑也能排,只是存在这部手机上,换手机或重新加到主屏幕就回到默认)

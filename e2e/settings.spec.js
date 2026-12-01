@@ -4,7 +4,7 @@ import { HER, ME, collectErrors, dayStr, mockSupabase } from './mock.js'
 
 async function openSettings(page) {
   await page.locator('.tab-bar-item', { hasText: '更多' }).click()
-  await page.locator('.user-menu-row').click()
+  await page.getByRole('button', { name: '我的资料与设置' }).click()
 }
 
 test('主题颜色:选一个整个 app 换色,重新打开还记得', async ({ page }) => {

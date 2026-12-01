@@ -193,15 +193,51 @@
   text-overflow: ellipsis;
 }
 
-.more-panel-settings {
-  margin-top: 18px;
+/* ---- 标题一行:「更多」+ 右边意见单、头像 ---- */
+.more-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
 }
 
-.more-panel-settings button.more-row {
-  width: 100%;
-  font: inherit;
-  text-align: left;
-  background: none;
+.more-panel-heading {
+  margin: 0 auto 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.more-panel-round {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 2px;
+  padding: 0;
+  color: var(--body);
+  background: var(--surface-strong);
   border: none;
+  border-radius: 50%;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms var(--ease-out);
+}
+
+.more-panel-round:active {
+  transform: scale(0.94);
+}
+
+/* 大卡片可以长按换:长按时手机不要选字、不要跳出自己的菜单 */
+.more-featured-card {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .more-panel-round { transition: none; }
 }

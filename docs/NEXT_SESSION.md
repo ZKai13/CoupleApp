@@ -5,7 +5,7 @@
 ## 现在的状态
 
 - 经期记录和「更多」面板 B2 都做好了,在 PR 里合并进 `main`(合并完以后,`main` 就是最新的)。
-- 测试:82 个单元测试、120 个浏览器测试,全部通过。
+- 测试:84 个单元测试、122 个浏览器测试,全部通过。
 - 做过的功能清单见 [TODOLIST.md](TODOLIST.md) 的「已完成」。
 
 ### 最近做的两样(新 session 改这两样时可以先看这些文件)
@@ -18,7 +18,13 @@
   - 大卡片的「现在的状态」在 `src/lib/moreStatus.js`(每日一问轮到谁、下一个纪念日、可以打开的信、经期)
   - 加新功能时:放进 `MORE_GROUPS` 的某一组(或换掉 `FEATURED` 里的一个),再在 `src/App.jsx` 加路由
 
+### 最新:快捷入口自己排 + 「更多」标题列
+- 能选的东西和默认值:`src/lib/shortcutList.js`(`tests/shortcuts.test.js` 测);存和拿:`src/lib/shortcuts.js`(profiles 的 `home_shortcuts` / `more_featured`,手机上也存一份)
+- 排的面板:`src/components/ShortcutEditor.jsx`;长按:`src/lib/longPress.js`
+- 「更多」每个页面都在 `MORE_GROUPS` 某一组里,被选成大卡片的就不在下面那一排重复;设置变成右上角的头像(`UserMenu.jsx`)
+
 ## 我(用户)要做的
+- [ ] 到 Supabase → SQL Editor 运行 `supabase/shortcuts.sql`(重复跑也没关系)
 
 - [ ] 到 Supabase → SQL Editor 运行 `supabase/periods.sql`(重复跑也没关系)。没跑之前经期页会显示「还没设置好」,其他功能不受影响
 - [ ] 请她试一次:经期页「今天来了 → 记一下」,看我的首页有没有出现小卡片
@@ -29,9 +35,8 @@
 
 ## 下一批可以做的(还没开始)
 
-1. **首页快捷入口可以自己选**:长按那一排小药丸,选要哪几个、什么顺序;两个人各自设定(可以存在 `profiles` 或新的小表)
-2. **一周小结**:每个星期天晚上首页出现一张卡片:这周一起拍了几天、想了对方几次、一起花了多少,点进去像迷你回顾(可以参考 `src/lib/recap.js`)
-3. **个人 GitHub 首页 README**:要先跟我问读什么系、想找哪种实习
+1. **一周小结**:每个星期天晚上首页出现一张卡片:这周一起拍了几天、想了对方几次、一起花了多少,点进去像迷你回顾(可以参考 `src/lib/recap.js`)
+2. **个人 GitHub 首页 README**:要先跟我问读什么系、想找哪种实习
 
 ## 规则提醒(新 session 也要照做)
 

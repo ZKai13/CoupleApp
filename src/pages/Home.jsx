@@ -12,6 +12,10 @@ import { useMissYou } from '../lib/missYou'
 import { handoffPhoto } from '../lib/photoHandoff'
 import { dueRecurring } from '../lib/recurring'
 import { dismissPushPrompt, shouldPromptPush, subscribe } from '../lib/push'
+import { MORE_GROUPS } from '../lib/moreLinks'
+import { DEFAULT_HOME, HOME_MAX, QUICK_ACTIONS, QUICK_CHOICES, useShortcuts } from '../lib/shortcuts'
+import { useLongPress } from '../lib/longPress'
+import ShortcutEditor from '../components/ShortcutEditor'
 import Avatar from '../components/Avatar'
 import { Doodle, Icon, Knot, RedThread, Seal, WavyDivider } from '../components/Graphics'
 // TopNav 的样式(面板共用的 UserMenu.css)首页也要用到
@@ -39,6 +43,10 @@ function Home() {
   const [partnerPeriod, setPartnerPeriod] = useState(null) // 对方今天勾了让我知道的经期:{ start_on, flow, symptoms };没有就 null
   const [food, setFood] = useState(null) // 饮食小卡片:{ kcal: 今天吃了多少, goal: 目标 kcal 或 null };null = 还没拿到/还没建表就不显示
   const foodInputRef = useRef(null)
+  // 快捷入口那一排放哪几个:自己选(长按其中一个,或按最后的小按钮),存在 lib/shortcuts.js
+  const [quickIds, saveQuick] = useShortcuts('home', user.id)
+  const [editingQuick, setEditingQuick] = useState(false)
+  const holdQuick = useLongPress(() => setEditingQuick(true))
   const navigate = useNavigate()
   const [pendingCount, setPendingCount] = useState(0) // 快捷指令送进来、还没确认的账有几笔
   const [pushPrompt, setPushPrompt] = useState(shouldPromptPush) // 首页要不要出现"开启通知"
@@ -553,32 +561,49 @@ function Home() {
         </>
       )}
 
-      {/* 快捷入口:一排小药丸,左右滑;每个直接打开那一页的"新增" */}
+      {/* 快捷入口:一排小药丸,左右滑;动作直接打开那一页的"新增",页面就是去那一页。长按或按最后的小按钮可以自己排 */}
       <nav className="home-quick" aria-label="快捷入口">
-        <Link to="/expenses?do=add" className="home-quick-pill">
-          <Icon name="wallet" size={18} />
-          记一笔
-        </Link>
-        <button className="home-quick-pill" onClick={() => foodInputRef.current?.click()}>
-          <Icon name="camera" size={18} />
-          拍一餐
+        {quickIds.map((id) => {
+          const item = QUICK_CHOICES.find((c) => c.id === id)
+          if (!item || (id === 'note' && !partner)) return null
+          const icon = (
+            <svg className="gfx-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={item.icon} />
+            </svg>
+          )
+          return item.to ? (
+            <Link key={id} to={item.to} className="home-quick-pill" {...holdQuick}>
+              {icon}
+              {item.title}
+            </Link>
+          ) : (
+            <button key={id} type="button" className="home-quick-pill" onClick={() => foodInputRef.current?.click()} {...holdQuick}>
+              {icon}
+              {item.title}
+            </button>
+          )
+        })}
+        <button type="button" className="home-quick-edit" onClick={() => setEditingQuick(true)} aria-label="排快捷入口">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4" />
+          </svg>
         </button>
-        <Link to="/fitness?do=add" className="home-quick-pill">
-          <Icon name="dumbbell" size={18} />
-          健身打卡
-        </Link>
-        <Link to="/savings?do=add" className="home-quick-pill">
-          <Icon name="piggy" size={18} />
-          存一笔
-        </Link>
-        {partner && (
-          <Link to="/notes" className="home-quick-pill">
-            <Icon name="note" size={18} />
-            写纸条
-          </Link>
-        )}
         <input ref={foodInputRef} type="file" accept="image/*" hidden onChange={pickMealPhoto} />
       </nav>
+      {editingQuick && (
+        <ShortcutEditor
+          title="快捷入口"
+          groups={[
+            { title: '直接记', items: QUICK_ACTIONS },
+            ...MORE_GROUPS.map((g) => ({ title: g.title, items: g.items.map((i) => ({ ...i, id: i.to })) })),
+          ]}
+          value={quickIds}
+          max={HOME_MAX}
+          defaults={DEFAULT_HOME}
+          onSave={saveQuick}
+          onClose={() => setEditingQuick(false)}
+        />
+      )}
 
       <WavyDivider className="home-wavy" />
 
