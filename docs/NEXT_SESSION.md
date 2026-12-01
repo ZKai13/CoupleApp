@@ -5,7 +5,7 @@
 ## 现在的状态
 
 - 经期记录和「更多」面板 B2 都做好了,在 PR 里合并进 `main`(合并完以后,`main` 就是最新的)。
-- 测试:95 个单元测试、136 个浏览器测试,全部通过。
+- 测试:97 个单元测试、138 个浏览器测试,全部通过。
 - 做过的功能清单见 [TODOLIST.md](TODOLIST.md) 的「已完成」。
 
 ### 最近做的两样(新 session 改这两样时可以先看这些文件)
@@ -32,10 +32,11 @@
 - 月亮:`src/pages/Moon.jsx`、`src/lib/moons.js`、`supabase/moons.sql`;故意不发通知、不进回顾和日历
 - 一周小结:`src/components/WeekRecap.jsx`、`src/lib/weekRecap.js`
 - 吃过了 → 回忆:`src/lib/memoryHandoff.js`(Wishlist 放、Memories 拿)
+- 下次见面:`src/components/MeetCountdown.jsx`(首页 + 日历页)、`src/lib/meet.js`、`supabase/meetups.sql`;他们平常周末不见面
 - 用户说过:健身页和「一起吃一起看」的样子是他要的,不要再提议改
 
 ## 我(用户)要做的
-- [ ] 到 Supabase → SQL Editor 运行 `supabase/shopping_wants.sql`、`supabase/period_sharing.sql`、`supabase/moons.sql`(都可以重复跑)
+- [ ] 到 Supabase → SQL Editor 运行 `supabase/shopping_wants.sql`、`supabase/period_sharing.sql`、`supabase/moons.sql`、`supabase/meetups.sql`(都可以重复跑)
 
 - [ ] 到 Supabase → SQL Editor 运行 `supabase/periods.sql`(重复跑也没关系)。没跑之前经期页会显示「还没设置好」,其他功能不受影响
 - [ ] 请她试一次:经期页「今天来了 → 记一下」,看我的首页有没有出现小卡片
@@ -46,8 +47,7 @@
 
 ## 下一批可以做的(还没开始)
 
-1. **下次见面倒数**(如果不是天天见面)
-2. **个人 GitHub 首页 README**:要先跟我问读什么系、想找哪种实习
+1. **个人 GitHub 首页 README**:要先跟我问读什么系、想找哪种实习
 
 ## 规则提醒(新 session 也要照做)
 

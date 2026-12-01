@@ -26,6 +26,7 @@ import DateInvitePopup from '../components/DateInvitePopup'
 import LetterNotice from '../components/LetterNotice'
 import TodayFeed from '../components/TodayFeed'
 import WeekRecap from '../components/WeekRecap'
+import MeetCountdown from '../components/MeetCountdown'
 import { SurpriseGate } from '../components/Surprise'
 import './Home.css'
 
@@ -461,6 +462,8 @@ function Home() {
             </Link>
           )}
         </div>
+        {/* 周末(或放假)不见面:还有几天见面 */}
+        <MeetCountdown />
         {celebrate && main && <p className="home-since">{main.date.replaceAll('-', '.')}</p>}
         {celebrate && (
           <Seal
