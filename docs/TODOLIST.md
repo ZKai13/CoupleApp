@@ -1,5 +1,7 @@
 # 我们的小窝 · Todolist
 
+> 下一个 session 先看 [NEXT_SESSION.md](NEXT_SESSION.md):现在做到哪里、要我做什么、下一步做什么。
+
 ## 已完成 ✅
 - [x] 项目搭建(React + Vite)、GitHub、Vercel 部署
 - [x] Supabase 登入(已关闭公开注册)
