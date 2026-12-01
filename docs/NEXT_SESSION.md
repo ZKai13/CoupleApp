@@ -5,7 +5,7 @@
 ## 现在的状态
 
 - 经期记录和「更多」面板 B2 都做好了,在 PR 里合并进 `main`(合并完以后,`main` 就是最新的)。
-- 测试:84 个单元测试、122 个浏览器测试,全部通过。
+- 测试:88 个单元测试、125 个浏览器测试,全部通过。
 - 做过的功能清单见 [TODOLIST.md](TODOLIST.md) 的「已完成」。
 
 ### 最近做的两样(新 session 改这两样时可以先看这些文件)
@@ -23,8 +23,12 @@
 - 排的面板:`src/components/ShortcutEditor.jsx`;长按:`src/lib/longPress.js`
 - 「更多」每个页面都在 `MORE_GROUPS` 某一组里,被选成大卡片的就不在下面那一排重复;设置变成右上角的头像(`UserMenu.jsx`)
 
+### 最新:购物清单改版
+- `src/pages/Shopping.jsx`(三个分页都在里面)、小工具 `src/lib/shopping.js`(图标猜测、链接标签、RM 格式、"这一趟";`tests/shopping.test.js` 测)
+- 资料都在 `shopping_items`:`kind` = together / want;想买的照片在私人存储桶 `shopping`;设计稿在 Claude 的画布「购物清单 · 三个方向」最下面一排
+
 ## 我(用户)要做的
-- [ ] 到 Supabase → SQL Editor 运行 `supabase/shortcuts.sql`(重复跑也没关系)
+- [ ] 到 Supabase → SQL Editor 运行 `supabase/shopping_wants.sql`(重复跑也没关系)
 
 - [ ] 到 Supabase → SQL Editor 运行 `supabase/periods.sql`(重复跑也没关系)。没跑之前经期页会显示「还没设置好」,其他功能不受影响
 - [ ] 请她试一次:经期页「今天来了 → 记一下」,看我的首页有没有出现小卡片
