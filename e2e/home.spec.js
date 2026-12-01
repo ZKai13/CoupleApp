@@ -221,7 +221,7 @@ test('更多:最上面四张大卡片写着现在的状态,有事要做的变粉
   await expect(card('时光胶囊')).toContainText('1 封可以打开了')
   await expect(card('经期')).toContainText('经期第 2 天')
   await expect(page.locator('.more-panel-title')).toHaveText(['我们俩', '生活', '看看'])
-  await expect(page.locator('.more-shelf').first().locator('.more-panel-item')).toHaveCount(5)
+  await expect(page.locator('.more-shelf').first().locator('.more-panel-item')).toHaveCount(6)
   await card('时光胶囊').click()
   await expect(page).toHaveURL(/\/letters$/)
   expect(errors).toEqual([])

@@ -95,3 +95,7 @@ HTTP Headers 加 `x-webhook-secret` = 和以前同一串暗号),只有下面这�
 
 ## 购物清单改版
 - [ ] Supabase → SQL Editor:运行 `supabase/shopping_wants.sql`(不跑的话「一起」照常能用,「我想买」存不进去)
+
+## 经期分享、月亮
+- [ ] Supabase → SQL Editor:运行 `supabase/period_sharing.sql`(经期「让对方看到」;要先跑过 periods.sql)
+- [ ] Supabase → SQL Editor:运行 `supabase/moons.sql`(月亮)

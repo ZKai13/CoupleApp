@@ -540,3 +540,11 @@
   justify-content: center;
   text-decoration: none;
 }
+
+/* 对方的月历:只能看,格子不是按钮;字和按钮一样置中 */
+span.period-day {
+  display: block;
+  box-sizing: border-box;
+  text-align: center;
+  cursor: default;
+}

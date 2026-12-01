@@ -5,7 +5,7 @@
 ## 现在的状态
 
 - 经期记录和「更多」面板 B2 都做好了,在 PR 里合并进 `main`(合并完以后,`main` 就是最新的)。
-- 测试:88 个单元测试、125 个浏览器测试,全部通过。
+- 测试:95 个单元测试、136 个浏览器测试,全部通过。
 - 做过的功能清单见 [TODOLIST.md](TODOLIST.md) 的「已完成」。
 
 ### 最近做的两样(新 session 改这两样时可以先看这些文件)
@@ -27,8 +27,15 @@
 - `src/pages/Shopping.jsx`(三个分页都在里面)、小工具 `src/lib/shopping.js`(图标猜测、链接标签、RM 格式、"这一趟";`tests/shopping.test.js` 测)
 - 资料都在 `shopping_items`:`kind` = together / want;想买的照片在私人存储桶 `shopping`;设计稿在 Claude 的画布「购物清单 · 三个方向」最下面一排
 
+### 最新:经期分享、月亮、一周小结、吃过了记成回忆
+- 经期「她的」:`src/pages/Period.jsx` 里的 `PartnerPeriod`;数据库 `supabase/period_sharing.sql`(三个 security definer 函数照开关回传);小提醒 `careTip`、容易怀孕的日子 `isFertile` 在 `src/lib/periods.js`
+- 月亮:`src/pages/Moon.jsx`、`src/lib/moons.js`、`supabase/moons.sql`;故意不发通知、不进回顾和日历
+- 一周小结:`src/components/WeekRecap.jsx`、`src/lib/weekRecap.js`
+- 吃过了 → 回忆:`src/lib/memoryHandoff.js`(Wishlist 放、Memories 拿)
+- 用户说过:健身页和「一起吃一起看」的样子是他要的,不要再提议改
+
 ## 我(用户)要做的
-- [ ] 到 Supabase → SQL Editor 运行 `supabase/shopping_wants.sql`(重复跑也没关系)
+- [ ] 到 Supabase → SQL Editor 运行 `supabase/shopping_wants.sql`、`supabase/period_sharing.sql`、`supabase/moons.sql`(都可以重复跑)
 
 - [ ] 到 Supabase → SQL Editor 运行 `supabase/periods.sql`(重复跑也没关系)。没跑之前经期页会显示「还没设置好」,其他功能不受影响
 - [ ] 请她试一次:经期页「今天来了 → 记一下」,看我的首页有没有出现小卡片
@@ -39,7 +46,7 @@
 
 ## 下一批可以做的(还没开始)
 
-1. **一周小结**:每个星期天晚上首页出现一张卡片:这周一起拍了几天、想了对方几次、一起花了多少,点进去像迷你回顾(可以参考 `src/lib/recap.js`)
+1. **下次见面倒数**(如果不是天天见面)
 2. **个人 GitHub 首页 README**:要先跟我问读什么系、想找哪种实习
 
 ## 规则提醒(新 session 也要照做)
