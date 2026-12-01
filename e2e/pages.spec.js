@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test'
 import { HER, ME, dayStr, mockSupabase } from './mock.js'
 
-const ROUTES = ['/period', '/map', '/', '/expenses', '/analysis', '/notes', '/shopping', '/anniversary', '/feedback', '/wishlist', '/wishes', '/memories', '/moods', '/question', '/dates', '/fitness', '/food', '/savings', '/daily', '/quiz', '/recap', '/letters', '/calendar']
+const ROUTES = ['/period', '/map', '/', '/expenses', '/analysis', '/notes', '/shopping', '/anniversary', '/feedback', '/wishlist', '/wishes', '/memories', '/moods', '/question', '/dates', '/fitness', '/food', '/savings', '/daily', '/quiz', '/recap', '/letters', '/calendar', '/moon']
 
 const LONG = '这是一个非常非常长的名字用来测试会不会把版面挤坏掉的标题啊啊啊'
 const NOSPACE = 'SuperLongUnbreakableWordWithoutAnySpacesAtAll_1234567890'

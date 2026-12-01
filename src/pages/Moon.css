@@ -1,0 +1,379 @@
+/* 「月亮」:亲密记录 */
+.moon-page {
+  position: relative;
+  min-height: calc(100svh - var(--tabbar-height) - env(safe-area-inset-bottom));
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 112px;
+  /* 月亮的颜色:夜空的蓝紫,和胭脂红分开 */
+  --moon: color-mix(in srgb, var(--chart-transport) 70%, var(--primary));
+  --moon-soft: color-mix(in srgb, var(--moon) 14%, var(--surface-soft));
+}
+
+/* 打开先模糊 */
+.moon-content {
+  transition: filter 300ms var(--ease-out), opacity 300ms var(--ease-out);
+}
+
+.moon-content.is-veiled {
+  filter: blur(18px);
+  opacity: 0.5;
+  pointer-events: none;
+  user-select: none;
+}
+
+.moon-veil {
+  position: absolute;
+  top: 140px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 32px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--muted);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  transform: translateX(-50%);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.moon-veil svg {
+  color: var(--moon);
+}
+
+.moon-error {
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--error);
+}
+
+/* ---- 三个数字 ---- */
+.moon-stats {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.moon-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+}
+
+.moon-stat.is-main {
+  background: var(--moon-soft);
+  border-color: transparent;
+}
+
+.moon-stat-number {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.moon-stat.is-main .moon-stat-number {
+  font-size: 34px;
+  color: var(--moon);
+}
+
+.moon-stat-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---- 月历 ---- */
+.moon-month {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 22px 4px 8px;
+}
+
+.moon-month-label {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.moon-arrow {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.moon-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.moon-weekday {
+  font-size: 11px;
+  text-align: center;
+  color: var(--muted-soft);
+}
+
+.moon-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 1px;
+  height: 46px;
+  padding-top: 6px;
+  font: inherit;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--body);
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.moon-day:disabled {
+  color: var(--muted-soft);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.moon-day.has-moon {
+  color: var(--ink);
+  font-weight: 700;
+  background: var(--moon-soft);
+}
+
+.moon-day.is-today > span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 容易怀孕的日子:底下一条虚线 */
+.moon-day.is-fertile::after {
+  content: '';
+  position: absolute;
+  right: 10px;
+  bottom: 3px;
+  left: 10px;
+  border-bottom: 1.5px dashed var(--period);
+}
+
+.moon-day-mark {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  color: var(--moon);
+}
+
+.moon-day-mark small {
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.moon-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 4px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.moon-legend-line {
+  width: 18px;
+  border-bottom: 1.5px dashed var(--period);
+}
+
+/* ---- 最近的 ---- */
+.moon-list {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.moon-list li + li {
+  border-top: 1px solid var(--hairline-soft);
+}
+
+.moon-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 16px;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.moon-row-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--moon);
+  background: var(--moon-soft);
+  border-radius: 50%;
+}
+
+.moon-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.moon-row-day {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.moon-row-meta {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.moon-row-rating {
+  flex: none;
+  display: flex;
+  gap: 1px;
+  color: var(--moon);
+}
+
+.moon-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 0;
+  color: var(--muted);
+}
+
+.moon-empty svg {
+  color: var(--moon);
+}
+
+/* ---- 记一个 ---- */
+.moon-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.moon-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.moon-field > span,
+.moon-form-label {
+  padding: 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.moon-form-label {
+  margin-top: 4px;
+}
+
+.moon-field .sheet-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.moon-seg .segment {
+  min-width: 0;
+}
+
+.moon-warn {
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--period-soft);
+  border-radius: var(--radius-md);
+}
+
+.moon-rating {
+  display: flex;
+  gap: 6px;
+}
+
+.moon-rate {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--muted-soft);
+  background: none;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 120ms var(--ease-out), color 120ms var(--ease-out);
+}
+
+.moon-rate.is-on {
+  color: var(--moon);
+}
+
+.moon-rate:active {
+  transform: scale(0.88);
+}
+
+.moon-full {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.moon-delete {
+  min-height: 48px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--error);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moon-content,
+  .moon-rate {
+    transition: none;
+  }
+}
