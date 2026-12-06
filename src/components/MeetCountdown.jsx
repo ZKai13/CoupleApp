@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useRealtime } from '../lib/useRealtime'
+import { readCache, useCachedState } from '../lib/cache'
 import { haptic } from '../lib/haptic'
 import { todayStr } from '../lib/dates'
 import { meetDay, meetLabel, nextMeet } from '../lib/meet'
@@ -13,8 +14,9 @@ import './MeetCountdown.css'
 //   variant="row"   日历页最上面:一直在,点一下设日子
 function MeetCountdown({ variant = 'home' }) {
   const today = todayStr()
-  const [manual, setManual] = useState([]) // 自己设的日子(今天或以后)
-  const [ready, setReady] = useState(false)
+  const [manual, setManual] = useCachedState('meet:manual', []) // 自己设的日子(今天或以后)
+  // 上次拿到过就先用上次的画出来,不用等网络
+  const [ready, setReady] = useState(() => readCache('meet:manual') !== undefined)
   const [open, setOpen] = useState(false)
   const [pick, setPick] = useState('')
   const [error, setError] = useState('')

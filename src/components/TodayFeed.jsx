@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useRealtime } from '../lib/useRealtime'
+import { useCachedState } from '../lib/cache'
 import { useProfile } from '../lib/ProfileContext'
 import { buildFeed } from '../lib/todayFeed'
 import { statusLabel } from '../lib/moods'
@@ -16,7 +17,7 @@ const SHOW = 5 // 平常只显示最新的几条,其他按"全部"才展开
 // 首页"今天发生了什么":两个人今天做了什么,排成一条时间线
 function TodayFeed() {
   const { user, displayName, partnerName, getProfile } = useProfile()
-  const [data, setData] = useState(null)
+  const [data, setData] = useCachedState('home:feed', null, { daily: true })
   const [all, setAll] = useState(false)
 
   async function load() {

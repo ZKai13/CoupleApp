@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useCachedState } from '../lib/cache'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
 import { CUSTOM_MAX, STATUSES, isPreset, statusLabel } from '../lib/moods'
@@ -16,8 +17,8 @@ import Sheet from './Sheet'
 // 最下面一行是今天练了什么(点了去健身页)
 function StatusCard() {
   const { user, profile, partner, displayName, partnerName } = useProfile()
-  const [rows, setRows] = useState(null) // 今天所有人的状态;null = 还在加载
-  const [workouts, setWorkouts] = useState(null) // 今天的健身打卡(带着几次加油);null = 还在加载
+  const [rows, setRows] = useCachedState('home:status', null, { daily: true }) // 今天所有人的状态;null = 还在加载
+  const [workouts, setWorkouts] = useCachedState('home:gym', null, { daily: true }) // 今天的健身打卡(带着几次加油);null = 还在加载
   const [open, setOpen] = useState(false) // 选择面板开了没
   const [mood, setMood] = useState(null) // 选了哪一个:现成选项的 value,或者 'custom' = 自己写
   const [custom, setCustom] = useState('') // 自己写的那几个字
