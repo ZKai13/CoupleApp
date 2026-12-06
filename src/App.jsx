@@ -5,6 +5,7 @@ import { ProfileProvider } from './lib/ProfileContext'
 import Home from './pages/Home'
 import TabBar from './components/TabBar'
 import OfflineBanner from './components/OfflineBanner'
+import UpdatePrompt from './components/UpdatePrompt'
 import { ensureSubscribed } from './lib/push'
 
 // 首页一打开就要用,和 app 一起下载;其他页面拆成小文件,用到才下载,打开 app 时要下载的东西就少了
@@ -124,6 +125,8 @@ function App() {
     <ProfileProvider user={session.user}>
       {/* 没网络 / 还有东西等着送出:最上面一个小提示 */}
       <OfflineBanner />
+      {/* 发布了新版本:Tab 栏上面一条"有新版本了 · 刷新" */}
+      <UpdatePrompt />
       <BrowserRouter>
         {/* 页面还在下载(通常已经提前下载好了):这一下先空着,底部 Tab 栏照常显示 */}
         <Suspense fallback={null}>
