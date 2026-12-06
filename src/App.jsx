@@ -66,14 +66,28 @@ function prefetchPages() {
   else setTimeout(run, 1500)
 }
 
+// 手机上存着的登入资料(Supabase 存在 localStorage 的 sb-xxx-auth-token)。
+// 打开 app 时先用它把首页画出来,不用等网络:登入凭证一小时就过期,
+// 以前每次隔一阵子再打开,都要先上网换新的凭证(屏幕只有一颗心)才看得到首页
+function storedSession() {
+  try {
+    const key = Object.keys(localStorage).find((k) => k.startsWith('sb-') && k.endsWith('-auth-token'))
+    const saved = key && JSON.parse(localStorage.getItem(key))
+    return saved?.user ? saved : null
+  } catch {
+    return null
+  }
+}
+
 function App() {
-  const [session, setSession] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [session, setSession] = useState(storedSession)
+  const [loading, setLoading] = useState(() => !storedSession())
 
   useEffect(() => {
-    // 打开 app 时,看看之前有没有登录过
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
+    // 再跟 Supabase 确认一次(凭证过期的话它会在背景换新的;要拿资料的地方会自己等它换好)。
+    // 没网络换不到:先继续用手机上存的,不要把人踢回登入页
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (data.session || !error) setSession(data.session)
       setLoading(false)
     })
 
