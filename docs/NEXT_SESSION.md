@@ -1,11 +1,11 @@
 # 下一个 session 从这里接着做
 
-更新:2026-12-01。给新的 Claude Code session 看的交接说明(也给我自己看)。
+更新:2026-12-06。给新的 Claude Code session 看的交接说明(也给我自己看)。
 
 ## 现在的状态
 
 - 经期记录和「更多」面板 B2 都做好了,在 PR 里合并进 `main`(合并完以后,`main` 就是最新的)。
-- 测试:97 个单元测试、138 个浏览器测试,全部通过。
+- 测试:98 个单元测试、144 个浏览器测试,全部通过。
 - 做过的功能清单见 [TODOLIST.md](TODOLIST.md) 的「已完成」。
 
 ### 最近做的两样(新 session 改这两样时可以先看这些文件)
@@ -34,6 +34,20 @@
 - 吃过了 → 回忆:`src/lib/memoryHandoff.js`(Wishlist 放、Memories 拿)
 - 下次见面:`src/components/MeetCountdown.jsx`(首页 + 日历页)、`src/lib/meet.js`、`supabase/meetups.sql`;他们平常周末不见面
 - 用户说过:健身页和「一起吃一起看」的样子是他要的,不要再提议改
+
+### 最新:打开 app 变快
+- `src/App.jsx`:先用手机上存的登入资料(`storedSession`)把首页画出来,凭证过期的话 Supabase 在背景换新的;没网络换不到也不踢回登入页(`e2e/startup.spec.js` 测)
+- `public/sw.js`:网页本身(index.html)先用手机上存的、背景下载新的 → 发布新版本后要"再打开一次"才是新版本;新版本的页面文件下载失败会自动重新载入一次(`src/main.jsx` 的 `vite:preloadError`)
+
+### 最新:有新版本时的「刷新」提示
+- `src/components/UpdatePrompt.jsx` + `src/lib/appUpdate.js`:打开 3 秒后、每次从背景切回来(最多 5 分钟一次)去看网上的 `index.html` 主程序文件名;不一样就在 Tab 栏上面出现「有新版本了 · 刷新」,按了先把新网页存进 Service Worker 的 `shell-v1` 再重新载入
+- 开发模式(npm run dev)不会出现
+
+### 最新:首页不再每次 loading
+- `src/lib/cache.js` 的 `useCachedState(key, 起点, { daily })`:用法像 `useState`,但每次拿到的资料都存一份(内存 + localStorage 的 `cache:…`),下次打开先显示存着的,网络回来再换新的。`daily: true` = 过了午夜就不用昨天的
+- 首页、今天卡片、想你次数、今天发生了什么、下次见面、一周小结都用它;照片门票(signed URL)也存在 `signedUrls`(`src/lib/storage.js`)
+- 退出登录会 `clearCache()` 全部清掉(`e2e/startup.spec.js` 测)
+- 别的页面也想"打开就有"时,把 `useState(null)` 换成 `useCachedState('页面:名字', null)` 就好
 
 ## 我(用户)要做的
 - [x] `shopping_wants.sql`、`period_sharing.sql`、`moons.sql`、`meetups.sql` 已经跑好了(2026-12-01,Claude 透过 Supabase 管理接口跑的)

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { clearCache } from '../lib/cache'
 import { useProfile } from '../lib/ProfileContext'
 import { isSubscribed, pushSupported, subscribe, unsubscribe } from '../lib/push'
 import { ACCENTS, getAccent, setAccent } from '../lib/accent'
@@ -339,7 +340,10 @@ function UserMenu() {
 
           {error && <p className="sheet-error" role="alert">{error}</p>}
 
-          <button className="settings-group settings-logout" onClick={() => supabase.auth.signOut()}>
+          <button className="settings-group settings-logout" onClick={() => {
+              clearCache()
+              supabase.auth.signOut()
+            }}>
             退出登录
           </button>
         </Sheet>

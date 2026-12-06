@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { insertOrQueue, useOutbox } from './outbox'
+import { useCachedState } from './cache'
 
 // 今天 0 点(手机的本地时间),变成数据库认得的时间格式
 function startOfToday() {
@@ -12,7 +13,7 @@ function startOfToday() {
 // 自己写的 hook(名字以 use 开头),把查数据库、实时同步这些事包起来,首页只管拿结果来用
 export function useMissYou(userId) {
   // 数据库里今天的每一次:[{ id, from_user }]
-  const [rows, setRows] = useState([])
+  const [rows, setRows] = useCachedState('home:miss', [], { daily: true })
   // 刚按、还在送去数据库路上的(先算进去,画面不用等网络):[id, ...]
   const [sending, setSending] = useState([])
   // 连按的时候会同时问好几次数据库,回来的顺序不一定:只用"最后一次问的"那个答案,

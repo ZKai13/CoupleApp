@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useCachedState } from '../lib/cache'
 import { useProfile } from '../lib/ProfileContext'
 import { bothDays, recapWeek, weekLines } from '../lib/weekRecap'
 import { Knot } from './Graphics'
@@ -19,7 +20,7 @@ function WeekRecap() {
       return false
     }
   })
-  const [lines, setLines] = useState(null)
+  const [lines, setLines] = useCachedState('home:week', null, { daily: true })
 
   useEffect(() => {
     if (!week || hidden) return

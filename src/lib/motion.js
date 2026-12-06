@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 // 一些共用的小动画(只动 opacity 和 transform 类的属性,手机上不卡)
 export const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
@@ -67,6 +67,11 @@ export function useEnterAnimation(list, ready, prefix) {
 // 用法:const ref = useCountUp(23);<span ref={ref}>23</span>
 export function useCountUp(value, duration = 600) {
   const ref = useRef(null)
+  // 最新的数字:动画中途被打断时补回这个,不是动画开始时的旧数字(不然数字变了会被旧的盖回去)
+  const latest = useRef(value)
+  useLayoutEffect(() => {
+    latest.current = value
+  })
   useEffect(() => {
     const el = ref.current
     if (!el || !Number.isFinite(value) || value <= 0 || reduceMotion()) return
@@ -80,7 +85,7 @@ export function useCountUp(value, duration = 600) {
     frame = requestAnimationFrame(step)
     return () => {
       cancelAnimationFrame(frame)
-      el.textContent = String(value)
+      el.textContent = String(latest.current)
     }
   }, [value, duration])
   return ref
