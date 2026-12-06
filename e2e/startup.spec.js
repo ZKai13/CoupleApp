@@ -57,8 +57,8 @@ test('没登入过:还是登入页', async ({ page }) => {
   await expect(page.getByRole('button', { name: /登入|登录/ })).toBeVisible()
 })
 
-// 第二次打开首页:先显示上次看到的(手机上存着),不用等网络;网络回来再换成新的
-test('第二次打开首页:天数马上出来,不是灰块', async ({ page }) => {
+// 重新打开 app:先显示骨架灰块,等最新的资料回来;在 app 里换页回首页:直接用刚刚的,不闪灰块
+test('重新打开 app 先有骨架;换页回首页不闪骨架', async ({ page }) => {
   const errors = collectErrors(page)
   await mockSupabase(page, { anniversaries: [{ id: 'a', title: '在一起', date: '2025-06-01', is_main: true }] })
   await page.goto('/')
@@ -66,20 +66,37 @@ test('第二次打开首页:天数马上出来,不是灰块', async ({ page }) =
   await expect(days).toBeVisible()
   const shown = await days.textContent()
 
-  // 这次网络很慢:纪念日要 3 秒才回来
+  // 这次网络慢一点:纪念日要 1.5 秒才回来
   await page.route('http://localhost:54321/rest/v1/anniversaries**', async (route) => {
-    await new Promise((r) => setTimeout(r, 3000))
+    await new Promise((r) => setTimeout(r, 1500))
     await route.fallback()
   })
   await page.reload()
-  await expect(days).toHaveText(shown, { timeout: 1000 })
-  await expect(page.locator('.home-days-skeleton')).toHaveCount(0)
+  await expect(page.locator('.home-days-skeleton')).toBeVisible()
+  await expect(days).toHaveText(shown, { timeout: 4000 })
 
-  // 在 app 里换页再回来:也是马上就有
+  // 在 app 里换页再回来:马上就有,没有骨架
   await page.getByRole('link', { name: '记账' }).first().click()
   await page.getByRole('link', { name: '首页' }).first().click()
   await expect(days).toHaveText(shown, { timeout: 500 })
+  await expect(page.locator('.home-days-skeleton')).toHaveCount(0)
   expect(errors).toEqual([])
+})
+
+test('网络很慢(超过 4 秒):先拿手机里存的上次内容出来,不会一直是灰块', async ({ page }) => {
+  await mockSupabase(page, { anniversaries: [{ id: 'a', title: '在一起', date: '2025-06-01', is_main: true }] })
+  await page.goto('/')
+  const days = page.locator('.home-days-number:not(.skeleton)')
+  await expect(days).toBeVisible()
+  const shown = await days.textContent()
+
+  await page.route('http://localhost:54321/rest/v1/anniversaries**', async (route) => {
+    await new Promise((r) => setTimeout(r, 15000))
+    await route.fallback()
+  })
+  await page.reload()
+  await expect(page.locator('.home-days-skeleton')).toBeVisible()
+  await expect(days).toHaveText(shown, { timeout: 6000 })
 })
 
 test('退出登录:存着的首页资料清掉', async ({ page }) => {

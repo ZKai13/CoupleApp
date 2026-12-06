@@ -74,7 +74,7 @@ function TodayFeed() {
   const shown = all ? feed : feed.slice(0, SHOW)
 
   return (
-    <section className="home-card today-feed">
+    <section className="home-card today-feed home-later">
       <h2 className="home-card-title">
         <Knot width={26} />
         今天发生了

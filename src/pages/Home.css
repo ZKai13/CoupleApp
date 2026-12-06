@@ -706,3 +706,30 @@
   font-size: 12px;
   color: var(--muted);
 }
+
+/* 首页下半部的卡片:还没滑到附近就先不排版、不画,打开首页比较轻(浏览器记得大概多高,滚动不会跳) */
+.home-later {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
+}
+
+/* 两个人的资料还没回来:头像位置先放灰色圆圈 */
+.home-avatar-skeleton {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+/* 想你那一排的灰块:和真的按钮、右边的次数一样大 */
+.home-miss-skeleton {
+  flex: 1;
+  height: 56px;
+  border-radius: var(--radius-full);
+}
+
+.home-miss-count-skeleton {
+  flex: none;
+  width: 64px;
+  height: 72px;
+  border-radius: 50%;
+}

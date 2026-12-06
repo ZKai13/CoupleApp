@@ -358,3 +358,9 @@
   top: 6px;
   bottom: auto;
 }
+
+/* 第一个月份以外:还没滑到附近就先不排版、不画(浏览器记得大概多高,滚动条不会跳) */
+.mem-month.is-later {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}

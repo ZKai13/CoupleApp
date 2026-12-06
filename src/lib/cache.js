@@ -1,28 +1,37 @@
 import { useEffect, useState } from 'react'
 import { todayStr } from './dates'
 
-// 「先显示上次看到的,背景再拿新的」:首页一打开就有内容,不用每次都从灰块开始。
-// 像冰箱里留着昨晚的菜:饿了先拿出来吃,同时去煮新的,煮好了再换上。
+// 首页的资料怎么"先有东西看":
+// - 刚打开 app(从主屏幕点进来):先显示骨架灰块,等最新的资料回来(看得出"正在拿新的")
+// - 在 app 里换页再回到首页:直接用刚刚的内容(存在内存里),不会每次都闪一下灰块
+// - 没网络,或网络太慢(超过 4 秒还没回来):才拿手机里存的上次内容出来,不会一直卡在灰块
 //
 // 用法和 useState 一样:const [items, setItems] = useCachedState('home:items', null)
 // - 每次 setItems,新的值都会存一份(内存 + 手机的 localStorage)
-// - 下次打开(切回首页、关掉 app 再开)先拿存着的当起点,网络回来再换成新的
 // - daily: true 的只在"同一天"有效(今日一问、今天吃了多少…),过了午夜就不拿昨天的
 const PREFIX = 'cache:'
+const SLOW_MS = 4000
 const memory = new Map() // 同一次打开 app 里换页:直接从内存拿,最快
 
-function read(key, daily) {
-  let saved = memory.get(key)
-  if (saved === undefined) {
-    try {
-      const raw = localStorage.getItem(PREFIX + key)
-      saved = raw ? JSON.parse(raw) : undefined
-    } catch {
-      saved = undefined
-    }
+const valid = (saved, daily) => Boolean(saved) && !(daily && saved.day !== todayStr())
+
+// 手机里存的(上次打开 app 时的)
+function readSaved(key, daily) {
+  try {
+    const raw = localStorage.getItem(PREFIX + key)
+    const saved = raw ? JSON.parse(raw) : undefined
+    return valid(saved, daily) ? saved : undefined
+  } catch {
+    return undefined
   }
-  if (!saved || (daily && saved.day !== todayStr())) return undefined
-  return saved
+}
+
+// 现在一打开就能用的:这次打开 app 里拿过的(内存);没网络时也可以用手机里存的
+function read(key, daily) {
+  const inMemory = memory.get(key)
+  if (valid(inMemory, daily)) return inMemory
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return readSaved(key, daily)
+  return undefined
 }
 
 export function readCache(key, { daily = false } = {}) {
@@ -35,6 +44,16 @@ export function useCachedState(key, initial, { daily = false } = {}) {
     const saved = read(key, daily)
     return { value: saved ? saved.value : initial, fresh: false }
   })
+
+  // 刚打开 app 在等网络:太慢的话(或断线了),先拿手机里存的上次内容出来,不要一直是灰块
+  useEffect(() => {
+    if (state.fresh || memory.has(key)) return
+    const timer = setTimeout(() => {
+      const saved = readSaved(key, daily)
+      if (saved) setState((s) => (s.fresh ? s : { value: saved.value, fresh: false }))
+    }, SLOW_MS)
+    return () => clearTimeout(timer)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!state.fresh) return

@@ -233,3 +233,19 @@ button.status-main {
     opacity: 0;
   }
 }
+
+/* 资料还没回来:头像圆圈、名字的灰块(大小和真的一样,回来时不会跳) */
+.status-avatar-skeleton {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.status-name-skeleton {
+  width: 48px;
+  height: 16px;
+}
+
+.status-person .status-gym-skeleton {
+  margin-top: auto;
+}
