@@ -35,6 +35,10 @@
 - 下次见面:`src/components/MeetCountdown.jsx`(首页 + 日历页)、`src/lib/meet.js`、`supabase/meetups.sql`;他们平常周末不见面
 - 用户说过:健身页和「一起吃一起看」的样子是他要的,不要再提议改
 
+### 最新:打开 app 变快
+- `src/App.jsx`:先用手机上存的登入资料(`storedSession`)把首页画出来,凭证过期的话 Supabase 在背景换新的;没网络换不到也不踢回登入页(`e2e/startup.spec.js` 测)
+- `public/sw.js`:网页本身(index.html)先用手机上存的、背景下载新的 → 发布新版本后要"再打开一次"才是新版本;新版本的页面文件下载失败会自动重新载入一次(`src/main.jsx` 的 `vite:preloadError`)
+
 ## 我(用户)要做的
 - [x] `shopping_wants.sql`、`period_sharing.sql`、`moons.sql`、`meetups.sql` 已经跑好了(2026-12-01,Claude 透过 Supabase 管理接口跑的)
 

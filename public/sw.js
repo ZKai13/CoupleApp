@@ -1,13 +1,37 @@
 // Service Worker:在手机后台待命的小程序。app 关着的时候,由它接住通知并显示出来。
-// 另外帮忙把 app 的程序文件(/assets/ 里的)存在手机上,下次打开直接用,不用再下载。
-// 网页本身(index.html)和数据都不存,永远拿最新的。
+// 另外帮忙把 app 的程序文件(/assets/ 里的)和网页本身(index.html)存在手机上,打开 app 时直接用,不用等网络。
+// 网页本身:先用手机上存的,同时在背景下载新的存起来 → 发布新版本后,"下一次"打开就是新版本。
+// 数据(Supabase)不经过这里,永远是最新的。
 
 const ASSETS = 'assets-v1'
-const MAX_FILES = 80 // 存太多就把最早存的删掉(每次发布新版本文件名都会变,旧的用不到了)
+const SHELL = 'shell-v1'
+const MAX_FILES = 160 // 存太多就把最早存的删掉(每次发布新版本文件名都会变;一个版本约 70 个文件,留两个版本的量)
 
 // 新版本的 Service Worker 装好就马上接手,不用等 app 全部关掉
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
+
+// 打开 app(或在 app 里重新整理):先给手机上存的网页,背景再去拿新的。
+// 第一次打开(还没存过)或拿不到存的:照常上网拿
+self.addEventListener('fetch', (event) => {
+  const req = event.request
+  if (req.mode !== 'navigate' || req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return
+  event.respondWith(
+    caches.open(SHELL).then(async (cache) => {
+      const fresh = fetch(req)
+        .then((res) => {
+          if (res.ok && res.headers.get('content-type')?.includes('text/html')) cache.put('/', res.clone())
+          return res
+        })
+      const saved = await cache.match('/')
+      if (saved) {
+        event.waitUntil(fresh.catch(() => {}))
+        return saved
+      }
+      return fresh
+    }),
+  )
+})
 
 // /assets/ 里的文件名带着内容的指纹(比如 index-BEolk0ay.js),内容变了名字就变,
 // 所以存过的可以放心一直用:先看手机上有没有,没有才去网络下载,下载完存一份
