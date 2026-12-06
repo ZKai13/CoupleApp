@@ -39,6 +39,10 @@
 - `src/App.jsx`:先用手机上存的登入资料(`storedSession`)把首页画出来,凭证过期的话 Supabase 在背景换新的;没网络换不到也不踢回登入页(`e2e/startup.spec.js` 测)
 - `public/sw.js`:网页本身(index.html)先用手机上存的、背景下载新的 → 发布新版本后要"再打开一次"才是新版本;新版本的页面文件下载失败会自动重新载入一次(`src/main.jsx` 的 `vite:preloadError`)
 
+### 最新:有新版本时的「刷新」提示
+- `src/components/UpdatePrompt.jsx` + `src/lib/appUpdate.js`:打开 3 秒后、每次从背景切回来(最多 5 分钟一次)去看网上的 `index.html` 主程序文件名;不一样就在 Tab 栏上面出现「有新版本了 · 刷新」,按了先把新网页存进 Service Worker 的 `shell-v1` 再重新载入
+- 开发模式(npm run dev)不会出现
+
 ## 我(用户)要做的
 - [x] `shopping_wants.sql`、`period_sharing.sql`、`moons.sql`、`meetups.sql` 已经跑好了(2026-12-01,Claude 透过 Supabase 管理接口跑的)
 
