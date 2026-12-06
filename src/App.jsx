@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import { ProfileProvider } from './lib/ProfileContext'
 import Home from './pages/Home'
@@ -80,6 +80,17 @@ function storedSession() {
   }
 }
 
+// 换页时回到最上面(不然在小纸条滑到最下面,回首页会停在中间)。
+// 用 useLayoutEffect:在画出新的一页之前就先回到顶端,不会看到跳一下。小纸条自己会再滚到最新那张
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+    window.dispatchEvent(new Event('tabbar-reset')) // 程序自己滚的:Tab 栏不要当成"往上滑"
+  }, [pathname])
+  return null
+}
+
 function App() {
   const [session, setSession] = useState(storedSession)
   const [loading, setLoading] = useState(() => !storedSession())
@@ -128,6 +139,7 @@ function App() {
       {/* 发布了新版本:Tab 栏上面一条"有新版本了 · 刷新" */}
       <UpdatePrompt />
       <BrowserRouter>
+        <ScrollToTop />
         {/* 页面还在下载(通常已经提前下载好了):这一下先空着,底部 Tab 栏照常显示 */}
         <Suspense fallback={null}>
           <Routes>

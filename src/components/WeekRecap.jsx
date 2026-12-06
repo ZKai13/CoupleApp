@@ -72,7 +72,7 @@ function WeekRecap() {
   }
 
   return (
-    <section className="week-recap" aria-label="这一周">
+    <section className="week-recap home-later" aria-label="这一周">
       <div className="week-recap-head">
         <Knot width={40} className="week-recap-knot" />
         <span className="week-recap-title">这一周</span>

@@ -706,3 +706,9 @@
   font-size: 12px;
   color: var(--muted);
 }
+
+/* 首页下半部的卡片:还没滑到附近就先不排版、不画,打开首页比较轻(浏览器记得大概多高,滚动不会跳) */
+.home-later {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
+}

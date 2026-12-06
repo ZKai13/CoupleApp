@@ -226,3 +226,14 @@ test('更多:最上面四张大卡片写着现在的状态,有事要做的变粉
   await expect(page).toHaveURL(/\/letters$/)
   expect(errors).toEqual([])
 })
+
+test('换页回到最上面:在小纸条滑到最下面,回首页是从顶端开始', async ({ page }) => {
+  const notes = Array.from({ length: 40 }, (_, i) => ({ id: 'n' + i, content: '纸条 ' + i, added_by: i % 2 ? ME : HER, created_at: new Date(Date.now() - i * 60000).toISOString() }))
+  await mockSupabase(page, { notes })
+  await page.goto('/notes')
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200)
+  await page.locator('.tab-bar').getByText('首页', { exact: true }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  await expect(page.locator('.tab-bar')).toBeVisible()
+})

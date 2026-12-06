@@ -344,13 +344,15 @@ function Memories() {
           )}
         </div>
       ) : (
-        byMonth(visible).map((group) => (
-          <section key={group.month} className="mem-month">
+        byMonth(visible).map((group, gi) => (
+          // 第一个月份以外的:滑到附近才排版(content-visibility),省下打开时的工夫
+          <section key={group.month} className={`mem-month${gi > 0 ? ' is-later' : ''}`}>
             <div className="mem-month-head">
               <h2 className="mem-month-title">{monthTitle(group.month)}</h2>
               <span className="mem-month-count">{group.items.length} 个回忆</span>
             </div>
-            <ul className="mem-grid stagger-in">
+            {/* 依序贴上的动画只给第一个月份(看得到的那些);下面的直接出现,不然二三十张同时动画会顿一下 */}
+            <ul className={`mem-grid${gi === 0 ? ' stagger-in' : ''}`}>
               {group.items.map((item) => (
                 <li key={item.id} data-vanish={`mem-${item.id}`}>
                   <button
@@ -358,7 +360,7 @@ function Memories() {
                     onClick={() => setViewingId(item.id)}
                     aria-label={`${dayLabel(item.happened_on)} ${item.title}`}
                   >
-                    {item.photos.length > 0 && <img src={photoUrls[item.photos[0]]} alt="" loading="lazy" />}
+                    {item.photos.length > 0 && <img src={photoUrls[item.photos[0]]} alt="" loading="lazy" decoding="async" />}
                     {item.photos.length > 1 && <span className="mem-count">{item.photos.length}</span>}
                     <span className="mem-tile-label">
                       <span className="mem-tile-date">{item.happened_on.slice(5).replace('-', '/')}</span>
@@ -411,7 +413,7 @@ function Memories() {
                   onClick={() => setViewer({ urls: viewing.photos.map((p) => photoUrls[p]), index: i })}
                   aria-label="查看大图"
                 >
-                  <img src={photoUrls[path]} alt="" loading="lazy" />
+                  <img src={photoUrls[path]} alt="" loading="lazy" decoding="async" />
                 </button>
               ))}
             </div>

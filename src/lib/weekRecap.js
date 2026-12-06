@@ -1,4 +1,5 @@
 import { toDateStr } from './dates.js'
+import { num } from './format.js'
 
 // 一周小结(首页的卡片):什么时候出现、看哪一周、要说哪几句。纯计算,tests/weekRecap.test.js 测
 
@@ -11,7 +12,7 @@ export function recapWeek(now = new Date()) {
   return { start: toDateStr(monday), end: toDateStr(sunday) }
 }
 
-const money = (cents) => (cents / 100).toLocaleString('en-US', { maximumFractionDigits: 0 })
+const money = (cents) => num(cents / 100)
 
 // data:{ photoDays, missMine, missTheirs, spentCents, gymMine, gymTheirs, memories };是 0 的那句不说
 export function weekLines(data, other = 'ta') {

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { haptic } from '../lib/haptic'
+import { num } from '../lib/format'
 import { celebration, recentMilestone, daysBetween, daysTogether, daysUntilNext, milestoneSoon, parseDate, today, todayStr } from '../lib/dates'
 import { FLOWS } from '../lib/periods'
 import { builtinQuestion } from '../lib/questions'
@@ -321,13 +322,13 @@ function Home() {
   // 先显示存着的旧天数、网络回来换成新的那一刻,旧动画的收尾会把旧数字盖回去
   const daysText = useRef('')
   useLayoutEffect(() => {
-    daysText.current = main ? totalDays.toLocaleString('en-US') : '–'
+    daysText.current = main ? num(totalDays) : '–'
   })
   useEffect(() => {
     const el = daysRef.current
     if (!celebrateNow || !el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     // 直接改数字的文字,不经过 React(一秒 60 次重画整个首页太浪费)
-    const format = (n) => n.toLocaleString('en-US')
+    const format = num
     const start = performance.now()
     const DURATION = 900
     let frame
@@ -453,7 +454,7 @@ function Home() {
             ) : (
               <span className="home-days-wrap">
                 <span ref={daysRef} className="home-days-number">
-                  {main ? daysTogether(main.date).toLocaleString('en-US') : '–'}
+                  {main ? num(daysTogether(main.date)) : '–'}
                 </span>
                 {/* 数字底下手画的一笔、右上角一颗小星星 */}
                 <Doodle kind="underline" size={celebrate ? 120 : 56} className="home-days-underline" />
@@ -629,11 +630,11 @@ function Home() {
 
       {/* 饮食:一行小字 + 细细的进度条(点了去饮食页)。今天还没记就先不出现 */}
       {food && food.kcal > 0 && (
-        <section className="home-food">
+        <section className="home-food home-later">
           <Link to="/food" className="home-food-info">
             <span className="home-food-text">
-              吃了 <span className="home-food-num">{food.kcal.toLocaleString('en-US')}</span>
-              {food.goal ? ` / ${food.goal.toLocaleString('en-US')}` : ''} kcal
+              吃了 <span className="home-food-num">{num(food.kcal)}</span>
+              {food.goal ? ` / ${num(food.goal)}` : ''} kcal
             </span>
             {food.goal && (
               <span className="home-food-track">
@@ -676,7 +677,7 @@ function Home() {
 
       {/* 那年今天:往年今天有回忆才出现,点一下直接打开那条 */}
       {onThisDay.length > 0 && (
-        <section className="home-card">
+        <section className="home-card home-later">
           <h2 className="home-card-title">
             <Knot width={26} />
             那年今天
