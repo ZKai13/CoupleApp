@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { haptic } from '../lib/haptic'
@@ -317,6 +317,12 @@ function Home() {
     if (milestone && celebrate?.unit === '天') navigate(`/recap?days=${milestone}`)
   }
   const totalDays = main ? daysTogether(main.date) : 0
+  // 画面上"应该"是哪个数字(最新的一次)。动画停下来时用它补回去,不能用动画开始时的旧数字:
+  // 先显示存着的旧天数、网络回来换成新的那一刻,旧动画的收尾会把旧数字盖回去
+  const daysText = useRef('')
+  useLayoutEffect(() => {
+    daysText.current = main ? totalDays.toLocaleString('en-US') : '–'
+  })
   useEffect(() => {
     const el = daysRef.current
     if (!celebrateNow || !el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -334,7 +340,7 @@ function Home() {
     frame = requestAnimationFrame(step)
     return () => {
       cancelAnimationFrame(frame)
-      el.textContent = format(totalDays)
+      el.textContent = daysText.current
     }
   }, [celebrateNow, totalDays])
 
