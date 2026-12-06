@@ -36,7 +36,7 @@ import './Home.css'
 const DAILY = { daily: true }
 
 function Home() {
-  const { user, profile, partner, displayName, partnerName, partnerOnline } = useProfile()
+  const { user, profile, partner, displayName, partnerName, partnerOnline, profilesLoaded } = useProfile()
   const [items, setItems] = useCachedState('home:items', null) // null = 还在加载
   const [onThisDay, setOnThisDay] = useCachedState('home:onThisDay', [], DAILY) // 往年的今天发生过的回忆
   // 那年今天的封面照片(私人存储桶,要领临时网址)
@@ -271,15 +271,22 @@ function Home() {
   const main = items?.find((item) => item.is_main)
 
   // 红线两端的两个人:位置固定,LEFT_USER_ID(lib/config.js)那个人永远在左边,两个人的手机上看都一样
-  const couple = [
-    { id: user.id, name: displayName, avatarUrl: profile.avatar_url },
-    partner && { id: partner.id, name: partnerName, avatarUrl: partner.avatar_url },
-  ].filter(Boolean)
+  // 两个人的资料还没回来:先放两个灰色圆圈(不然会先显示邮箱开头,再突然多出对方)
+  const couple = !profilesLoaded
+    ? [{ id: 'loading-a', name: '' }, { id: 'loading-b', name: '' }]
+    : [
+        { id: user.id, name: displayName, avatarUrl: profile.avatar_url },
+        partner && { id: partner.id, name: partnerName, avatarUrl: partner.avatar_url },
+      ].filter(Boolean)
   if (partner && LEFT_USER_ID === partner.id) couple.reverse()
   // 头像;对方现在开着 app 的话,右下角一个小绿点
   const couplePerson = (i) => (
     <span className="home-person">
-      <Avatar url={couple[i].avatarUrl} name={couple[i].name} size={36} />
+      {profilesLoaded ? (
+        <Avatar url={couple[i].avatarUrl} name={couple[i].name} size={36} />
+      ) : (
+        <span className="skeleton home-avatar-skeleton" aria-hidden="true" />
+      )}
       {couple[i].id === partner?.id && partnerOnline && <span className="home-online" role="img" aria-label={`${partnerName} 在线`} />}
     </span>
   )
@@ -527,6 +534,14 @@ function Home() {
               </span>
             )}
           </span>
+        </section>
+      )}
+
+      {/* 两个人的资料还没回来:想你那一排先放一样大的灰块,回来时下面的东西不会被往下推 */}
+      {!profilesLoaded && (
+        <section className="home-miss-row" aria-hidden="true">
+          <span className="skeleton home-miss-skeleton" />
+          <span className="skeleton home-miss-count-skeleton" />
         </section>
       )}
 

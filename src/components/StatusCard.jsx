@@ -16,7 +16,7 @@ import Sheet from './Sheet'
 // 首页上的"今天"卡片:两个人并排,各自今天选的表情和一句话(点自己那一边来选),
 // 最下面一行是今天练了什么(点了去健身页)
 function StatusCard() {
-  const { user, profile, partner, displayName, partnerName } = useProfile()
+  const { user, profile, partner, displayName, partnerName, profilesLoaded } = useProfile()
   const [rows, setRows] = useCachedState('home:status', null, { daily: true }) // 今天所有人的状态;null = 还在加载
   const [workouts, setWorkouts] = useCachedState('home:gym', null, { daily: true }) // 今天的健身打卡(带着几次加油);null = 还在加载
   const [open, setOpen] = useState(false) // 选择面板开了没
@@ -116,7 +116,18 @@ function StatusCard() {
   }
 
   // 一个人的小块:最上面是头像(有今天的一张就有一圈),再来名字 + 几分钟前、大大的"在做什么"、一句话;最下面一行是今天的健身
-  function renderPerson({ id, name, avatarUrl, status, isMe }) {
+  function renderPerson({ id, name, avatarUrl, status, isMe, loading }) {
+    // 两个人的资料还没回来:整格先放灰块(头像、名字、在做什么、健身)
+    if (loading) {
+      return (
+        <div className="status-person" aria-hidden="true">
+          <span className="skeleton status-avatar-skeleton" />
+          <span className="skeleton status-name-skeleton" />
+          <span className="skeleton status-skeleton" />
+          <span className="skeleton status-gym-skeleton" />
+        </div>
+      )
+    }
     const label = statusLabel(status?.mood)
     const workout = workouts?.find((w) => w.user_id === id)
     const cheers = workout?.workout_cheers.length ?? 0
@@ -179,11 +190,13 @@ function StatusCard() {
 
   // 左右位置固定:LEFT_USER_ID 那个人永远在左边,两部手机上看到的顺序一样。
   // 没填(或对方还没出现)就保持"自己在左边"
-  const people = [
-    { key: 'me', id: user.id, name: displayName, avatarUrl: profile?.avatar_url, status: mine, isMe: true },
-    partner && { key: 'partner', id: partner.id, name: partnerName, avatarUrl: partner.avatar_url, status: theirs, isMe: false },
-  ].filter(Boolean)
-  if (partner && LEFT_USER_ID === partner.id) people.reverse()
+  const people = !profilesLoaded
+    ? [{ key: 'loading-a', loading: true }, { key: 'loading-b', loading: true }]
+    : [
+        { key: 'me', id: user.id, name: displayName, avatarUrl: profile?.avatar_url, status: mine, isMe: true },
+        partner && { key: 'partner', id: partner.id, name: partnerName, avatarUrl: partner.avatar_url, status: theirs, isMe: false },
+      ].filter(Boolean)
+  if (profilesLoaded && partner && LEFT_USER_ID === partner.id) people.reverse()
 
   return (
     <section className="home-card">

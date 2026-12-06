@@ -712,3 +712,24 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 180px;
 }
+
+/* 两个人的资料还没回来:头像位置先放灰色圆圈 */
+.home-avatar-skeleton {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+/* 想你那一排的灰块:和真的按钮、右边的次数一样大 */
+.home-miss-skeleton {
+  flex: 1;
+  height: 56px;
+  border-radius: var(--radius-full);
+}
+
+.home-miss-count-skeleton {
+  flex: none;
+  width: 64px;
+  height: 72px;
+  border-radius: 50%;
+}
