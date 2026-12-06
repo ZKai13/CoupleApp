@@ -9,6 +9,7 @@ import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
 import { useSignedUrls } from '../lib/storage'
 import { useMissYou } from '../lib/missYou'
+import { useCachedState } from '../lib/cache'
 import { handoffPhoto } from '../lib/photoHandoff'
 import { dueRecurring } from '../lib/recurring'
 import { dismissPushPrompt, shouldPromptPush, subscribe } from '../lib/push'
@@ -30,27 +31,30 @@ import MeetCountdown from '../components/MeetCountdown'
 import { SurpriseGate } from '../components/Surprise'
 import './Home.css'
 
+// 这些只在今天有效(过了午夜不拿昨天存的)
+const DAILY = { daily: true }
+
 function Home() {
   const { user, profile, partner, displayName, partnerName, partnerOnline } = useProfile()
-  const [items, setItems] = useState(null) // null = 还在加载
-  const [onThisDay, setOnThisDay] = useState([]) // 往年的今天发生过的回忆
+  const [items, setItems] = useCachedState('home:items', null) // null = 还在加载
+  const [onThisDay, setOnThisDay] = useCachedState('home:onThisDay', [], DAILY) // 往年的今天发生过的回忆
   // 那年今天的封面照片(私人存储桶,要领临时网址)
   const coverUrls = useSignedUrls('memories', onThisDay.flatMap((m) => m.photos.slice(0, 1)))
-  const [dates, setDates] = useState([]) // 答应了、还没到的约会,放进情侣卡"接下来的日子"
-  const [question, setQuestion] = useState(null) // 今日一问:{ text, answered: 今天答了的人 };null = 还在加载,false = 没拿到
+  const [dates, setDates] = useCachedState('home:dates', []) // 答应了、还没到的约会,放进情侣卡"接下来的日子"
+  const [question, setQuestion] = useCachedState('home:question', null, DAILY) // 今日一问:{ text, answered: 今天答了的人 };null = 还在加载,false = 没拿到
   const missYou = useMissYou(user.id) // 想你按钮:今天各点了几次
   const [hearts, setHearts] = useState([]) // 正在飞的小心心(每点一下多一颗,飞到右边的次数上就拿掉)
   const missButtonRef = useRef(null)
   const missCountRef = useRef(null)
-  const [partnerPeriod, setPartnerPeriod] = useState(null) // 对方今天勾了让我知道的经期:{ start_on, flow, symptoms };没有就 null
-  const [food, setFood] = useState(null) // 饮食小卡片:{ kcal: 今天吃了多少, goal: 目标 kcal 或 null };null = 还没拿到/还没建表就不显示
+  const [partnerPeriod, setPartnerPeriod] = useCachedState('home:partnerPeriod', null, DAILY) // 对方今天勾了让我知道的经期:{ start_on, flow, symptoms };没有就 null
+  const [food, setFood] = useCachedState('home:food', null, DAILY) // 饮食小卡片:{ kcal: 今天吃了多少, goal: 目标 kcal 或 null };null = 还没拿到/还没建表就不显示
   const foodInputRef = useRef(null)
   // 快捷入口那一排放哪几个:自己选(长按其中一个,或按最后的小按钮),存在 lib/shortcuts.js
   const [quickIds, saveQuick] = useShortcuts('home', user.id)
   const [editingQuick, setEditingQuick] = useState(false)
   const holdQuick = useLongPress(() => setEditingQuick(true))
   const navigate = useNavigate()
-  const [pendingCount, setPendingCount] = useState(0) // 快捷指令送进来、还没确认的账有几笔
+  const [pendingCount, setPendingCount] = useCachedState('home:pending', 0) // 快捷指令送进来、还没确认的账有几笔
   const [pushPrompt, setPushPrompt] = useState(shouldPromptPush) // 首页要不要出现"开启通知"
   const [pushError, setPushError] = useState('')
   // 红线一天只"画"一次:今天第一次打开首页才播动画,之后直接显示整条

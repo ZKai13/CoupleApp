@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useCachedState } from '../lib/cache'
 import { useRealtime } from '../lib/useRealtime'
 import { useProfile } from '../lib/ProfileContext'
 import { useSignedUrls } from '../lib/storage'
@@ -34,7 +35,7 @@ function DailyPhotoCompose({ preview, busy, error, onSend, onClose }) {
 
 // 今天两个人的"每天一张"(首页"今天"卡片用)。null = 还没运行 daily_photos.sql,整个功能先藏起来
 export function useTodayPhotos() {
-  const [rows, setRows] = useState(undefined)
+  const [rows, setRows] = useCachedState('home:photos', undefined, { daily: true })
 
   function load() {
     supabase
