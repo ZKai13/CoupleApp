@@ -103,3 +103,6 @@ HTTP Headers 加 `x-webhook-secret` = 和以前同一串暗号),只有下面这�
 
 ## 经期默认全开
 - [x] Supabase → SQL Editor:再运行一次 `supabase/period_sharing.sql`(改成默认全开;一定要在合并之前跑,不然她会看到"凯看得到",其实还看不到)
+
+## 约会 → 回忆
+- [x] Supabase → SQL Editor:运行 `supabase/date_memories.sql`(一定要在合并之前跑:不跑的话回忆照样存得进去,但约会连不上,首页的卡片会一直出现)

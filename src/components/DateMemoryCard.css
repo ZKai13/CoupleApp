@@ -1,0 +1,79 @@
+/* 首页:约会过后记成回忆的卡片 */
+.dm-card {
+  text-align: center;
+}
+
+.dm-card-pics {
+  position: relative;
+  height: 92px;
+  margin: 4px 0 12px;
+}
+
+.dm-card-pic {
+  position: absolute;
+  top: 6px;
+  width: 72px;
+}
+
+.dm-card-pic.is-left {
+  left: calc(50% - 76px);
+  transform: rotate(-8deg);
+}
+
+.dm-card-pic.is-left::after {
+  display: none;
+}
+
+.dm-card-pic.is-right {
+  left: calc(50% + 4px);
+  transform: rotate(6deg);
+}
+
+.dm-card-plus {
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+}
+
+.dm-card-when {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.dm-card-title {
+  margin: 2px 0 4px;
+  overflow-wrap: anywhere;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.dm-card-hint {
+  margin-bottom: 14px;
+  font-size: 14px;
+  color: var(--body);
+}
+
+.dm-card-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.dm-card-skip {
+  flex: none;
+  height: 48px;
+  padding: 0 18px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.dm-card-go.sheet-primary {
+  flex: 1;
+  height: 48px;
+  padding: 0;
+}

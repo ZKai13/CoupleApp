@@ -33,6 +33,7 @@
 - 一周小结:`src/components/WeekRecap.jsx`、`src/lib/weekRecap.js`
 - 吃过了 → 回忆:`src/lib/memoryHandoff.js`(Wishlist 放、Memories 拿)
 - 首页缓存 `src/lib/cache.js`:刚打开 app 先骨架(用户要的),app 里换页用内存里的,没网络 / 超过 4 秒才用 localStorage 存的。不要改回"一打开就显示上次的"
+- 约会 → 回忆:`src/components/DateMemoryCard.jsx`(首页)、`DateMemorySheet.jsx`(放照片的面板,约会页也用)、`src/lib/dateMemory.js`、`supabase/date_memories.sql`(约会多 memory_id,link_date_memory 函数让两个人都能连)
 - 下次见面:`src/components/MeetCountdown.jsx`(首页 + 日历页)、`src/lib/meet.js`、`supabase/meetups.sql`;他们平常周末不见面
 - 用户说过:健身页和「一起吃一起看」的样子是他要的,不要再提议改
 

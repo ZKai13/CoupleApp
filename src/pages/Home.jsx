@@ -26,6 +26,7 @@ import '../components/UserMenu.css'
 import StatusCard from '../components/StatusCard'
 import DateInvitePopup from '../components/DateInvitePopup'
 import LetterNotice from '../components/LetterNotice'
+import DateMemoryCard from '../components/DateMemoryCard'
 import TodayFeed from '../components/TodayFeed'
 import WeekRecap from '../components/WeekRecap'
 import MeetCountdown from '../components/MeetCountdown'
@@ -512,6 +513,8 @@ function Home() {
 
       {/* 时光胶囊:有信到了日子就出现 */}
       <LetterNotice />
+      {/* 约会过后:放照片、写一句话,记成回忆 */}
+      <DateMemoryCard />
 
       {/* 今天的状态:我和对方各选了什么 */}
       <StatusCard />

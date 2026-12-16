@@ -13,6 +13,9 @@ import { InviteDetails, InviteRespond } from '../components/DateInvite'
 import './Shopping.css'
 import './Dates.css'
 import { vanish } from '../lib/vanish'
+import { Link } from 'react-router-dom'
+import { isOver } from '../lib/dateMemory'
+import DateMemorySheet from '../components/DateMemorySheet'
 
 const emptyStep = () => ({ time: '', text: '' })
 
@@ -33,6 +36,7 @@ function Dates() {
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false) // 点过一次"取消约会",等第二次确认
   const [formError, setFormError] = useState('')
+  const [recording, setRecording] = useState(null) // 正在记成回忆的那个约会
   // 约会点子抽签:null = 没开;{ kind, idea, n }(n 每抽一次加 1,让卡片重新翻一次)
   const [ideas, setIdeas] = useState(null)
 
@@ -178,6 +182,20 @@ function Dates() {
                 <Icon name="chat" size={14} /> {item.reply}
               </span>}
         </button>
+        {/* 约会过了:记成回忆;记过了就去看那条回忆 */}
+        {isOver(item) &&
+          (item.memory_id ? (
+            <Link to={`/memories?open=${item.memory_id}`} className="dates-memory is-done">
+              看回忆 ›
+            </Link>
+          ) : (
+            <button type="button" className="dates-memory" onClick={() => setRecording(item)}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              记成回忆
+            </button>
+          ))}
       </li>
     )
   }
@@ -218,6 +236,17 @@ function Dates() {
           <h2 className="shopping-section-label">以前的 · {past.length}</h2>
           <ul className="dates-list is-past">{past.map(renderCard)}</ul>
         </>
+      )}
+
+      {recording && (
+        <DateMemorySheet
+          invite={recording}
+          onClose={() => setRecording(null)}
+          onSaved={(memoryId) => {
+            setItems((list) => list.map((x) => (x.id === recording.id ? { ...x, memory_id: memoryId } : x)))
+            setRecording(null)
+          }}
+        />
       )}
 
       {ideas && (

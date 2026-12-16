@@ -580,3 +580,18 @@ button.shopping-want-main {
     transition: none;
   }
 }
+
+/* ---- 别的页面也在用的(约会、恋爱地图、回忆、一起吃一起看都载入这个文件) ---- */
+/* 分组的小标题:「以前的 · 3」 */
+.shopping-section-label {
+  margin: 32px 0 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* 空状态的图形(Graphics.jsx):居中,和下面的字隔开一点 */
+.shopping-empty-heart {
+  display: block;
+  margin: 0 auto 16px;
+}

@@ -11,7 +11,36 @@
 /* 以前的约会淡一点,沉在下面 */
 .dates-list.is-past {
   margin-top: 8px;
+}
+
+/* 以前的约会:卡片淡一点;下面"记成回忆"的按钮照常清楚 */
+.dates-list.is-past .dates-card {
   opacity: 0.6;
+}
+
+/* 约会过了:记成回忆 / 看回忆 */
+.dates-memory {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  margin: 8px 0 0 4px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--on-primary);
+  text-decoration: none;
+  background: var(--primary);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.dates-memory.is-done {
+  color: var(--primary-ink);
+  background: var(--primary-soft);
 }
 
 /* 整张卡片是一个按钮:点开修改(自己发的)或回应(对方发的) */
