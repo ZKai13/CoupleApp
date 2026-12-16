@@ -6,7 +6,8 @@ import { extractJson } from './food.js'
 // 这里不直接 import categories.js:那个文件用到手机的 localStorage,云端小程序里没有
 export const RECEIPT_CATEGORIES = {
   food: 'meals, restaurants, mamak, kopitiam, food delivery',
-  drink: 'drinks, coffee, bubble tea, snacks, desserts',
+  dessert: 'desserts, cake, ice cream, sweet soup, pastries',
+  drink: 'drinks, coffee, bubble tea, snacks',
   transport: 'Grab, taxi, petrol, parking, toll, LRT/MRT, bus',
   shopping: 'general online shopping (Shopee, Lazada) and things that fit no other category',
   clothes: 'clothes, shoes, bags, accessories (Uniqlo, H&M, Zara, Nike…)',

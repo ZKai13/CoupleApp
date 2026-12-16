@@ -161,14 +161,14 @@ test('分析页环形图:没有自己颜色的分类合成灰色"其他",整圈�
   await expect(page.locator('.analysis-donut-center')).toContainText('住房')
 })
 
-test('新分类:记一笔时"更多"里看得到 20 个,打名字会自动选', async ({ page }) => {
+test('新分类:记一笔时"更多"里看得到 21 个,打名字会自动选', async ({ page }) => {
   await mockSupabase(page, { expenses: [] })
   await page.goto('/expenses')
   await page.getByRole('button', { name: '记一笔' }).click()
   await page.locator('.expenses-category-more').click()
-  await expect(page.locator('[aria-label="分类"] [role=radio]')).toHaveCount(20)
+  await expect(page.locator('[aria-label="分类"] [role=radio]')).toHaveCount(21)
   const picked = page.locator('[aria-label="分类"] [aria-checked=true]')
-  for (const [title, label] of [['房租', '住房'], ['Sephora', '美妆护肤'], ['Netflix', '会员订阅'], ['TNB', '水电网费'], ['剪头发', '理发美容']]) {
+  for (const [title, label] of [['房租', '住房'], ['Sephora', '美妆护肤'], ['Netflix', '会员订阅'], ['TNB', '水电网费'], ['剪头发', '理发美容'], ['Llaollao', '甜品']]) {
     await page.getByPlaceholder(/花在哪/).fill(title)
     await expect(picked).toContainText(label)
   }

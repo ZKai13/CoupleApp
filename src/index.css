@@ -67,6 +67,7 @@
   --cat-clothes: #f2e2ea;
   --cat-beauty: #f7e0e6;
   --cat-date: #f5dfe1;
+  --cat-dessert: #f7e2ec;
   --cat-sport: #dfece6;
   --cat-haircut: #ece4f0;
   --cat-electronics: #e0e7ec;
@@ -297,6 +298,7 @@ input {
     --cat-clothes: #34222b;
     --cat-beauty: #3a2229;
     --cat-date: #3a2226;
+    --cat-dessert: #38212d;
     --cat-sport: #1d2e27;
     --cat-haircut: #2e2433;
     --cat-electronics: #1f282e;

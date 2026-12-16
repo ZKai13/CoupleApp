@@ -21,6 +21,8 @@ test('没记过:看关键字', () => {
   assert.equal(guessCategory('GrabFood 晚餐'), 'food')
   assert.equal(guessCategory('ZUS Coffee'), 'drink')
   assert.equal(guessCategory('火锅'), 'food')
+  assert.equal(guessCategory('Llaollao'), 'dessert')
+  assert.equal(guessCategory('芒果糖水'), 'dessert')
   assert.equal(guessCategory('Netflix'), 'subscription')
   assert.equal(guessCategory('TNB 电费'), 'bills')
   assert.equal(guessCategory('Unifi'), 'bills')

@@ -7,10 +7,15 @@ import { ACTIVITY_LEVELS, calculateTargets } from '../lib/nutrition'
 import { NOTE_MAX } from '../lib/food'
 import { takePhoto } from '../lib/photoHandoff'
 import { vanish } from '../lib/vanish'
-import { timeLabel } from '../lib/dates'
+import { timeLabel, todayStr } from '../lib/dates'
 import { groupMeals, sumUp, togetherKeys, weekDays } from '../lib/meals'
 import { useSignedUrls } from '../lib/storage'
 import { LEFT_USER_ID } from '../lib/config'
+import { insertOrQueue } from '../lib/outbox'
+import { guessCategory } from '../lib/categories'
+import { loadLastPayment, saveLastPayment } from '../lib/payments'
+import { MEAL_CATEGORIES, buildExpense, loadMealSplit, mealTitle, saveMealSplit, toCents } from '../lib/mealExpense'
+import MealExpense from '../components/MealExpense'
 import TopNav from '../components/TopNav'
 import Avatar from '../components/Avatar'
 import Sheet from '../components/Sheet'
@@ -171,7 +176,9 @@ function Food() {
     try {
       // 缩小到最长边 1024px:上传快,对认食物也够清楚
       const blob = await resizeToFit(file, 1024)
-      setReview({ preview: URL.createObjectURL(blob), blob, note: '', status: 'ready', items: [], error: '' })
+      // expense:顺便记账要填的东西。分法、付款方式默认上次用的
+      const expense = { amount: '', category: 'food', split: loadMealSplit(), payment: loadLastPayment() }
+      setReview({ preview: URL.createObjectURL(blob), blob, note: '', status: 'ready', items: [], error: '', expense })
     } catch (err) {
       setError(err.message)
     }
@@ -197,7 +204,10 @@ function Food() {
       }
       // 每一样记住 AI 原本估的数字(base),改克数、点份量时按比例算
       const items = data.items.map((item, i) => ({ ...item, key: i, base: { ...item } }))
-      setReview((r) => ({ ...r, status: 'review', items }))
+      // 认出来是甜品、饮料:分类帮忙先选好(猜不到就是吃饭)
+      const guess = guessCategory(mealTitle(items))
+      const category = MEAL_CATEGORIES.includes(guess) ? guess : 'food'
+      setReview((r) => ({ ...r, status: 'review', items, expense: { ...r.expense, category } }))
     } catch (err) {
       // 失败了回到"补一句话"那一步,可以直接再按一次
       setReview((r) => ({ ...r, status: 'ready', error: err.message }))
@@ -241,6 +251,19 @@ function Food() {
     if (error) {
       setReview((r) => ({ ...r, status: 'review', error: error.message }))
       return
+    }
+    // 顺便记账:填了金额才记。没网络就先放进待寄信箱(和记账页一样),有网络自动补送
+    const { expense } = review
+    if (toCents(expense.amount) > 0) {
+      const { error: expError } = await insertOrQueue(
+        'expenses',
+        buildExpense({ ...expense, items: review.items, day: todayStr() }),
+      )
+      if (expError) setError(`这一餐记好了,但账没记上:${expError.message}`)
+      else {
+        saveLastPayment(expense.payment)
+        saveMealSplit(expense.split)
+      }
     }
     closeReview()
     load()
@@ -621,6 +644,13 @@ function Food() {
                   </li>
                 ))}
               </ul>
+              {review.items.length > 0 && (
+                <MealExpense
+                  value={review.expense}
+                  onChange={(expense) => setReview((r) => ({ ...r, expense }))}
+                  disabled={review.status === 'saving'}
+                />
+              )}
               {review.error && <p className="sheet-error" role="alert">{review.error}</p>}
               <div className="food-result-actions">
                 <button
@@ -631,7 +661,11 @@ function Food() {
                   重新估
                 </button>
                 <button className="sheet-primary" onClick={saveMeal} disabled={review.status === 'saving' || review.items.length === 0}>
-                  {review.status === 'saving' ? '存着…' : '记下来'}
+                  {review.status === 'saving'
+                    ? '存着…'
+                    : toCents(review.expense.amount) > 0
+                      ? `记下来 · RM ${review.expense.amount}`
+                      : '记下来'}
                 </button>
               </div>
             </>

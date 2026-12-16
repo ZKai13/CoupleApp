@@ -85,5 +85,37 @@ test('拍一餐:估算结果显示这一餐多少、吃完还剩多少;点 2 份
   await sheet.getByRole('button', { name: '记下来' }).click()
   await expect.poll(() => inserts(log, 'meals')[0]).toEqual([expect.objectContaining({ name: '椰浆饭', grams: 600, kcal: 1080, photo_path: expect.stringMatching(new RegExp(`^${ME}/`)) })])
   expect(log.some((l) => l[0] === 'storage' && l[2].includes('/meals/'))).toBe(true)
+  expect(inserts(log, 'expenses')).toEqual([]) // 没填金额:不记账
+  expect(errors).toEqual([])
+})
+
+test('拍一餐顺便记账:认出甜品自动选好分类;填金额、选只有我、Maybank → 记成一笔私人账', async ({ page }) => {
+  const errors = collectErrors(page)
+  const log = await mockSupabase(
+    page,
+    { meals: [], expenses: [], nutrition_goals: [{ user_id: ME, kcal: 2000, protein: 150, carbs: 200, fat: 60, profile: {} }] },
+    {
+      defaults: { meals: { user_id: ME }, expenses: { paid_by: ME } },
+      functions: { 'food-estimate': () => ({ items: [{ name: '芒果雪糕', grams: 150, kcal: 300, protein: 4, carbs: 40, fat: 12 }], total_kcal: 300 }) },
+    },
+  )
+  await page.goto('/food')
+  await page.locator('input[type=file]').setInputFiles(PHOTO)
+  await page.getByRole('button', { name: '估算' }).click()
+  const sheet = page.getByRole('dialog')
+  // 还没填金额:分类那些先收起来
+  await expect(sheet.getByRole('radiogroup', { name: '分类' })).toHaveCount(0)
+  await sheet.getByLabel('这一餐多少钱').fill('1250')
+  await expect(sheet.getByLabel('这一餐多少钱')).toHaveValue('12.50')
+  await expect(sheet.getByRole('radio', { name: '甜品' })).toHaveAttribute('aria-checked', 'true')
+  await sheet.getByRole('radio', { name: '只有我' }).click()
+  await sheet.getByRole('radio', { name: 'Maybank' }).click()
+  await sheet.getByRole('button', { name: '记下来 · RM 12.50' }).click()
+  await expect.poll(() => inserts(log, 'expenses').length).toBe(1)
+  expect(inserts(log, 'expenses')[0]).toEqual(
+    expect.objectContaining({ title: '芒果雪糕', amount_cents: 1250, category: 'dessert', payment_method: 'maybank', split: 'self', is_private: true }),
+  )
+  await expect.poll(() => inserts(log, 'meals').length).toBe(1)
+  await expect(sheet).toHaveCount(0)
   expect(errors).toEqual([])
 })

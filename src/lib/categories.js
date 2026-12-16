@@ -1,9 +1,11 @@
-// 账单的分类。value 对应数据库 category 字段(要和 supabase/expenses_category_20.sql 里的一致)
+// 账单的分类。value 对应数据库 category 字段(要和 supabase/expenses_dessert.sql 里的一致)
 // slot:分析页环形图用第几号颜色(来自 dataviz skill 的调色板,最多 8 种)。
 // 没有 slot 的在环形图里合成一块灰色的"其他",颜色太多就分不清了
 // d:线条图标的形状(24×24 的 SVG 路径),由 components/CategoryIcon.jsx 画出来
 export const CATEGORIES = [
   { value: 'food', d: 'M4 11h16a8 8 0 0 1-16 0zM9 4.5c0 1-1 1.5-1 2.5M13 4.5c0 1-1 1.5-1 2.5M17 4.5c0 1-1 1.5-1 2.5', label: '吃饭', slot: 1 },
+  // 甜品:蛋糕、雪糕、糖水这些(拍一餐顺便记账时常用)
+  { value: 'dessert', d: 'M7 11a5 5 0 0 1 10 0zM6 11h12l-6 9.5zM12 6V4.5', label: '甜品' },
   { value: 'drink', d: 'M7 8h10l-1.2 12H8.2zM6 8h12M12 8l2-5h3', label: '饮料零食', slot: 6 },
   { value: 'transport', d: 'M5 11l2-5h10l2 5M4 11h16v6H4zM7 17v2M17 17v2M7.5 14h1M15.5 14h1', label: '交通', slot: 2 },
   { value: 'shopping', d: 'M5 8h14l-1 12H6zM9 8V6.5a3 3 0 0 1 6 0V8', label: '买东西', slot: 3 },
@@ -67,7 +69,8 @@ export function topCategories(count, selected) {
 // 规则有先后:grabfood 要先算"吃饭",才轮到 grab 算"交通"
 const KEYWORDS = [
   ['food', /grab ?food|food ?panda|shopee ?food|外卖/],
-  ['drink', /coffee|kopi|\bteh\b|boba|bubble ?tea|奶茶|咖啡|饮料|零食|蛋糕|甜品|雪糕|冰淇淋|ice ?cream|zus|tealive|chagee|starbucks|星巴克|mixue|蜜雪|luckin|瑞幸|chatime|gong ?cha|贡茶|dessert|snack/],
+  ['dessert', /蛋糕|甜品|甜点|雪糕|冰淇淋|糖水|布丁|蛋挞|ice ?cream|dessert|cake|gelato|llaollao|baskin|dq\b|dairy queen|waffle|bingsu|tiramisu/],
+  ['drink', /coffee|kopi|\bteh\b|boba|bubble ?tea|奶茶|咖啡|饮料|零食|zus|tealive|chagee|starbucks|星巴克|mixue|蜜雪|luckin|瑞幸|chatime|gong ?cha|贡茶|snack/],
   ['housing', /房租|房贷|租金|管理费|\brent\b|rental|mortgage|maintenance fee/],
   ['subscription', /netflix|spotify|youtube|icloud|disney|apple music|apple one|chatgpt|订阅|会员费|membership|subscription|prime video/],
   ['bills', /电话费|话费|电费|水费|网费|wifi|unifi|maxis|digi|celcom|hotlink|umobile|u mobile|yes ?5g|\btnb\b|air selangor|indah water|syabas|astro|账单|bill/],
