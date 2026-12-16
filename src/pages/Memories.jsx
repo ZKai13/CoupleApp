@@ -28,7 +28,7 @@ function todayStr() {
 }
 
 // 标签:选填。要和 supabase/memories_tag.sql 对应的 tag 字段一起用
-const TAGS = ['日常', '旅行', '特别时刻', '美食']
+const TAGS = ['日常', '约会', '旅行', '特别时刻', '美食']
 
 // 卡片上的日期:2026.10.27
 const dayLabel = (dateStr) => dateStr.replaceAll('-', '.')
