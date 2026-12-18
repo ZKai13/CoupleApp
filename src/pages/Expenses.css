@@ -252,6 +252,7 @@
 .expenses-item-icon.cat-clothes { background: var(--cat-clothes); }
 .expenses-item-icon.cat-beauty { background: var(--cat-beauty); }
 .expenses-item-icon.cat-date { background: var(--cat-date); }
+.expenses-item-icon.cat-dessert { background: var(--cat-dessert); }
 .expenses-item-icon.cat-sport { background: var(--cat-sport); }
 .expenses-item-icon.cat-haircut { background: var(--cat-haircut); }
 .expenses-item-icon.cat-electronics { background: var(--cat-electronics); }

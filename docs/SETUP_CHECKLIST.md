@@ -62,6 +62,7 @@ HTTP Headers 加 `x-webhook-secret` = 和以前同一串暗号),只有下面这�
 
 ## 新一批(记账分类加到 20 个)
 - [x] Supabase → SQL Editor:运行 `supabase/expenses_category_20.sql`(不跑的话,新的分类存不进去)
+- [x] Supabase → SQL Editor:运行 `supabase/expenses_dessert.sql`(记账多"甜品"分类)
 - [x] Supabase → Edge Functions → `food-estimate`:贴上最新的 `supabase/functions/food-estimate/index.ts` → Deploy(拍收据才会分进新的分类;不做也能用,只是 AI 还不认得新分类)
 
 ---
