@@ -12,6 +12,8 @@ export default defineConfig({
     baseURL: 'http://localhost:5199',
     viewport: { width: 390, height: 844 }, // iPhone 14 的大小
     hasTouch: true,
+    // 测试时不装 Service Worker(它自己下载的照片,假的 Supabase 接不到);e2e/speed.spec.js 会单独打开来测
+    serviceWorkers: 'block',
     trace: 'retain-on-failure', // 失败时留下录影般的记录,方便看哪一步出错
     // 这台电脑已经装好浏览器了,就用它(CI 上会自己装)
     launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},

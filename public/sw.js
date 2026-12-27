@@ -1,7 +1,8 @@
 // Service Worker:在手机后台待命的小程序。app 关着的时候,由它接住通知并显示出来。
 // 另外帮忙把 app 的程序文件(/assets/ 里的)和网页本身(index.html)存在手机上,打开 app 时直接用,不用等网络。
 // 网页本身:先用手机上存的,同时在背景下载新的存起来 → 发布新版本后,"下一次"打开就是新版本。
-// 数据(Supabase)不经过这里,永远是最新的。
+// 看过的照片也存一份,下次不用再下载(退出登录时会清掉,见 src/lib/storage.js 的 forgetPhotos)。
+// 其他数据(Supabase)不经过这里,永远是最新的。
 
 const ASSETS = 'assets-v1'
 const SHELL = 'shell-v1'
@@ -48,6 +49,40 @@ self.addEventListener('fetch', (event) => {
         await cache.put(event.request, res.clone())
         const keys = await cache.keys()
         await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_FILES)).map((k) => cache.delete(k)))
+      }
+      return res
+    }),
+  )
+})
+
+// 照片:先看手机上有没有,没有才下载。
+// 照片的网址带着"临时门票"(?token=…),每小时会换,所以存的时候把门票拿掉,只用文件路径当名字;
+// 会被覆盖的照片(换头像、换心愿照片)带着版本 ?v=…,版本变了就当作另一张
+const PHOTOS = 'photos-v1' // 要和 src/lib/storage.js 里的 PHOTO_CACHE 一样
+const MAX_PHOTOS = 300 // 大约几十 MB;超过就把最早存的删掉
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request
+  const url = new URL(req.url)
+  if (req.method !== 'GET' || req.headers.has('range') || !/^\/storage\/v1\/object\/(sign|public)\//.test(url.pathname)) return
+  const version = url.searchParams.get('v') ?? url.searchParams.get('t')
+  const key = `${url.origin}${url.pathname}${version ? `?v=${version}` : ''}`
+
+  event.respondWith(
+    caches.open(PHOTOS).then(async (cache) => {
+      const hit = await cache.match(key)
+      if (hit) return hit
+      // cors:这样才看得到有没有下载成功(不然坏掉的也会被存起来)。不行就照平常的方式拿,只是不存
+      const res = await fetch(req.url, { mode: 'cors', credentials: 'omit' }).catch(() => null)
+      if (!res) return fetch(req)
+      if (res.ok && res.headers.get('content-type')?.startsWith('image/')) {
+        event.waitUntil(
+          cache
+            .put(key, res.clone())
+            .then(() => cache.keys())
+            .then((keys) => Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_PHOTOS)).map((k) => cache.delete(k))))
+            .catch(() => {}), // 手机没空间就不存
+        )
       }
       return res
     }),

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { uploadPhoto } from '../lib/storage'
 import { haptic } from '../lib/haptic'
 import { resizeToFit } from '../lib/image'
 import { memoryDay } from '../lib/dateMemory'
@@ -59,8 +60,7 @@ function DateMemorySheet({ invite, onClose, onSaved }) {
       const paths = []
       for (const [i, p] of photos.entries()) {
         const path = `${id}/${Date.now()}-${i}.jpg`
-        const { error } = await supabase.storage.from('memories').upload(path, p.blob, { contentType: 'image/jpeg' })
-        if (error) throw error
+        await uploadPhoto('memories', path, p.blob)
         paths.push(path)
       }
       const { error: updateError } = await supabase.from('memories').update({ ...fields, photos: paths }).eq('id', id)

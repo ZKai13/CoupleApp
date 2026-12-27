@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useCachedState } from '../lib/cache'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
 import { monthSummary, statusColor, statusLabel } from '../lib/moods'
@@ -18,18 +19,18 @@ function Moods() {
   const today = todayStr()
   const thisMonth = today.slice(0, 7)
   const [month, setMonth] = useState(thisMonth)
-  const [rows, setRows] = useState([]) // 这个月所有人的状态
-  const [loadedMonth, setLoadedMonth] = useState(null) // 已经拿回来的是哪个月;和正在看的月不一样 = 还在加载,显示骨架屏
+  const [rows, setRows] = useCachedState('page:moods', []) // 这个月所有人的状态
+  const [loadedMonth, setLoadedMonth] = useCachedState('page:moodsMonth', null) // 已经拿回来的是哪个月;和正在看的月不一样 = 还在加载,显示骨架屏
   const [picked, setPicked] = useState(today) // 点中的那一天,下面显示两个人那天写的话
 
   // 自己的经期(数据库只给自己的):日历上来了的日子放一颗小水滴,预测的放空心水滴。
   // 还没跑 periods.sql 时拿不到,就当作没有
-  const [periods, setPeriods] = useState([])
+  const [periods, setPeriods] = useCachedState('page:moodsPeriods', [], { memoryOnly: true })
   useEffect(() => {
     supabase
       .from('periods')
       .select('id, start_on, end_on')
-      .then(({ data }) => setPeriods(data ?? []))
+      .then(({ data }) => data && setPeriods(data))
   }, [])
   const periodInfo = periodSummary(periods, today)
 
@@ -44,7 +45,8 @@ function Moods() {
         .gte('day', `${month}-01`)
         .lte('day', `${month}-${String(last).padStart(2, '0')}`)
         .then(({ data }) => {
-          setRows(data ?? [])
+          // 拿不到就留着这个月原本有的
+          setRows((old) => data ?? old.filter((r) => r.day.startsWith(month)))
           setLoadedMonth(month)
         })
     }

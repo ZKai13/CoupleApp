@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useCachedList } from '../lib/cache'
 import { haptic } from '../lib/haptic'
 import { useProfile } from '../lib/ProfileContext'
 import { useSignedUrls } from '../lib/storage'
@@ -38,8 +39,8 @@ function Icon({ d, size = 28 }) {
 
 function Shopping() {
   const { user, partner, partnerName, getProfile } = useProfile()
-  const [items, setItems] = useState([])
-  const [loaded, setLoaded] = useState(false) // 第一次拿清单回来了没(还没回来就显示骨架屏)
+  // 换页再回来,先显示上次的清单,新的在背景拿;loaded = 有东西可以显示了没(没有就显示骨架屏)
+  const [items, setItems, loaded, setLoaded] = useCachedList('page:shopping')
   const [error, setError] = useState('')
   const [tab, setTab] = useState('together') // together / mine / theirs
   const tabsRef = useSwapIn(tab)

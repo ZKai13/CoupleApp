@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { IDEA_KINDS, drawIdea } from '../lib/dateIdeas'
 import Sheet from '../components/Sheet'
 import { supabase } from '../lib/supabase'
+import { useCachedList } from '../lib/cache'
 import { useProfile } from '../lib/ProfileContext'
 import { toDateStr, today } from '../lib/dates'
 import Avatar from '../components/Avatar'
@@ -21,8 +22,8 @@ const emptyStep = () => ({ time: '', text: '' })
 
 function Dates() {
   const { user, getProfile, partnerName } = useProfile()
-  const [items, setItems] = useState([])
-  const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
+  // 换页再回来,先显示上次的清单,新的在背景拿;loaded = 有东西可以显示了没(没有就显示骨架屏)
+  const [items, setItems, loaded, setLoaded] = useCachedList('page:dates')
   const [error, setError] = useState('')
   const [viewingId, setViewingId] = useState(null) // 正在看(回应)对方发来的哪一个
 

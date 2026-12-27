@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useCachedList } from '../lib/cache'
 import { takeMemory } from '../lib/memoryHandoff'
 import { resizeToFit } from '../lib/image'
-import { useSignedUrls } from '../lib/storage'
+import { removePhotos, uploadPhoto, usePhotos } from '../lib/storage'
 import TopNav from '../components/TopNav'
 // 空状态、页面留白沿用购物清单;面板里的按钮、全屏看图沿用心愿清单
 import './Shopping.css'
@@ -51,8 +52,8 @@ const monthTitle = (month) => {
 }
 
 function Memories() {
-  const [items, setItems] = useState([])
-  const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
+  // 换页再回来,先显示上次的清单,新的在背景拿;loaded = 有东西可以显示了没(没有就显示骨架屏)
+  const [items, setItems, loaded, setLoaded] = useCachedList('page:memories')
   // 刚新增的那一项:从小一点长出来(打开页面时原本就有的不动)
   useEnterAnimation(items, loaded, 'mem-')
   const [error, setError] = useState('')
@@ -81,8 +82,8 @@ function Memories() {
   const [viewer, setViewer] = useState(null) // 全屏看图:{ urls, index }
   const fileInput = useRef(null)
   const viewerRef = useRef(null)
-  // 照片放在私人存储桶,每张都要领"临时门票"网址才能显示:{ 路径: 网址 }
-  const photoUrls = useSignedUrls('memories', items.flatMap((item) => item.photos))
+  // 照片放在私人存储桶,每张都要领"临时门票"网址才能显示:{ 路径: 网址 }。格子里用小图,全屏才用原图
+  const { full: photoUrls, thumb: thumbUrls } = usePhotos('memories', items.flatMap((item) => item.photos))
 
   async function loadItems() {
     const { data, error } = await supabase
@@ -138,7 +139,7 @@ function Memories() {
     setDate(item?.happened_on ?? todayStr())
     setDescription(item?.description ?? '')
     setTag(item?.tag ?? null)
-    setPhotos((item?.photos ?? []).map((path) => ({ path, url: photoUrls[path] })))
+    setPhotos((item?.photos ?? []).map((path) => ({ path, url: thumbUrls[path] })))
     setSheetError('')
     setConfirmDelete(false)
   }
@@ -218,8 +219,7 @@ function Memories() {
           continue
         }
         const path = `${id}/${Date.now()}-${paths.length}.jpg`
-        const { error } = await supabase.storage.from('memories').upload(path, p.blob, { contentType: 'image/jpeg' })
-        if (error) throw error
+        await uploadPhoto('memories', path, p.blob)
         paths.push(path)
       }
 
@@ -228,7 +228,7 @@ function Memories() {
 
       // 被移除的照片从存储桶删掉;删不掉也不影响显示
       const removed = (editing.photos ?? []).filter((path) => !paths.includes(path))
-      if (removed.length) supabase.storage.from('memories').remove(removed)
+      removePhotos('memories', removed)
 
       closeSheet()
       loadItems()
@@ -250,7 +250,7 @@ function Memories() {
       setSheetError(error.message)
       return
     }
-    if (editing.photos?.length) supabase.storage.from('memories').remove(editing.photos)
+    removePhotos('memories', editing.photos ?? [])
     const id = editing.id
     setViewingId(null)
     closeSheet()
@@ -360,7 +360,7 @@ function Memories() {
                     onClick={() => setViewingId(item.id)}
                     aria-label={`${dayLabel(item.happened_on)} ${item.title}`}
                   >
-                    {item.photos.length > 0 && <img src={photoUrls[item.photos[0]]} alt="" loading="lazy" decoding="async" />}
+                    {item.photos.length > 0 && <img src={thumbUrls[item.photos[0]]} alt="" loading="lazy" decoding="async" />}
                     {item.photos.length > 1 && <span className="mem-count">{item.photos.length}</span>}
                     <span className="mem-tile-label">
                       <span className="mem-tile-date">{item.happened_on.slice(5).replace('-', '/')}</span>
@@ -413,7 +413,7 @@ function Memories() {
                   onClick={() => setViewer({ urls: viewing.photos.map((p) => photoUrls[p]), index: i })}
                   aria-label="查看大图"
                 >
-                  <img src={photoUrls[path]} alt="" loading="lazy" decoding="async" />
+                  <img src={(viewing.photos.length === 1 ? photoUrls : thumbUrls)[path]} alt="" loading="lazy" decoding="async" />
                 </button>
               ))}
             </div>

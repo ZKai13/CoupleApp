@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useCachedState } from '../lib/cache'
 import { useRealtime } from '../lib/useRealtime'
 import { haptic } from '../lib/haptic'
 import { vanish } from '../lib/vanish'
@@ -32,10 +33,13 @@ const niceDay = (str) => {
   return `${d.getMonth() + 1} 月 ${d.getDate()} 日 · 星期${'日一二三四五六'[d.getDay()]}`
 }
 
+// 只留在内存,不写进手机
+const PRIVATE = { memoryOnly: true }
+
 function Moon() {
   const today = todayStr()
-  const [moons, setMoons] = useState(null) // null = 还在拿
-  const [periods, setPeriods] = useState([]) // 算容易怀孕的日子用(自己的,没有就用对方分享的)
+  const [moons, setMoons] = useCachedState('page:moons', null, PRIVATE) // null = 还在拿
+  const [periods, setPeriods] = useCachedState('page:moonPeriods', [], PRIVATE) // 算容易怀孕的日子用(自己的,没有就用对方分享的)
   const [error, setError] = useState('')
   const [revealed, setRevealed] = useState(false) // 打开先模糊,点一下才显示
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -45,7 +49,6 @@ function Moon() {
     const { data, error } = await supabase.from('moons').select('*').order('day', { ascending: false }).order('created_at', { ascending: false })
     if (error) {
       setError('还没设置好:要先在 Supabase 运行 supabase/moons.sql')
-      setMoons([])
       return
     }
     setError('')
@@ -99,7 +102,7 @@ function Moon() {
 
       <div className={`moon-content${revealed ? '' : ' is-veiled'}`} aria-hidden={!revealed}>
         {moons === null ? (
-          <SkeletonRows count={3} height={64} />
+          !error && <SkeletonRows count={3} height={64} />
         ) : (
           <>
             {/* 三个数字 */}

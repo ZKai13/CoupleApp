@@ -37,6 +37,13 @@
 - 下次见面:`src/components/MeetCountdown.jsx`(首页 + 日历页)、`src/lib/meet.js`、`supabase/meetups.sql`;他们平常周末不见面
 - 用户说过:健身页和「一起吃一起看」的样子是他要的,不要再提议改
 
+### 最新:换页和照片变快(2026-12-27)
+- 新页面拿资料:一张清单用 `useCachedList('page:名字')`,其他用 `useCachedState`;比较私人的加 `{ memoryOnly: true }`。拿不到资料时不要 set 成空的,不然会盖掉上次的内容
+- 新的照片功能:上传 `uploadPhoto`、删除 `removePhotos`、显示 `usePhotos`(`thumb` 给列表,`full` 给全屏),都在 `src/lib/storage.js`。小图是 `原图.thumb.jpg`,旧照片由上传的人的手机在背景补,每次打开最多 12 张
+- 照片存在手机上:`public/sw.js` 的 `photos-v1`。会被覆盖的照片,路径后面一定要带 `?v=版本`
+- 测试:`e2e/speed.spec.js`;其他 e2e 测试都关掉 Service Worker
+- 用户看过整个 app 重新设计的画稿,决定保持现在的样子(喜欢简约),不要再提议大改
+
 ### 最新:打开 app 变快
 - `src/App.jsx`:先用手机上存的登入资料(`storedSession`)把首页画出来,凭证过期的话 Supabase 在背景换新的;没网络换不到也不踢回登入页(`e2e/startup.spec.js` 测)
 - `public/sw.js`:网页本身(index.html)先用手机上存的、背景下载新的 → 发布新版本后要"再打开一次"才是新版本;新版本的页面文件下载失败会自动重新载入一次(`src/main.jsx` 的 `vite:preloadError`)

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useCachedState } from '../lib/cache'
 import { useRealtime } from '../lib/useRealtime'
 import { useProfile } from '../lib/ProfileContext'
 import { EVENT_KINDS, buildMonth, monthDays } from '../lib/calendar'
@@ -26,22 +27,28 @@ function Calendar() {
   const today = todayStr()
   const [month, setMonth] = useState(today.slice(0, 7))
   const [picked, setPicked] = useState(today)
-  const [sources, setSources] = useState(null)
+  const [sources, setSources] = useCachedState('page:calendar', null)
   const [missingTable, setMissingTable] = useState(false)
   const [adding, setAdding] = useState(null) // { title, kind, start, end }
   const [error, setError] = useState('')
   const other = partnerName ?? 'ta'
 
   // 和月份无关的(纪念日、固定支出、还没到日子的信):进来拿一次就好,换月份不用再拿
-  const [fixed, setFixed] = useState({ anniversaries: [], bills: [], sealed: [] })
+  const [fixed, setFixed] = useCachedState('page:calendarFixed', { anniversaries: [], bills: [], sealed: [] })
   useEffect(() => {
-    const rows = (res) => (res.error ? [] : (res.data ?? []))
     Promise.all([
       supabase.from('anniversaries').select('id, title, date, is_main'),
       supabase.from('recurring_expenses').select('id, title, amount_cents, day_of_month'),
       supabase.rpc('sealed_letters'),
-    ]).then(([anniv, bills, sealed]) => setFixed({ anniversaries: rows(anniv), bills: rows(bills), sealed: rows(sealed) }))
-  }, [])
+    ]).then(([anniv, bills, sealed]) =>
+      // 拿不到的那一样就留着上次的
+      setFixed((old) => ({
+        anniversaries: anniv.data ?? old.anniversaries,
+        bills: bills.data ?? old.bills,
+        sealed: sealed.data ?? old.sealed,
+      })),
+    )
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 这个月的:约会、能打开的信、自己加的事
   async function load(m = month) {
@@ -51,14 +58,21 @@ function Calendar() {
     const [y, mm] = m.split('-').map(Number)
     const startTs = new Date(y, mm - 1, 1).toISOString()
     const endTs = new Date(y, mm, 1).toISOString()
-    const rows = (res) => (res.error ? [] : (res.data ?? []))
     const [dates, letters, events] = await Promise.all([
       supabase.from('date_invites').select('id, title, starts_at, status').gte('starts_at', startTs).lt('starts_at', endTs),
       supabase.from('letters').select('id, from_user, to_user, open_on').gte('open_on', first).lte('open_on', last),
       supabase.from('calendar_events').select('*').lte('start_day', last).gte('end_day', first),
     ])
     setMissingTable(Boolean(events.error))
-    setSources({ month: m, dates: rows(dates), letters: rows(letters), events: rows(events) })
+    setSources((old) => {
+      const last = old?.month === m ? old : {} // 拿不到就留着这个月上次的
+      return {
+        month: m,
+        dates: dates.data ?? last.dates ?? [],
+        letters: letters.data ?? last.letters ?? [],
+        events: events.data ?? last.events ?? [],
+      }
+    })
   }
 
   useRealtime('calendar', ['calendar_events'], () => load(month), [month])

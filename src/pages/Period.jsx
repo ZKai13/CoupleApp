@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useCachedState } from '../lib/cache'
 import { useRealtime } from '../lib/useRealtime'
 import { useProfile } from '../lib/ProfileContext'
 import { haptic } from '../lib/haptic'
@@ -58,21 +59,24 @@ function CycleRing({ summary, children }) {
   )
 }
 
+// 经期只留在内存,不写进手机
+const PRIVATE = { memoryOnly: true }
+
 // 经期:记哪天来、哪天结束,每天的量和感觉;算出平均周期,预测下次。
 // 只有自己看得到(supabase/periods.sql 的规则);对方只看得到"今天、勾了让 ta 知道"的那一天
 function Period() {
   const { user, partner, partnerName } = useProfile()
   const today = todayStr()
-  const [periods, setPeriods] = useState(null) // null = 还在拿
-  const [logs, setLogs] = useState([])
+  const [periods, setPeriods] = useCachedState('page:periods', null, PRIVATE) // null = 还在拿
+  const [logs, setLogs] = useCachedState('page:periodLogs', [], PRIVATE)
   const [loadError, setLoadError] = useState('')
   const [month, setMonth] = useState(today.slice(0, 7))
   const [sheet, setSheet] = useState(null) // { kind: 'log', day, flow, symptoms, share } | { kind: 'period', period?, start, end }
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   // 让对方看到:我的三个开关;对方的开关和 ta 分享给我的(supabase/period_sharing.sql)
-  const [sharing, setSharing] = useState(null) // null = 还没跑 SQL / 还没拿到
-  const [theirs, setTheirs] = useState(null) // { share, periods, logs };null = 对方没设置过分享
+  const [sharing, setSharing] = useCachedState('page:periodSharing', null, PRIVATE) // null = 还没跑 SQL / 还没拿到
+  const [theirs, setTheirs] = useCachedState('page:periodTheirs', null, PRIVATE) // { share, periods, logs };null = 对方没设置过分享
   const [view, setView] = useState(null) // 'mine' | 'theirs';null = 自动(自己没记录、对方有分享 → 看对方的)
 
   async function loadSharing() {
@@ -124,7 +128,6 @@ function Period() {
     ])
     if (p.error || l.error) {
       setLoadError('还没设置好:要先在 Supabase 运行 supabase/periods.sql')
-      setPeriods([])
       return
     }
     setLoadError('')
@@ -254,7 +257,7 @@ function Period() {
 
       {/* 最上面:周期圆环 + 中间的大数字 */}
       <CycleRing summary={summary}>
-        {periods === null ? (
+        {periods === null && !loadError ? (
           <span className="skeleton period-big-skeleton" aria-hidden="true" />
         ) : summary.current ? (
           <>

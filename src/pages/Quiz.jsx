@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useCachedState } from '../lib/cache'
 import { useRealtime } from '../lib/useRealtime'
 import { monthDayLabel } from '../lib/dates'
 import { useProfile } from '../lib/ProfileContext'
@@ -117,9 +118,9 @@ function Reveal({ round, me, them, score: s, other, onClose }) {
 // 默契小测验
 function Quiz() {
   const { user, partner, partnerName } = useProfile()
-  const [rounds, setRounds] = useState(null)
-  const [status, setStatus] = useState([]) // 每一轮谁答了:[{ round_id, user_id }]
-  const [answers, setAnswers] = useState([]) // 看得到的答案(自己的 + 自己答完了的那几轮对方的)
+  const [rounds, setRounds] = useCachedState('page:quiz', null)
+  const [status, setStatus] = useCachedState('page:quizStatus', []) // 每一轮谁答了:[{ round_id, user_id }]
+  const [answers, setAnswers] = useCachedState('page:quizAnswers', []) // 看得到的答案(自己的 + 自己答完了的那几轮对方的)
   const [loadError, setLoadError] = useState('')
   const [playing, setPlaying] = useState(null)
   const [revealing, setRevealing] = useState(null)
@@ -133,7 +134,6 @@ function Quiz() {
     ])
     if (r.error || s.error || a.error) {
       setLoadError('还没设置好:要先在 Supabase 运行 supabase/quiz.sql')
-      setRounds([])
       return
     }
     setLoadError('')
@@ -188,7 +188,7 @@ function Quiz() {
       {loadError && <p className="quiz-error">{loadError}</p>}
 
       {rounds === null ? (
-        <SkeletonRows count={2} height={120} />
+        !loadError && <SkeletonRows count={2} height={120} />
       ) : (
         <>
           {/* 默契度:印章里写着百分比 */}
