@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useCachedList } from '../lib/cache'
 import { parseDate, toDateStr, today } from '../lib/dates'
 import { storyTimeline } from '../lib/story'
 import { useProfile } from '../lib/ProfileContext'
@@ -14,8 +15,8 @@ import { useCountUp, useEnterAnimation } from '../lib/motion'
 
 function Anniversary() {
   const { getProfile } = useProfile()
-  const [items, setItems] = useState([])
-  const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
+  // 换页再回来,先显示上次的清单,新的在背景拿;loaded = 有东西可以显示了没(没有就显示骨架屏)
+  const [items, setItems, loaded, setLoaded] = useCachedList('page:anniversary')
   // 刚新增的那一项:从小一点长出来(打开页面时原本就有的不动)
   useEnterAnimation(items, loaded, 'anniv-')
   const [error, setError] = useState('')

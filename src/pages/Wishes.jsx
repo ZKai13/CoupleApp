@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useCachedList, useCachedState } from '../lib/cache'
 import { haptic } from '../lib/haptic'
 import { useProfile } from '../lib/ProfileContext'
 import { vanish } from '../lib/vanish'
@@ -29,8 +30,8 @@ const waitedDays = (from, to) => Math.max(0, Math.round((new Date(to) - new Date
 function Wishes() {
   const { user, partner, partnerName, getProfile } = useProfile()
   const [stampingId, setStampingId] = useState(null) // 正在盖"实现了"印章的那一个
-  const [items, setItems] = useState([])
-  const [loaded, setLoaded] = useState(false)
+  // 换页再回来,先显示上次的清单,新的在背景拿;loaded = 有东西可以显示了没(没有就显示骨架屏)
+  const [items, setItems, loaded, setLoaded] = useCachedList('page:wishes')
   // 刚新增的那一项:从小一点长出来(打开页面时原本就有的不动)
   useEnterAnimation(items, loaded, 'wish-')
   const [error, setError] = useState('')
@@ -43,7 +44,7 @@ function Wishes() {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [saving, setSaving] = useState(false)
   const [sheetError, setSheetError] = useState('')
-  const [comments, setComments] = useState([]) // 所有心愿的留言(按时间先后)
+  const [comments, setComments] = useCachedState('page:wishComments', []) // 所有心愿的留言(按时间先后)
   const [viewingId, setViewingId] = useState(null) // 正在看哪一个心愿(打开留言面板)
   const [draft, setDraft] = useState('') // 正在写的留言
   const [sending, setSending] = useState(false)

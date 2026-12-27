@@ -8,7 +8,7 @@ import { FLOWS } from '../lib/periods'
 import { builtinQuestion } from '../lib/questions'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
-import { useSignedUrls } from '../lib/storage'
+import { usePhotos } from '../lib/storage'
 import { useMissYou } from '../lib/missYou'
 import { useCachedState } from '../lib/cache'
 import { handoffPhoto } from '../lib/photoHandoff'
@@ -41,7 +41,7 @@ function Home() {
   const [items, setItems] = useCachedState('home:items', null) // null = 还在加载
   const [onThisDay, setOnThisDay] = useCachedState('home:onThisDay', [], DAILY) // 往年的今天发生过的回忆
   // 那年今天的封面照片(私人存储桶,要领临时网址)
-  const coverUrls = useSignedUrls('memories', onThisDay.flatMap((m) => m.photos.slice(0, 1)))
+  const { thumb: coverUrls } = usePhotos('memories', onThisDay.flatMap((m) => m.photos.slice(0, 1)))
   const [dates, setDates] = useCachedState('home:dates', []) // 答应了、还没到的约会,放进情侣卡"接下来的日子"
   const [question, setQuestion] = useCachedState('home:question', null, DAILY) // 今日一问:{ text, answered: 今天答了的人 };null = 还在加载,false = 没拿到
   const missYou = useMissYou(user.id) // 想你按钮:今天各点了几次

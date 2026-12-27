@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useCachedState } from '../lib/cache'
 import { haptic } from '../lib/haptic'
 import { useRealtime } from '../lib/useRealtime'
 import { monthDayLabel } from '../lib/dates'
@@ -78,10 +79,10 @@ function SplitRing({ size, stroke, me, them, label, children }) {
 // 一起存钱:定目标,两个人各自存进去,进度条上看得到谁存了多少
 function Savings() {
   const { user, partnerName, getProfile } = useProfile()
-  const [goals, setGoals] = useState(null) // null = 还在加载
+  const [goals, setGoals] = useCachedState('page:savings', null) // null = 还在加载
   // 刚新增的那一项:从小一点长出来(打开页面时原本就有的不动)
   useEnterAnimation(goals ?? [], goals !== null, 'goal-')
-  const [deposits, setDeposits] = useState([])
+  const [deposits, setDeposits] = useCachedState('page:deposits', [])
   const [loadError, setLoadError] = useState('')
   // 面板:{ kind: 'goal'(新增/改目标)| 'deposit'(存一笔)| 'detail'(看记录), goal }
   const [sheet, setSheet] = useState(null)
@@ -98,7 +99,6 @@ function Savings() {
     ])
     if (g.error || d.error) {
       setLoadError('还没设置好:要先在 Supabase 运行 supabase/savings.sql')
-      setGoals([])
       return
     }
     setLoadError('')
@@ -310,7 +310,7 @@ function Savings() {
       {loadError && <p className="savings-error">{loadError}</p>}
 
       {goals === null ? (
-        <SkeletonRows count={2} height={150} className="savings-skeleton" />
+        !loadError && <SkeletonRows count={2} height={150} className="savings-skeleton" />
       ) : goals.length === 0 ? (
         !loadError && (
           <div className="gfx-empty">

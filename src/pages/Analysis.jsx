@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useCachedList } from '../lib/cache'
 import { shiftMonth } from '../lib/dates'
 import { useProfile } from '../lib/ProfileContext'
 import { CATEGORIES } from '../lib/categories'
@@ -40,8 +41,7 @@ const GAP = 2 // 相邻两块之间留 2 的空隙(用页面底色隔开,不画�
 
 function Analysis() {
   const { user } = useProfile()
-  const [rows, setRows] = useState([])
-  const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
+  const [rows, setRows, loaded, setLoaded] = useCachedList('page:analysis', { memoryOnly: true }) // loaded = 有东西可以显示了没
   const [tab, setTab] = useState('shared') // 'shared' = 我们的,'mine' = 我的(私人)
   const [month, setMonth] = useState(thisMonth())
   const [picked, setPicked] = useState(null) // 点中了环形图里的哪一块:分类的 value,或灰色那块 'rest'(null = 没点)

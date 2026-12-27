@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useCachedState } from '../lib/cache'
 import { useRealtime } from '../lib/useRealtime'
 import { useProfile } from '../lib/ProfileContext'
 import { daysBetween, formatDate, parseDate, toDateStr, today, todayStr } from '../lib/dates'
@@ -75,13 +76,16 @@ function LetterView({ letter, fromName, toName, animate, onClose, onDelete }) {
   )
 }
 
+// 信的内容只留在内存,不写进手机
+const PRIVATE = { memoryOnly: true }
+
 // 时光胶囊
 function Letters() {
   const { user, partner, partnerName, displayName, getProfile } = useProfile()
   const [tab, setTab] = useState('in')
-  const [sealed, setSealed] = useState(null) // 收到的、还没到日子的(只有信封)
-  const [letters, setLetters] = useState([]) // 看得到内容的:我写的 + 收到而且到日子了的
-  const [mainDate, setMainDate] = useState(null)
+  const [sealed, setSealed] = useCachedState('page:sealed', null, PRIVATE) // 收到的、还没到日子的(只有信封)
+  const [letters, setLetters] = useCachedState('page:letters', [], PRIVATE) // 看得到内容的:我写的 + 收到而且到日子了的
+  const [mainDate, setMainDate] = useCachedState('page:mainDate', null)
   const [loadError, setLoadError] = useState('')
   const [reading, setReading] = useState(null) // { letter, animate }
   const [writing, setWriting] = useState(null) // { to, body, openOn }
@@ -96,7 +100,6 @@ function Letters() {
     ])
     if (s.error || l.error) {
       setLoadError('还没设置好:要先在 Supabase 运行 supabase/letters.sql')
-      setSealed([])
       return
     }
     setLoadError('')
@@ -181,7 +184,7 @@ function Letters() {
       {loadError && <p className="letters-error">{loadError}</p>}
 
       {sealed === null ? (
-        <SkeletonRows count={3} height={88} />
+        !loadError && <SkeletonRows count={3} height={88} />
       ) : list.length === 0 ? (
         !loadError && (
           <div className="gfx-empty">

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useCachedState } from '../lib/cache'
 import { useProfile } from '../lib/ProfileContext'
 import { dayHeading, parseDate, toDateStr, todayStr } from '../lib/dates'
 import { builtinQuestion } from '../lib/questions'
@@ -15,11 +16,11 @@ function Question() {
   const { user, profile, partner, displayName, partnerName, getProfile } = useProfile()
   const today = todayStr()
   const [day, setDay] = useState(today) // 正在看哪一天的题(点"以前的问题"可以换)
-  const [question, setQuestion] = useState(null)
-  const [loadedDay, setLoadedDay] = useState(null) // 已经拿回来的是哪一天;和正在看的那天不一样 = 还在加载,显示骨架屏
-  const [answers, setAnswers] = useState([]) // 这天看得到的回答(对方的要自己答了才拿得到)
-  const [status, setStatus] = useState([]) // 最近 60 天谁答了:[{ day, user_id }],只有"谁",没有内容
-  const [history, setHistory] = useState([]) // 以前的题
+  const [question, setQuestion] = useCachedState('page:question', null)
+  const [loadedDay, setLoadedDay] = useCachedState('page:questionDay', null) // 已经拿回来的是哪一天;和正在看的那天不一样 = 还在加载,显示骨架屏
+  const [answers, setAnswers] = useCachedState('page:answers', []) // 这天看得到的回答(对方的要自己答了才拿得到)
+  const [status, setStatus] = useCachedState('page:answerStatus', []) // 最近 60 天谁答了:[{ day, user_id }],只有"谁",没有内容
+  const [history, setHistory] = useCachedState('page:questions', []) // 以前的题
   const [draft, setDraft] = useState('')
   const [editingAnswer, setEditingAnswer] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -31,6 +32,10 @@ function Question() {
   const [queue, setQueue] = useState([]) // 我出的、还在排队的题
   const [askError, setAskError] = useState('')
 
+  const shownDay = useRef(loadedDay) // 画面上的题是哪一天的
+  useEffect(() => {
+    shownDay.current = loadedDay
+  })
   const load = useCallback(async () => {
     const since = parseDate(today)
     since.setDate(since.getDate() - 60)
@@ -47,10 +52,16 @@ function Question() {
     ])
 
     // 不管成功失败都算"这天加载完了",出错时骨架屏才不会一直闪
+    const otherDay = shownDay.current !== day
     setLoadedDay(day)
     const failed = results.find((r) => r.error)
     if (failed) {
       setError(failed.error.message)
+      // 换到这一天却拿不到:不要留着另一天的题和答案
+      if (otherDay) {
+        setQuestion(null)
+        setAnswers([])
+      }
       return
     }
     const [q, a, s, h] = results
@@ -60,7 +71,7 @@ function Question() {
     setAnswers(a.data ?? [])
     setStatus(s.data ?? [])
     setHistory(h.data ?? [])
-  }, [day, today])
+  }, [day, today]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     load()

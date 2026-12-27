@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
+import { useCachedList } from '../lib/cache'
 import { useProfile } from '../lib/ProfileContext'
 import { resizeToFit } from '../lib/image'
 import { parseDate } from '../lib/dates'
@@ -56,8 +57,8 @@ const photoKey = (item) => `${photoPath(item.id)}?v=${item.photo_url.split('?v='
 
 function Wishlist() {
   const { getProfile } = useProfile()
-  const [items, setItems] = useState([])
-  const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
+  // 换页再回来,先显示上次的清单,新的在背景拿;loaded = 有东西可以显示了没(没有就显示骨架屏)
+  const [items, setItems, loaded, setLoaded] = useCachedList('page:wishlist')
   // 刚新增的那一项:从小一点长出来(打开页面时原本就有的不动)
   useEnterAnimation(items, loaded, 'wish-')
   // 每张照片能打开的临时网址:{ photoKey: 网址 }

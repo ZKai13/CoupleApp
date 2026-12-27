@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useCachedState } from '../lib/cache'
 import { useRealtime } from '../lib/useRealtime'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
-import { useSignedUrls } from '../lib/storage'
+import { removePhotos, usePhotos } from '../lib/storage'
 import { dayHeading, shiftMonth, timeLabel, todayStr } from '../lib/dates'
 import { vanish } from '../lib/vanish'
 import TopNav from '../components/TopNav'
@@ -18,7 +19,9 @@ function DailyPhotos() {
   const { user, partner, getProfile } = useProfile()
   const today = todayStr()
   const [month, setMonth] = useState(today.slice(0, 7))
-  const [rows, setRows] = useState(null) // 这个月的照片;null = 还在拿
+  // 拿回来的是哪个月的、有哪些;和正在看的月不一样 = 还在拿(rows 是 null,显示骨架屏)
+  const [page, setPage] = useCachedState('page:daily', null)
+  const rows = page?.month === month ? page.rows : null
   const [error, setError] = useState('')
   const [pickedDay, setPickedDay] = useState(null)
   const [slide, setSlide] = useState(0) // 刚刚往哪边翻:-1 = 上个月(从左边进来),1 = 下个月(从右边进来)
@@ -34,18 +37,17 @@ function DailyPhotos() {
       .lte('day', `${month}-${String(daysInMonth).padStart(2, '0')}`)
       .then(({ data, error }) => {
         if (error) setError('还没设置好:要先在 Supabase 运行 supabase/daily_photos.sql')
-        setRows(data ?? [])
+        setPage((old) => ({ month, rows: data ?? (old?.month === month ? old.rows : []) }))
       })
   }
   useRealtime('daily_photos_page', ['daily_photos'], load, [month])
 
   function changeMonth(delta) {
     setSlide(delta)
-    setRows(null)
     setMonth(shiftMonth(month, delta))
   }
 
-  const urls = useSignedUrls('daily', (rows ?? []).map((r) => r.path))
+  const urls = usePhotos('daily', (rows ?? []).map((r) => r.path), { mine: (path) => path.startsWith(`${user.id}/`) })
 
   // 按天整理:{ '2026-11-19': { left, right } }
   const leftId = LEFT_USER_ID
@@ -59,8 +61,8 @@ function DailyPhotos() {
   async function remove(photo) {
     const { error } = await supabase.from('daily_photos').delete().eq('id', photo.id)
     if (error) return setError(error.message)
-    supabase.storage.from('daily').remove([photo.path])
-    await vanish(`daily-${photo.id}`, () => setRows((list) => list.filter((r) => r.id !== photo.id)))
+    removePhotos('daily', [photo.path])
+    await vanish(`daily-${photo.id}`, () => setPage((old) => ({ ...old, rows: old.rows.filter((r) => r.id !== photo.id) })))
   }
 
   const picked = pickedDay ? byDay[pickedDay] : null
@@ -126,7 +128,7 @@ function DailyPhotos() {
                 ].map(([id, photo], k) =>
                   photo ? (
                     <span key={photo.id} className={`daily-polaroid is-${k ? 'right' : 'left'}`} data-vanish={`daily-${photo.id}`}>
-                      <span className="daily-polaroid-img">{urls[photo.path] && <img src={urls[photo.path]} alt="" loading="lazy" />}</span>
+                      <span className="daily-polaroid-img">{urls.thumb[photo.path] && <img src={urls.thumb[photo.path]} alt="" loading="lazy" />}</span>
                       <span className="daily-polaroid-caption">{photo.caption || getProfile(id)?.name}</span>
                     </span>
                   ) : (
@@ -158,7 +160,7 @@ function DailyPhotos() {
             .filter(([, photo]) => photo)
             .map(([id, photo]) => (
               <figure key={photo.id} className="daily-day-photo">
-                <img className="daily-viewer-img" src={urls[photo.path]} alt="" />
+                <img className="daily-viewer-img" src={urls.full[photo.path]} alt="" />
                 <figcaption className="daily-viewer-meta">
                   {photo.caption && <span className="daily-viewer-caption">{photo.caption}</span>}
                   <span className="daily-muted">

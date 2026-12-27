@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useCachedList } from '../lib/cache'
 import { useProfile } from '../lib/ProfileContext'
 import { dayLabel } from '../lib/dates'
 import Avatar from '../components/Avatar'
@@ -12,8 +13,8 @@ import Sheet from '../components/Sheet'
 
 function Feedback() {
   const { user, getProfile } = useProfile()
-  const [items, setItems] = useState([])
-  const [loaded, setLoaded] = useState(false) // 第一次拿回来了没(还没回来就显示骨架屏)
+  // 换页再回来,先显示上次的清单,新的在背景拿;loaded = 有东西可以显示了没(没有就显示骨架屏)
+  const [items, setItems, loaded, setLoaded] = useCachedList('page:feedback')
   const [text, setText] = useState('')
   const [adding, setAdding] = useState(false) // 写意见的面板开了没
   const [error, setError] = useState('')

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
+import { useCachedState } from '../lib/cache'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
 import { PARTS, partCounts, partsLabel, stalePart, thisWeek, weekStreak } from '../lib/workouts'
 import { dayHeading, shiftMonth, toDateStr, todayStr } from '../lib/dates'
 import { resizeToFit } from '../lib/image'
-import { useSignedUrls } from '../lib/storage'
+import { removePhotos, uploadPhoto, usePhotos } from '../lib/storage'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import SkeletonRows from '../components/SkeletonRows'
@@ -32,14 +33,15 @@ function Fitness() {
   const today = todayStr()
   const thisMonth = today.slice(0, 7)
   const [month, setMonth] = useState(thisMonth)
-  const [rows, setRows] = useState([]) // 这个月两个人的打卡(带着加油)
-  const [loadedMonth, setLoadedMonth] = useState(null) // 已经拿回来的是哪个月;和正在看的月不一样 = 还在加载
+  const [rows, setRows] = useCachedState('page:fitness', []) // 这个月两个人的打卡(带着加油)
+  const [loadedMonth, setLoadedMonth] = useCachedState('page:fitnessMonth', null) // 已经拿回来的是哪个月;和正在看的月不一样 = 还在加载
+  const [synced, setSynced] = useState(false) // 这次进来以后,最新的资料拿回来了没
   const [error, setError] = useState('')
   const [picked, setPicked] = useState(today) // 点中的那一天
   const [whose, setWhose] = useState('me') // 'me' = 我的,'us' = 我们一起,'them' = 对方的
   // 换分页:白色底块滑过去,下面的内容淡进来
   const tabsRef = useSwapIn(whose)
-  const [history, setHistory] = useState([]) // 最近 120 天两个人练过的日子和部位(算连续几周、最久没练的部位)
+  const [history, setHistory] = useCachedState('page:fitnessHistory', []) // 最近 120 天两个人练过的日子和部位(算连续几周、最久没练的部位)
 
   // 打卡面板:editing = { day, workout }(workout 是那天已经有的打卡,没有就是 undefined);null = 面板没开
   const [editing, setEditing] = useState(null)
@@ -71,13 +73,14 @@ function Fitness() {
         .lte('day', `${month}-${String(last).padStart(2, '0')}`),
       supabase.from('workouts').select('user_id, day, parts').gte('day', toDateStr(since)),
     ])
-    setHistory(historyRes.data ?? [])
+    if (historyRes.data) setHistory(historyRes.data)
     if (monthRes.error) setError(monthRes.error.message)
     else {
       setError('')
       setRows(monthRes.data)
     }
     setLoadedMonth(month)
+    setSynced(true)
   }
 
   useEffect(() => {
@@ -93,8 +96,10 @@ function Fitness() {
     return () => supabase.removeChannel(channel)
   }, [month])
 
-  // 照片放在私人存储桶,每张都要领"临时门票"网址才能显示:{ 路径: 网址 }
-  const photoUrls = useSignedUrls('workouts', rows.flatMap((row) => row.photos ?? []))
+  // 照片放在私人存储桶,每张都要领"临时门票"网址才能显示:{ 路径: 网址 }。格子里用小图,全屏才用原图
+  const { full: photoUrls, thumb: thumbUrls } = usePhotos('workouts', rows.flatMap((row) => row.photos ?? []), {
+    mine: (path) => path.startsWith(`${user.id}/`),
+  })
 
   // 打开全屏后,直接滑到点的那一张
   useEffect(() => {
@@ -130,8 +135,9 @@ function Fitness() {
     list.forEach((p) => p.blob && URL.revokeObjectURL(p.url))
   }
 
-  // 首页快捷入口「健身打卡」:直接打开今天的打卡面板
-  useQuickAction(loadedMonth !== null, () => openSheet(today))
+  // 首页快捷入口「健身打卡」:直接打开今天的打卡面板。
+  // 要等最新的资料:用旧的话可能不知道今天已经打过卡,一存就把原本的盖掉
+  useQuickAction(synced, () => openSheet(today))
 
   function openSheet(day) {
     const workout = workoutOf(day, user.id)
@@ -139,7 +145,7 @@ function Fitness() {
     setEditing({ day, workout })
     setParts(workout?.parts ?? [])
     setNote(workout?.note ?? '')
-    setPhotos((workout?.photos ?? []).map((path) => ({ path, url: photoUrls[path] })))
+    setPhotos((workout?.photos ?? []).map((path) => ({ path, url: thumbUrls[path] })))
     setConfirmDelete(false)
     setFormError('')
   }
@@ -192,8 +198,7 @@ function Fitness() {
           continue
         }
         const path = `${user.id}/${editing.day}-${Date.now()}-${paths.length}.jpg`
-        const { error } = await supabase.storage.from('workouts').upload(path, p.blob, { contentType: 'image/jpeg' })
-        if (error) throw error
+        await uploadPhoto('workouts', path, p.blob)
         paths.push(path)
       }
 
@@ -208,7 +213,7 @@ function Fitness() {
 
       // 被移除的照片从存储桶删掉;删不掉也不影响显示
       const removed = (editing.workout?.photos ?? []).filter((path) => !paths.includes(path))
-      if (removed.length) supabase.storage.from('workouts').remove(removed)
+      removePhotos('workouts', removed)
 
       closeSheet()
       load()
@@ -228,7 +233,7 @@ function Fitness() {
     const { error } = await supabase.from('workouts').delete().eq('id', id)
     if (error) setFormError(error.message)
     else {
-      if (editing.workout.photos?.length) supabase.storage.from('workouts').remove(editing.workout.photos)
+      removePhotos('workouts', editing.workout.photos ?? [])
       closeSheet()
       // 那天练了什么、照片、加油一起慢慢模糊消失,变回"还没练";下面的统计滑上来
       await vanish(`workout-${id}`, () => setRows((list) => list.filter((w) => w.id !== id)))
@@ -285,7 +290,7 @@ function Fitness() {
                   onClick={() => setViewer({ urls: workout.photos.map((x) => photoUrls[x]), index: i })}
                   aria-label="查看大图"
                 >
-                  <img src={photoUrls[path]} alt="" loading="lazy" />
+                  <img src={thumbUrls[path]} alt="" loading="lazy" />
                 </button>
               </div>
             ))}
@@ -376,7 +381,7 @@ function Fitness() {
             {workout.photos.map((path, i) => (
               <div key={path} className="mem-thumb">
                 <button type="button" className="mem-thumb-img" onClick={() => setViewer({ urls: workout.photos.map((x) => photoUrls[x]), index: i })} aria-label="查看大图">
-                  <img src={photoUrls[path]} alt="" loading="lazy" />
+                  <img src={thumbUrls[path]} alt="" loading="lazy" />
                 </button>
               </div>
             ))}

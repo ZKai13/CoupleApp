@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
+import { useCachedState } from '../lib/cache'
 import { useProfile } from '../lib/ProfileContext'
 import { resizeToFit, toBase64 } from '../lib/image'
 import { ACTIVITY_LEVELS, calculateTargets } from '../lib/nutrition'
@@ -101,8 +102,8 @@ function Food() {
   const [whose, setWhose] = useState('me') // 'me' = 自己的,'us' = 我们的餐桌(两个人一起),'them' = 对方的(只能看)
   // 换分页:白色底块滑过去,下面的内容淡进来
   const tabsRef = useSwapIn(whose)
-  const [meals, setMeals] = useState(null) // 最近 7 天两个人吃的;null = 还在加载
-  const [goals, setGoals] = useState([]) // 两个人的每日目标
+  const [meals, setMeals] = useCachedState('page:meals', null) // 最近 7 天两个人吃的;null = 还在加载
+  const [goals, setGoals] = useCachedState('page:goals', []) // 两个人的每日目标
   const [error, setError] = useState('')
   const [bigPhoto, setBigPhoto] = useState(null) // 全屏看的那张照片的网址;null = 没开
 
