@@ -29,7 +29,7 @@ export const minutesAgo = (m) => new Date(Date.now() - m * 60000).toISOString()
 // PostgREST 的筛选:?col=eq.x、gte.、lt.、lte.、neq.、is.null、in.(a,b)
 function matches(row, params) {
   for (const [key, value] of params) {
-    if (['select', 'order', 'limit', 'offset', 'on_conflict', 'columns'].includes(key)) continue
+    if (['select', 'order', 'limit', 'offset', 'on_conflict', 'columns', 'or'].includes(key)) continue
     const dot = value.indexOf('.')
     const op = value.slice(0, dot)
     const want = value.slice(dot + 1)
