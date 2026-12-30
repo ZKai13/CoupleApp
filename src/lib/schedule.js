@@ -95,6 +95,14 @@ export function sharedGaps(mine, theirs) {
   return gaps
 }
 
+// 首页那一行:现在正在做的(有两件就看刚开始的那件),没有就是下一件;今天都结束了 = null
+export function nextUp(items, now) {
+  const list = items.filter((i) => i.busy && !i.allDay && i.end > now)
+  const current = list.filter((i) => i.start <= now).at(-1)
+  if (current) return { ...current, now: true }
+  return list[0] ? { ...list[0], now: false } : null
+}
+
 export function duration(min) {
   const h = Math.floor(min / 60)
   const m = min % 60

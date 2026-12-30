@@ -5,6 +5,8 @@ import { useCachedState } from '../lib/cache'
 import { useProfile } from '../lib/ProfileContext'
 import { LEFT_USER_ID } from '../lib/config'
 import { CUSTOM_MAX, STATUSES, isPreset, statusLabel } from '../lib/moods'
+import { clock } from '../lib/schedule'
+import { useNextUp } from '../lib/useNextUp'
 import { partsLabel } from '../lib/workouts'
 import { Icon } from './Graphics'
 import { TodayPhoto, useTodayPhotos } from './DailyPhoto'
@@ -26,6 +28,8 @@ function StatusCard() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const photos = useTodayPhotos() // 每天一张(还没运行 daily_photos.sql 时 rows 是 null,就不显示)
+
+  const nextUp = useNextUp() // 行程:现在在做什么、或下一件
 
   useEffect(() => {
     function load() {
@@ -132,6 +136,7 @@ function StatusCard() {
     const workout = workouts?.find((w) => w.user_id === id)
     const cheers = workout?.workout_cheers.length ?? 0
     const photo = photos.rows?.find((r) => r.user_id === id) // 今天的一张
+    const next = nextUp(id)
     const content = (
       <>
         <span className="status-who">
@@ -167,6 +172,19 @@ function StatusCard() {
           </button>
         ) : (
           <div className="status-main">{content}</div>
+        )}
+        {/* 行程:正在上课就写到几点,还没开始就写几点开始;今天没有(或都结束了)就没有这一行 */}
+        {next && (
+          <Link to="/schedule" className={`status-next${isMe ? ' is-me' : ''}`}>
+            {next === 'loading' ? (
+              <span className="skeleton status-next-skeleton" aria-hidden="true" />
+            ) : (
+              <>
+                <span className="status-next-time">{next.now ? `到 ${clock(next.end)}` : clock(next.start)}</span>
+                <span className="status-next-title">{next.title}</span>
+              </>
+            )}
+          </Link>
         )}
         <Link to="/fitness" className="status-gym">
           {workouts === null ? (

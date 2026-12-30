@@ -106,3 +106,26 @@ test('一次接好几个日历:没接到的留着;可以改对方看得到什么
   await expect(page.locator('.sch-block')).toHaveCount(1)
   expect(errors).toEqual([])
 })
+
+test('首页:每个人现在在做什么、下一件;下课了自己换;没有行程就不显示', async ({ page }) => {
+  const errors = collectErrors(page)
+  await page.clock.install({ time: new Date(`${today}T11:58:00`) })
+  await mockSupabase(page, {
+    schedule_events: [event('a', ME, 'Data Structures', '10:00', '12:00'), event('c', ME, 'Tutorial', '16:00', '18:00'), event('b', HER, 'Marketing', '14:00', '16:00')],
+  })
+  await page.goto('/')
+  const mine = page.locator('.status-next.is-me')
+  const hers = page.locator('.status-next:not(.is-me)')
+  await expect(mine).toHaveText('到 12:00Data Structures')
+  await expect(hers).toHaveText('14:00Marketing')
+  await page.clock.runFor(3 * 60_000)
+  await expect(mine).toHaveText('16:00Tutorial')
+  await page.clock.runFor(4.5 * 3600_000)
+  await expect(mine).toHaveText('到 18:00Tutorial')
+  await expect(hers).toHaveCount(0)
+  await mine.click()
+  await expect(page).toHaveURL(/\/schedule$/)
+  // 行程内容比较私人,不写进手机
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('Tutorial')
+  expect(errors).toEqual([])
+})

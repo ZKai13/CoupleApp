@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useCachedState } from '../lib/cache'
+import { syncCalendars } from '../lib/calendarSync'
 import { useRealtime } from '../lib/useRealtime'
 import { useProfile } from '../lib/ProfileContext'
 import { haptic } from '../lib/haptic'
@@ -59,10 +60,7 @@ function Schedule() {
   const [synced, setSynced] = useState(0)
   useEffect(() => {
     let on = true
-    supabase.functions
-      .invoke('calendar-sync', { body: { action: 'sync' } })
-      .then(({ data }) => on && data?.updated && setSynced((n) => n + 1))
-      .catch(() => {}) // 没网络:先看上次拿到的
+    syncCalendars().then((updated) => on && updated && setSynced((n) => n + 1))
     return () => {
       on = false
     }

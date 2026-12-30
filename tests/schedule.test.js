@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { duration, happensOn, hourRange, itemsOn, sharedGaps, weekOf, withLanes } from '../src/lib/schedule.js'
+import { duration, happensOn, hourRange, itemsOn, sharedGaps, weekOf, withLanes, nextUp } from '../src/lib/schedule.js'
 
 const ev = (o) => ({ id: 'x', user_id: 'me', title: '课', day: '2027-01-06', start_time: '10:00:00', end_time: '12:00:00', weekly: false, until: null, skip_days: [], ...o })
 const t = (start, end, o) => ({ start: start * 60, end: end * 60, busy: true, ...o })
@@ -43,4 +43,19 @@ test('都有空:两件事中间、至少 1 小时;有一个人没放就不猜;�
 test('时间表平常 9 到 18 点,有更早更晚的就拉长', () => {
   assert.deepEqual(hourRange([]), { from: 9, to: 18 })
   assert.deepEqual(hourRange([t(7.5, 8), t(20, 21.5)]), { from: 7, to: 22 })
+})
+
+test('首页那一行:正在做的 → 下一件 → 没有了;整天的、标"有空"的不算', () => {
+  const item = (title, start, end, more = {}) => ({ title, start, end, busy: true, ...more })
+  const items = [item('生日', 0, 1440, { allDay: true }), item('可去可不去', 500, 1400, { busy: false }), item('课', 600, 720), item('讨论', 660, 700), item('实验', 840, 960)]
+  const at = (now) => {
+    const n = nextUp(items, now)
+    return n && [n.title, n.now]
+  }
+  assert.deepEqual(at(540), ['课', false])
+  assert.deepEqual(at(600), ['课', true])
+  assert.deepEqual(at(670), ['讨论', true])
+  assert.deepEqual(at(700), ['课', true])
+  assert.deepEqual(at(720), ['实验', false])
+  assert.equal(at(960), null)
 })
