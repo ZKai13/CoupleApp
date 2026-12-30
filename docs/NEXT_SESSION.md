@@ -37,6 +37,14 @@
 - 下次见面:`src/components/MeetCountdown.jsx`(首页 + 日历页)、`src/lib/meet.js`、`supabase/meetups.sql`;他们平常周末不见面
 - 用户说过:健身页和「一起吃一起看」的样子是他要的,不要再提议改
 
+### 最新:小纸条升级(2026-12-30)
+- 上线前要先跑 `supabase/notes_chat.sql`,并重新部署 `notify`(照片的通知写"传了一张照片")
+- 页面 `src/pages/Notes.jsx`(资料、滚动、送出),画面拆成 `NoteBubble` / `NoteMenu`(长按)/ `NoteComposer`(输入栏)/ `NoteToList`(加进清单);收藏页 `NoteKeeps.jsx`
+- 猜名字、日期、放哪里:`src/lib/noteText.js`(`tests/noteText.test.js`);照片的宽高写在文件名里(`…_1080x810.jpg`),没下载好也先留位置
+- 在看旧的时候来了新的不算"已读",滑到最下面才算
+- 手机的 Enter 是换行,按红色按钮送出;电脑 Enter 送出、Shift+Enter 换行
+- 测试:`e2e/notes.spec.js`
+
 ### 最新:换页和照片变快(2026-12-27)
 - 新页面拿资料:一张清单用 `useCachedList('page:名字')`,其他用 `useCachedState`;比较私人的加 `{ memoryOnly: true }`。拿不到资料时不要 set 成空的,不然会盖掉上次的内容
 - 新的照片功能:上传 `uploadPhoto`、删除 `removePhotos`、显示 `usePhotos`(`thumb` 给列表,`full` 给全屏),都在 `src/lib/storage.js`。小图是 `原图.thumb.jpg`,旧照片由上传的人的手机在背景补,每次打开最多 12 张

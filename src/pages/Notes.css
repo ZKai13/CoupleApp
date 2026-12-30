@@ -36,6 +36,7 @@
 /* 纸条区域占满中间,把输入栏顶到最底下 */
 .notes-list {
   flex: 1;
+  overflow-anchor: none; /* 往上载旧纸条时,位置由 Notes.jsx 自己算 */
   padding: 16px 0 24px;
 }
 
@@ -106,7 +107,6 @@
 .note-row.is-mine .note-bubble {
   color: var(--on-ink);
   background: var(--ink);
-  cursor: pointer;
 }
 
 .note-meta {
@@ -119,8 +119,13 @@
   color: var(--muted-soft);
 }
 
-.note-delete {
-  padding: 4px 8px;
+/* 收藏了的:时间旁边一个小书签 */
+.note-kept {
+  fill: currentColor;
+}
+
+.note-retry {
+  padding: 4px 0;
   font-size: 12px;
   font-weight: 500;
   color: var(--error);
@@ -135,18 +140,15 @@
   color: var(--error);
 }
 
-/* 输入栏:贴在屏幕最底下 */
-.notes-composer {
+/* 最下面那一块(小提示 + 输入栏):贴在屏幕最底下 */
+.notes-bottom {
   position: sticky;
   /* 停在 Tab 栏上面 */
   bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
   z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
   /* 抵消页面左右留白,让上方分隔线贴满屏幕宽度 */
   margin: 0 calc(var(--gutter) * -1);
-  padding: 12px var(--gutter);
+  padding: 12px var(--gutter) 12px 10px;
   background: var(--canvas);
   border-top: 1px solid var(--hairline);
   /* 和 Tab 栏同一条曲线、同样时长,两个一起动才不会错开 */
@@ -154,19 +156,13 @@
 }
 
 /* Tab 栏收起时,输入栏跟着沉到屏幕底部,免得悬在半空 */
-:root[data-tabbar-hidden='true'] .notes-composer {
+:root[data-tabbar-hidden='true'] .notes-bottom {
   transform: translateY(calc(var(--tabbar-height) + env(safe-area-inset-bottom)));
   transition: transform 450ms var(--ease-in-out);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .notes-composer {
-    transition: none;
-  }
-}
-
-/* 输入栏和 Tab 栏之间的空隙:用白色盖住,聊天记录滑到这里就不会露出来 */
-.notes-composer::after {
+/* 输入栏和 Tab 栏之间的空隙:用底色盖住,聊天记录滑到这里就不会露出来 */
+.notes-bottom::after {
   content: '';
   position: absolute;
   top: 100%;
@@ -176,18 +172,62 @@
   background: var(--canvas);
 }
 
+.notes-bottom .notes-error {
+  margin-left: 10px;
+}
+
+.notes-composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+/* 没有底色的小按钮(相机、不回复了、取消收藏):手指按得到的范围至少 44px */
+.notes-plain {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--body);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.notes-camera {
+  height: 48px;
+}
+
+.notes-camera input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.notes-camera:focus-within {
+  color: var(--primary);
+}
+
 .notes-input {
   flex: 1;
   min-width: 0;
-  height: 48px;
-  padding: 0 20px;
+  min-height: 48px;
+  max-height: 144px; /* 约五行,再多就在里面滚 */
+  margin-right: 4px;
+  padding: 11px 18px;
+  font-family: inherit;
   /* iPhone 上输入框小于 16px 会自动放大页面 */
   font-size: 16px;
+  line-height: 24px;
   color: var(--ink);
   background: var(--surface-soft);
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-full);
+  border-radius: 24px;
   outline: none;
+  resize: none;
 }
 
 .notes-input::placeholder {
@@ -220,6 +260,106 @@
 .notes-send:disabled {
   background: var(--primary-disabled);
   cursor: not-allowed;
+}
+
+/* 正在回复哪一张 */
+.notes-replying {
+  display: flex;
+  align-items: center;
+  margin: 0 -10px 8px 10px;
+}
+
+.notes-replying-text {
+  flex: 1;
+  min-width: 0;
+  padding-left: 10px;
+  font-size: 14px;
+  line-height: 20px;
+  border-left: 2px solid var(--primary);
+}
+
+.notes-replying-text > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notes-replying-text strong {
+  font-weight: 600;
+}
+
+.notes-replying-text span {
+  color: var(--muted);
+}
+
+/* 选好、还没送的照片 */
+.notes-picked {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px 10px;
+  padding-top: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.notes-picked-item {
+  position: relative;
+  flex: none;
+}
+
+.notes-picked-item img {
+  display: block;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+.notes-picked-item button {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--on-ink);
+  background: var(--ink);
+  border: 2px solid var(--canvas);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+/* 浮在输入栏上面的小提示:"1 张新的"、"加进购物清单了" */
+.notes-float {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 12px);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  animation: note-rise 240ms var(--ease-out);
+}
+
+.notes-float > * {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px 0 14px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--primary-ink);
+  text-decoration: none;
+  background: var(--surface-sheet);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  pointer-events: auto;
 }
 
 /* 骨架屏的气泡:和一行字的纸条一样高(上下 10 + 字 24) */
@@ -264,44 +404,154 @@
   }
 }
 
-/* 对方的纸条:长按送爱心,所以按住时不要跳出"拷贝"选单、不要选到字 */
-.note-row:not(.is-mine) .note-bubble {
+/* 长按打开菜单:按住时不要跳出"拷贝"选单、不要选到字(菜单里有"复制") */
+.note-bubble {
+  position: relative;
+  outline: none;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
 }
 
-/* 爱心:贴在气泡右下角的小圆点 */
-.note-bubble.has-heart {
-  position: relative;
+.note-bubble:focus-visible {
+  box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--primary);
 }
 
-.note-heart {
-  position: absolute;
-  right: -6px;
-  bottom: -8px;
+.note-text a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 引用的那一句:最多两行 */
+.note-quote {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 2px 0 6px;
+  padding: 0 0 0 9px;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: none;
+  border-left: 2px solid currentColor;
+  opacity: 0.75;
+  cursor: pointer;
+}
+
+/* 照片:大小先照比例留好,下载好了才不会把下面的推走 */
+.note-bubble.has-photo {
+  padding: 4px;
+}
+
+.note-bubble.has-photo .note-text,
+.note-bubble.has-photo .note-quote {
+  margin: 6px 12px;
+}
+
+.note-bubble.has-photo .note-text {
+  display: block;
+}
+
+.note-row .note-bubble.is-photo-only,
+.note-menu .note-bubble.is-photo-only {
+  padding: 0;
+  background: none;
+}
+
+.note-photo {
+  display: block;
+  width: min(220px, 56vw);
+  max-height: 320px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--skeleton);
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.is-photo-only .note-photo {
+  border-radius: var(--radius-lg);
+}
+
+.note-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 整张只有一个链接 */
+.note-link-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0 2px -4px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.note-link-icon {
+  flex: none;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 40px;
+  height: 40px;
   color: var(--primary);
   background: var(--surface-sheet);
-  border: 1.5px solid var(--canvas);
-  border-radius: var(--radius-full);
-  animation: note-heart-pop 260ms var(--ease-out);
+  border-radius: 10px;
 }
 
-.note-heart svg {
+.note-link-text > * {
+  display: block;
+  line-height: 21px;
+}
+
+.note-link-text strong {
+  font-weight: 600;
+}
+
+.note-link-text span {
+  font-size: 14px;
+  opacity: 0.75;
+}
+
+/* 回应:贴在气泡右下角的小圆点 */
+.note-reaction {
+  position: absolute;
+  right: -8px;
+  bottom: -10px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--ink);
+  background: var(--surface-sheet);
+  border: 2px solid var(--canvas);
+  border-radius: var(--radius-full);
+  animation: note-reaction-pop 260ms var(--ease-out);
+}
+
+.note-reaction.is-heart,
+.note-menu-react.is-heart {
+  color: var(--primary);
+}
+
+.is-heart > svg {
   fill: currentColor;
 }
 
-/* 自己的纸条在右边:爱心贴左下角,才不会被头像挡到 */
-.note-row.is-mine .note-heart {
+/* 自己的纸条在右边:贴左下角,才不会被头像挡到 */
+.note-row.is-mine .note-reaction {
   right: auto;
-  left: -6px;
+  left: -8px;
 }
 
-@keyframes note-heart-pop {
+@keyframes note-reaction-pop {
   from {
     opacity: 0;
     transform: scale(0.5);
@@ -328,8 +578,266 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .note-heart,
+  .note-reaction,
+  .notes-float,
   .notes-typing {
+    animation: none;
+  }
+}
+
+/* ---- 长按菜单 ---- */
+.note-menu {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  overflow: hidden;
+  touch-action: none;
+  background: color-mix(in srgb, var(--canvas) 62%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: note-fade 180ms var(--ease-out);
+}
+
+.note-menu.is-closing {
+  opacity: 0;
+  transition: opacity 140ms var(--ease-out);
+}
+
+/* top = 气泡该在的位置;--from = 气泡原本离这里多远,从那里滑过来 */
+.note-menu-stack {
+  position: absolute;
+  animation: note-menu-move 260ms var(--ease-out);
+}
+
+@keyframes note-menu-move {
+  from {
+    transform: translateY(var(--from));
+  }
+}
+
+.note-menu .note-bubble {
+  max-height: 40svh;
+  overflow: hidden;
+}
+
+.note-menu .note-bubble.is-mine {
+  color: var(--on-ink);
+  background: var(--ink);
+}
+
+.note-menu-bar,
+.note-menu-list {
+  position: absolute;
+  left: 0;
+  background: var(--surface-sheet);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow);
+  animation: note-menu-pop 200ms var(--ease-out);
+}
+
+.note-menu-bar {
+  bottom: calc(100% + 10px);
+  display: flex;
+  padding: 4px 8px;
+  border-radius: var(--radius-full);
+  transform-origin: 24px 100%;
+}
+
+.note-menu-list {
+  top: calc(100% + 10px);
+  width: 230px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  outline: none;
+  transform-origin: 24px 0;
+}
+
+.note-menu.is-mine .note-menu-list {
+  left: auto;
+  right: 0;
+  transform-origin: calc(100% - 24px) 0;
+}
+
+@keyframes note-menu-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+.note-menu-react {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  color: var(--ink);
+  background: none;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.note-menu-react[aria-pressed='true'] {
+  background: var(--surface-strong);
+}
+
+.note-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 48px;
+  padding: 0 18px;
+  font-size: 17px;
+  color: var(--ink);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.note-menu-item + .note-menu-item {
+  border-top: 1px solid var(--hairline);
+}
+
+.note-menu-item:active {
+  background: var(--surface-strong);
+}
+
+.note-menu-item.is-delete {
+  color: var(--error);
+}
+
+/* ---- 加进清单 ---- */
+.note-list-name {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.note-target + .note-target {
+  border-top: 1px solid var(--hairline);
+}
+
+.note-target-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: 56px;
+  padding: 0;
+  font-size: 17px;
+  text-align: left;
+  color: var(--ink);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.note-target-row > span {
+  flex: 1;
+}
+
+.note-target-row[aria-checked='true'] {
+  font-weight: 600;
+  color: var(--primary-ink);
+}
+
+.note-target-kinds {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 14px;
+  padding: 4px;
+  background: var(--surface-strong);
+  border-radius: var(--radius-full);
+}
+
+.note-target-kinds > button {
+  flex: 1;
+  height: 40px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.note-target-kinds > button[aria-checked='true'] {
+  color: var(--ink);
+}
+
+.note-target-day {
+  width: 100%;
+  margin-bottom: 14px;
+}
+
+.note-list-add {
+  width: 100%;
+  margin-top: 16px;
+}
+
+/* ---- 收藏 ---- */
+.keeps-page {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 24px;
+}
+
+.keeps-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keep {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 20px 0;
+}
+
+.keep + .keep {
+  border-top: 1px solid var(--hairline);
+}
+
+.keep-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.keep-text {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.keep-photo {
+  margin-bottom: 12px;
+}
+
+.keep-meta {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.keep-remove {
+  margin: -7px -12px 0 0;
+  color: var(--primary);
+}
+
+.keep-remove svg {
+  fill: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-menu-stack,
+  .note-menu-bar,
+  .note-menu-list {
     animation: none;
   }
 }

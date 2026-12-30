@@ -32,11 +32,18 @@ function write(list) {
   window.dispatchEvent(new Event(CHANGE))
 }
 
+async function insertRow(table, row) {
+  const result = await supabase.from(table).insert(row)
+  // 23503 = 回复的那张纸条已经被删掉了:当作普通纸条送出去,不要把写好的话弄丢
+  if (result.error?.code === '23503' && row.reply_to) return supabase.from(table).insert({ ...row, reply_to: null })
+  return result
+}
+
 // 新增一行:送得出去就送;没网络就放进待寄信箱。
-// 回传 { ok, queued, row, error }:queued = 先存在手机上了,等有网络再送
+// values 里可以自己带 id(先在画面上显示的那种)。回传 { ok, queued, row, error }:queued = 先存在手机上了,等有网络再送
 export async function insertOrQueue(table, values) {
   const row = { id: crypto.randomUUID(), ...values }
-  const { error } = await supabase.from(table).insert(row)
+  const { error } = await insertRow(table, row)
   if (!error) return { ok: true, queued: false, row }
   if (!isNetworkError(error)) return { ok: false, error }
   // 记下现在的时间:之后才送出去,时间也要算"按下去的那一刻"(排序、算今天几次才对)
@@ -62,7 +69,7 @@ export async function flush() {
   flushing = true
   try {
     for (const item of read()) {
-      const { error } = await supabase.from(item.table).insert(item.row)
+      const { error } = await insertRow(item.table, item.row)
       // 23505 = "已经有这个 id 了":上次其实送成功了,一样当作完成
       if (error && error.code !== '23505') {
         if (isNetworkError(error)) break // 又断线了:剩下的下次再送

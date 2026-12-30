@@ -151,7 +151,13 @@ export async function mockSupabase(page, tables, opts = {}) {
       tables[table] = rows.filter((r) => !matches(r, params))
       return reply(200, [])
     }
-    const found = rows.filter((r) => matches(r, params))
+    let found = rows.filter((r) => matches(r, params))
+    // 小纸条要一页一页拿,所以认真照时间排、只给要的那几张(其他表照测试写的顺序,不用动)
+    if (table === 'notes' && url.searchParams.get('limit')) {
+      const newestFirst = url.searchParams.get('order')?.endsWith('.desc')
+      found.sort((a, b) => a.created_at.localeCompare(b.created_at) * (newestFirst ? -1 : 1))
+      found = found.slice(0, Number(url.searchParams.get('limit')))
+    }
     const range = { 'content-range': `0-${found.length}/${found.length}` }
     if (method === 'HEAD') return reply(200, undefined, range)
     const single = (req.headers().accept || '').includes('object')
