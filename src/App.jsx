@@ -14,6 +14,7 @@ const pages = {
   Shopping: () => import('./pages/Shopping'),
   Anniversary: () => import('./pages/Anniversary'),
   Notes: () => import('./pages/Notes'),
+  NoteKeeps: () => import('./pages/NoteKeeps'),
   Feedback: () => import('./pages/Feedback'),
   Expenses: () => import('./pages/Expenses'),
   Analysis: () => import('./pages/Analysis'),
@@ -39,6 +40,7 @@ const Login = lazy(pages.Login)
 const Shopping = lazy(pages.Shopping)
 const Anniversary = lazy(pages.Anniversary)
 const Notes = lazy(pages.Notes)
+const NoteKeeps = lazy(pages.NoteKeeps)
 const Feedback = lazy(pages.Feedback)
 const Expenses = lazy(pages.Expenses)
 const Analysis = lazy(pages.Analysis)
@@ -147,6 +149,7 @@ function App() {
             <Route path="/shopping" element={<Shopping />} />
             <Route path="/anniversary" element={<Anniversary />} />
             <Route path="/notes" element={<Notes />} />
+            <Route path="/notes/kept" element={<NoteKeeps />} />
             <Route path="/feedback" element={<Feedback />} />
             <Route path="/expenses" element={<Expenses />} />
             <Route path="/analysis" element={<Analysis />} />

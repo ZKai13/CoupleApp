@@ -243,7 +243,8 @@ Deno.serve(async (req) => {
 
   if (table === 'notes' && to.notify_notes) {
     // 小纸条:像聊天一样每条都寄,内容直接显示(太长就截断)
-    const text = String(record.content)
+    const words = String(record.content ?? '')
+    const text = record.photo ? `📷 ${words || '传了一张照片'}` : words
     // 顺便数一下对方还有几张没读:手机收到后显示在 app 图标的红色数字上
     const { data: seen } = await supabase.from('last_seen').select('seen_at').eq('user_id', to.id).eq('feature', 'notes').maybeSingle()
     const { count: unread } = await supabase

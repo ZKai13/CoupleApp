@@ -1,75 +1,143 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
-import { dayKey, dayLabel, timeLabel } from '../lib/dates'
-import Avatar from '../components/Avatar'
-import TopNav from '../components/TopNav'
-import { Envelope } from '../components/Graphics'
-import './Notes.css'
-import { vanish } from '../lib/vanish'
+import { dayKey, dayLabel } from '../lib/dates'
+import { removePhotos, uploadPhoto, usePhotos } from '../lib/storage'
 import { insertOrQueue, isNetworkError, loadCache, saveCache, useOutbox } from '../lib/outbox'
-import { haptic } from '../lib/haptic'
-import { Icon } from '../components/Graphics'
+import { vanish } from '../lib/vanish'
+import { Envelope, Icon } from '../components/Graphics'
+import NoteBubble from '../components/NoteBubble'
+import NoteComposer from '../components/NoteComposer'
+import NoteMenu, { REACTIONS } from '../components/NoteMenu'
+import NoteToList from '../components/NoteToList'
+import TopNav from '../components/TopNav'
+import './Wishlist.css' // 全屏看图(.wish-viewer)
+import './Notes.css'
+
+const PAGE = 100 // 一次拿几张;往上滑再拿更早的
+const BOTTOM_SLACK = 160 // 离最下面这么近就当作"在看最新的"
+
+const pageHeight = () => document.documentElement.scrollHeight
+const setupError = (error) =>
+  /reply_to|photo|kind|note_keeps|bucket|schema cache/i.test(error.message) ? '要先在 Supabase 运行 supabase/notes_chat.sql' : error.message
 
 function Notes() {
   const { user, getProfile, partnerName } = useProfile()
   // 一打开先放上次存在手机上的纸条(马上看得到,没网络也看得到),新的拿回来再换掉
   const [notes, setNotes] = useState(() => loadCache('notes') ?? [])
   const [loaded, setLoaded] = useState(() => loadCache('notes') !== null) // 有东西可以显示了没
-  const [text, setText] = useState('')
+  const [sending, setSending] = useState([]) // 刚按发送、还没存好的:先显示在画面上
   const [error, setError] = useState('')
-  const [selectedId, setSelectedId] = useState(null) // 点了哪张自己的纸条(显示"删除")
-  const [hearts, setHearts] = useState([]) // 谁给哪张纸条按了爱心 [{ note_id, user_id }]
+  const [reactions, setReactions] = useState([]) // 谁给哪张纸条什么回应 [{ note_id, user_id, kind }]
+  const [keeps, setKeeps] = useState([]) // 收藏了哪几张(id)
+  const [quotes, setQuotes] = useState({}) // 被回复、但太久以前没有载进来的纸条
   const [partnerSeen, setPartnerSeen] = useState(null) // 对方上次看小纸条的时间(显示"已读")
   const [partnerTyping, setPartnerTyping] = useState(false) // 对方正在打字
+  const [menu, setMenu] = useState(null) // 长按了哪张 { note, anchor }
+  const [replyTo, setReplyTo] = useState(null)
+  const [listing, setListing] = useState(null) // 正在"加进清单"的纸条
+  const [added, setAdded] = useState(null) // 刚加进了哪里(小提示)
+  const [viewer, setViewer] = useState(null) // 全屏看哪张照片(路径)
+  const [unseen, setUnseen] = useState(0) // 在看旧的时候,下面来了几张新的
+
   const liveRef = useRef(null) // "正在写…"、"看过了"用的即时频道
   const typingSentRef = useRef(0) // 上次告诉对方"我在写"的时间
   const typingTimerRef = useRef(null)
-  const pressRef = useRef(null) // 长按计时
+  const pageRef = useRef(null)
+  const notesRef = useRef(notes)
+  const loadIdRef = useRef(0) // 第几次去拿;比较慢回来的旧答案不要盖掉新的
+  const syncedRef = useRef(false) // 这次进来以后拿到过最新的了没
+  const moreRef = useRef(false) // 上面还有没有更早的
+  const loadingMoreRef = useRef(false)
+  const keepPlaceRef = useRef(null) // 上面加了旧的之后,要停在原本看的地方
+  const atBottomRef = useRef(true)
+  const unreadRef = useRef(false) // 有新的,但还没滑下去看
+  const knownRef = useRef(null) // 画过的纸条;不在里面的就是新的,从下面冒上来
+  const newestRef = useRef('') // 目前最新那张的时间
+  const localPhotos = useRef({}) // 自己刚传的照片:直接用手机里的,不用等下载 { 路径: 网址 }
 
-  // 拿最近 200 张,最新的在最下面(像聊天)
+  useEffect(() => {
+    notesRef.current = notes
+  })
+
+  // 告诉数据库"我看过了",再通知底部 Tab 栏重新数红点,还有对方那边的"已读"
+  function markSeen() {
+    if (document.visibilityState !== 'visible') return
+    // 正在往上看旧的:新的还没看到,滑下去才算
+    if (!atBottomRef.current) {
+      unreadRef.current = true
+      return
+    }
+    unreadRef.current = false
+    supabase.rpc('mark_seen', { p_feature: 'notes' }).then(() => {
+      window.dispatchEvent(new Event('notes-seen'))
+      liveRef.current?.send({ type: 'broadcast', event: 'seen', payload: {} })
+    })
+  }
+
+  // 拿最新的一页,最新的在最下面(像聊天)
   async function loadNotes() {
     // 手机知道自己没网络:不用去拿(会一直重试好几秒),直接用手机上的
     if (!navigator.onLine) {
-      setNotes(loadCache('notes') ?? [])
+      setNotes((old) => (old.length ? old : (loadCache('notes') ?? [])))
       setLoaded(true)
       return
     }
-    const { data, error } = await supabase
-      .from('notes')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(200)
+    const id = ++loadIdRef.current
+    const { data, error } = await supabase.from('notes').select('*').order('created_at', { ascending: false }).limit(PAGE)
+    if (id !== loadIdRef.current) return
 
-    // 没网络:先拿上次存在手机上的纸条出来看
-    if (error && isNetworkError(error)) setNotes(loadCache('notes') ?? [])
-    else if (error) setError(error.message)
-    else {
-      saveCache('notes', [...data].reverse())
-      setNotes(data.reverse())
-      // 我正在看着,所以这些都算"已读"。新纸条在页面开着时进来,也会走到这里
-      // 等"已读"记好了,再通知底部 Tab 栏重新数红点(不然它数的时候还没记好,红点会留着)
-      supabase
-        .rpc('mark_seen', { p_feature: 'notes' })
-        .then(() => {
-          window.dispatchEvent(new Event('notes-seen'))
-          // 告诉对方"我看过了",对方那边的"已读"马上出现
-          liveRef.current?.send({ type: 'broadcast', event: 'seen', payload: {} })
-        })
+    if (error) {
+      // 没网络:留着上次的给他看
+      if (!isNetworkError(error)) setError(error.message)
+    } else {
+      setError('')
+      const latest = data.reverse()
+      saveCache('notes', latest)
+      // 之前往上滑载进来的旧纸条要留着(接得起来才留,中间不能漏)
+      const old = notesRef.current
+      const joins = syncedRef.current && old.some((n) => n.id === latest[0]?.id)
+      if (!joins) moreRef.current = latest.length === PAGE
+      syncedRef.current = true
+      setNotes(joins ? [...old.filter((n) => n.created_at < latest[0].created_at), ...latest] : latest)
       // 对方新的纸条到了:就不用再显示"正在写…"
       setPartnerTyping(false)
+      markSeen()
     }
     setLoaded(true)
     loadExtras()
   }
 
-  // 爱心和"对方看到哪里"。还没运行 notes_extras.sql 时会出错,就当没有这两个功能
+  // 滑到上面:再拿更早的一页
+  async function loadOlder() {
+    if (!moreRef.current || loadingMoreRef.current || !syncedRef.current) return
+    loadingMoreRef.current = true
+    const { data, error } = await supabase
+      .from('notes')
+      .select('*')
+      .lt('created_at', notesRef.current[0].created_at)
+      .order('created_at', { ascending: false })
+      .limit(PAGE)
+    loadingMoreRef.current = false
+    if (error) return // 再滑一次就会再试
+    moreRef.current = data.length === PAGE
+    if (data.length === 0) return
+    const older = data.reverse()
+    keepPlaceRef.current = { height: pageHeight(), top: window.scrollY }
+    setNotes((old) => [...older.filter((n) => n.created_at < old[0].created_at), ...old])
+  }
+
+  // 回应、收藏、"对方看到哪里"。还没运行 SQL 时会出错,就当没有这些功能
   async function loadExtras() {
-    const [h, seen] = await Promise.all([
-      supabase.from('note_hearts').select('note_id, user_id'),
+    const [h, k, seen] = await Promise.all([
+      supabase.from('note_hearts').select('*').order('created_at', { ascending: false }).limit(1000),
+      supabase.from('note_keeps').select('note_id'),
       supabase.rpc('partner_seen_at', { p_feature: 'notes' }),
     ])
-    if (!h.error) setHearts(h.data ?? [])
+    if (!h.error) setReactions(h.data ?? [])
+    if (!k.error) setKeeps((k.data ?? []).map((x) => x.note_id))
     if (!seen.error) setPartnerSeen(seen.data)
   }
 
@@ -79,8 +147,13 @@ function Notes() {
     // 实时同步:对方一发,这边马上出现
     const channel = supabase
       .channel('notes_changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'notes' }, loadNotes)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notes' }, (change) => {
+        // 删掉的可能是很上面的旧纸条,重新拿最新一页看不出来,所以直接拿掉
+        if (change.eventType === 'DELETE') setNotes((list) => list.filter((n) => n.id !== change.old.id))
+        loadNotes()
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'note_hearts' }, loadExtras)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'note_keeps' }, loadExtras)
       .subscribe()
 
     // 即时频道(broadcast):不存进数据库,只是"喊一声"给正开着这一页的对方。
@@ -98,21 +171,123 @@ function Notes() {
       .subscribe()
     liveRef.current = live
 
+    // 补送完(有网络了)、从别的 app 回来:重新拿一次
+    const onBack = () => document.visibilityState === 'visible' && loadNotes()
+    window.addEventListener('outbox-change', loadNotes)
+    document.addEventListener('visibilitychange', onBack)
+
     return () => {
       supabase.removeChannel(channel)
       supabase.removeChannel(live)
       clearTimeout(typingTimerRef.current)
+      window.removeEventListener('outbox-change', loadNotes)
+      document.removeEventListener('visibilitychange', onBack)
     }
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---- 滚动 ----
+
+  // 滚到整个页面的最底部。不能用 scrollIntoView:它会把最后一张纸条对齐到屏幕最下缘,
+  // 那里正好被"贴在底部的输入栏"盖住,所以会差一截
+  function toBottom() {
+    window.scrollTo({ top: pageHeight() })
+    // 这是程序自己滚的,不是手指在滑:通知 Tab 栏别把它当成"往下滚"而收起来
+    window.dispatchEvent(new Event('tabbar-reset'))
+  }
+
+  useEffect(() => {
+    function onScroll() {
+      atBottomRef.current = window.innerHeight + window.scrollY > pageHeight() - BOTTOM_SLACK
+      if (atBottomRef.current) {
+        setUnseen(0)
+        if (unreadRef.current) markSeen()
+      }
+      if (window.scrollY < 600) loadOlder()
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+
+    // 输入栏长高、"正在写…"出现:本来就在最下面的话,继续贴着最下面
+    const observer = new ResizeObserver(() => {
+      if (atBottomRef.current && !keepPlaceRef.current) toBottom()
+    })
+    observer.observe(pageRef.current)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      observer.disconnect()
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 上面加了旧的:画面高了多少就往下移多少,看起来原地不动
+  useLayoutEffect(() => {
+    const place = keepPlaceRef.current
+    if (!place) return
+    keepPlaceRef.current = null
+    window.scrollTo({ top: place.top + pageHeight() - place.height })
+    window.dispatchEvent(new Event('tabbar-reset'))
+  }, [notes])
+
+  // ---- 要显示的纸条 ----
+
+  // 还在待寄信箱里的也排进去(按时间),标"等待送出";刚按发送的一定在最下面
+  const waiting = useOutbox('notes').map((x) => ({ ...x.row, queued: true }))
+  const have = new Set(notes.map((n) => n.id))
+  const queued = waiting.filter((n) => !have.has(n.id))
+  queued.forEach((n) => have.add(n.id))
+  const shown = [
+    ...[...notes, ...queued].sort((a, b) => a.created_at.localeCompare(b.created_at)),
+    ...sending.filter((n) => !have.has(n.id)),
+  ]
+  const byId = new Map(shown.map((n) => [n.id, n]))
+  const quoteOf = (note) => (note.reply_to ? (byId.get(note.reply_to) ?? quotes[note.reply_to]) : null)
+
+  const { full, thumb } = usePhotos(
+    'notes',
+    [...shown.filter((n) => !n.status).map((n) => n.photo), viewer].filter((p, i, all) => p && all.indexOf(p) === i),
+    { mine: (path) => path.startsWith(`${user.id}/`) },
+  )
+  const photoUrl = (note) => note.photo && (localPhotos.current[note.photo] ?? thumb[note.photo])
+
+  // 回复的是很久以前的纸条:另外拿那几张回来,才知道引用的是什么
+  const missing = [...new Set(shown.map((n) => n.reply_to).filter((id) => id && !byId.has(id) && !(id in quotes)))].join(',')
+  useEffect(() => {
+    if (!missing || !loaded) return
+    supabase
+      .from('notes')
+      .select('*')
+      .in('id', missing.split(','))
+      .then(({ data }) => {
+        if (data) setQuotes((old) => ({ ...old, ...Object.fromEntries(missing.split(',').map((id) => [id, null])), ...Object.fromEntries(data.map((n) => [n.id, n])) }))
+      })
+  }, [missing, loaded])
+
+  // 有新的纸条:自己写的、或本来就在看最新的 → 滚下去;正在看旧的 → 不打扰,只说有几张新的
+  const isNew = (note) => knownRef.current !== null && !knownRef.current.has(note.id) && (Boolean(note.status) || note.created_at > newestRef.current)
+  const shownIds = shown.map((n) => n.id).join()
+  useEffect(() => {
+    if (!loaded) return
+    const first = knownRef.current === null
+    const fresh = shown.filter(isNew)
+    knownRef.current = new Set([...(knownRef.current ?? []), ...shown.map((n) => n.id)])
+    newestRef.current = notes.at(-1)?.created_at ?? newestRef.current
+    if (first || atBottomRef.current || fresh.some((n) => n.added_by === user.id)) {
+      atBottomRef.current = true
+      if (first || fresh.length > 0) toBottom()
+    } else if (fresh.length > 0) setUnseen((n) => n + fresh.length)
+  }, [shownIds, loaded]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // "已读"只放在对方看过的、我写的最后一张下面(像 iMessage)
+  const lastRead = partnerSeen
+    ? shown.findLast((n) => n.added_by === user.id && !n.queued && !n.status && n.created_at <= partnerSeen)
+    : null
+
+  // ---- 写 ----
 
   // 打字时告诉对方"我在写"(最多 2 秒喊一次,不会一直喊)
-  function changeText(value) {
-    setText(value)
+  function tellTyping() {
     const now = Date.now()
-    if (value.trim() && now - typingSentRef.current > 2000) {
-      typingSentRef.current = now
-      liveRef.current?.send({ type: 'broadcast', event: 'typing', payload: { user: user.id, typing: true } })
-    }
+    if (now - typingSentRef.current < 2000) return
+    typingSentRef.current = now
+    liveRef.current?.send({ type: 'broadcast', event: 'typing', payload: { user: user.id, typing: true } })
   }
 
   function stopTyping() {
@@ -121,110 +296,135 @@ function Notes() {
     liveRef.current?.send({ type: 'broadcast', event: 'typing', payload: { user: user.id, typing: false } })
   }
 
-  // 长按对方的纸条:送一颗爱心(再长按一次收回)
-  async function toggleHeart(note) {
-    const had = hearts.some((h) => h.note_id === note.id && h.user_id === user.id)
-    // 先在画面上变,不用等网络
-    setHearts((list) =>
-      had ? list.filter((h) => !(h.note_id === note.id && h.user_id === user.id)) : [...list, { note_id: note.id, user_id: user.id }],
-    )
-    const { error } = had
-      ? await supabase.from('note_hearts').delete().eq('note_id', note.id).eq('user_id', user.id)
-      : await supabase.from('note_hearts').insert({ note_id: note.id })
-    if (error) loadExtras()
-  }
-
-  // 按住 0.45 秒:爱心马上出现。iPhone 只让"手指的动作"本身震动(计时器里不行),
-  // 所以震动留到手指放开的那一下
-  const heartFiredRef = useRef(false)
-  function pressStart(note) {
-    clearTimeout(pressRef.current)
-    heartFiredRef.current = false
-    pressRef.current = setTimeout(() => {
-      heartFiredRef.current = true
-      toggleHeart(note)
-    }, 450)
-  }
-
-  function pressEnd(e) {
-    clearTimeout(pressRef.current)
-    // 手指(touch)的震动交给下面的 touchEnd:iPhone 认 touchend 是"手指的动作",pointerup 不一定
-    if (heartFiredRef.current && e?.type === 'pointerup' && e.pointerType !== 'touch') haptic()
-  }
-
-  function touchEnd() {
-    if (heartFiredRef.current) haptic()
-    heartFiredRef.current = false
-  }
-
-  // 打开页面以后才进来的纸条(对方刚发、自己刚发):从下面冒上来。一开始就有的不用动
-  const waitingNotes = useOutbox('notes').map((x) => x.row)
-  // 补送完(有网络了):重新拿一次
-  useEffect(() => {
-    window.addEventListener('outbox-change', loadNotes)
-    return () => window.removeEventListener('outbox-change', loadNotes)
-  }, [])
-
-  const seenRef = useRef(null)
-  useEffect(() => {
-    if (loaded) seenRef.current = new Set(notes.map((n) => n.id))
-  }, [notes, loaded])
-
-  // 纸条变多时,自动滚到最底下
-  useEffect(() => {
-    // 滚到整个页面的最底部。不能用 scrollIntoView:它会把最后一张纸条对齐到屏幕最下缘,
-    // 那里正好被"贴在底部的输入栏"盖住,所以会差一截
-    window.scrollTo({ top: document.documentElement.scrollHeight })
-    // 这是程序自己滚的,不是手指在滑:通知 Tab 栏别把它当成"往下滚"而收起来
-    window.dispatchEvent(new Event('tabbar-reset'))
-  }, [notes.length])
-
-  // 对方开始写的时候,如果本来就在最下面,往下滚一点让"正在写…"露出来(在看旧纸条就不打扰)
-  useEffect(() => {
-    if (!partnerTyping) return
-    const nearBottom = window.innerHeight + window.scrollY > document.documentElement.scrollHeight - 160
-    if (nearBottom) window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
-  }, [partnerTyping])
-
-  async function sendNote(e) {
-    e.preventDefault()
-    const content = text.trim()
-    if (!content) return
-
+  // 按发送:先放到画面上,再在背景慢慢送。好几张照片就一张一张排队送,顺序才不会乱
+  async function send({ content, photos }) {
     setError('')
-    // 没网络也能发:先放进待寄信箱(列表里显示"等待送出"),有网络自动送出去
-    const { error, queued } = await insertOrQueue('notes', { content, added_by: user.id })
-    if (error) setError(error.message)
-    else {
-      setText('')
-      stopTyping()
+    const reply = replyTo?.id
+    setReplyTo(null)
+    const items = (photos.length ? photos : [null]).map((photo, i) => {
+      const id = crypto.randomUUID()
+      // 照片的宽高写在文件名里,对方还没下载好就先知道要留多大的位置
+      const path = photo && `${user.id}/${id}_${photo.width}x${photo.height}.jpg`
+      if (photo) localPhotos.current[path] = photo.url
+      return {
+        row: {
+          id,
+          content: i === 0 ? content : '', // 文字跟着第一张照片
+          added_by: user.id,
+          ...(path ? { photo: path } : {}),
+          ...(reply && i === 0 ? { reply_to: reply } : {}),
+        },
+        blob: photo?.blob,
+      }
+    })
+    const now = new Date().toISOString()
+    setSending((list) => [...list, ...items.map((item) => ({ ...item.row, created_at: now, status: 'sending', item }))])
+    for (const item of items) await deliver(item)
+  }
+
+  async function deliver(item) {
+    const { id, photo } = item.row
+    const mark = (status) => setSending((list) => list.map((n) => (n.id === id ? { ...n, status } : n)))
+    mark('sending')
+    try {
+      if (item.blob && !item.uploaded) {
+        await uploadPhoto('notes', photo, item.blob)
+        item.uploaded = true // 再送一次时不用重传
+      }
+      // 没网络也能发:先放进待寄信箱(列表里显示"等待送出"),有网络自动送出去
+      const { error, queued } = await insertOrQueue('notes', item.row)
+      if (error) throw error
+      // 送到了:等它出现在 notes 里才从"正在送"拿掉(下面的 useEffect),中间不会闪一下不见
+      if (queued) setSending((list) => list.filter((n) => n.id !== id))
+      else loadNotes()
+    } catch (err) {
+      mark('failed')
+      if (!isNetworkError(err)) setError(setupError(err))
     }
-    if (!queued) loadNotes()
+  }
+
+  useEffect(() => {
+    setSending((list) => (list.some((n) => notes.some((x) => x.id === n.id)) ? list.filter((n) => !notes.some((x) => x.id === n.id)) : list))
+  }, [notes])
+
+  // ---- 长按菜单 ----
+
+  // 按同一个 = 收回;按别的 = 换一个。先在画面上变,不用等网络
+  async function react(note, kind) {
+    const mine = (h) => h.note_id === note.id && h.user_id === user.id
+    const had = reactions.find(mine)
+    const off = (had?.kind ?? (had && 'heart')) === kind
+    setReactions((list) => [...list.filter((h) => !mine(h)), ...(off ? [] : [{ note_id: note.id, user_id: user.id, kind }])])
+    const { error } = off
+      ? await supabase.from('note_hearts').delete().eq('note_id', note.id).eq('user_id', user.id)
+      : await supabase.from('note_hearts').upsert({ note_id: note.id, user_id: user.id, kind }, { onConflict: 'note_id,user_id' })
+    if (error) {
+      setError(setupError(error))
+      loadExtras()
+    }
+  }
+
+  async function toggleKeep(note) {
+    const had = keeps.includes(note.id)
+    setKeeps((list) => (had ? list.filter((id) => id !== note.id) : [...list, note.id]))
+    const { error } = had
+      ? await supabase.from('note_keeps').delete().eq('note_id', note.id)
+      : await supabase.from('note_keeps').insert({ note_id: note.id })
+    // 23505 = 对方刚好也收藏了,一样算成功
+    if (error && error.code !== '23505') {
+      setError(setupError(error))
+      loadExtras()
+    }
   }
 
   async function deleteNote(note) {
     const { error } = await supabase.from('notes').delete().eq('id', note.id)
-    if (error) setError(error.message)
-    setSelectedId(null)
+    if (error) return setError(error.message)
+    if (note.photo) removePhotos('notes', [note.photo])
     // 删掉的那张纸条慢慢模糊、消失,下面的滑上来
-    if (!error) await vanish(`note-${note.id}`, () => setNotes((list) => list.filter((x) => x.id !== note.id)))
+    await vanish(`note-${note.id}`, () => setNotes((list) => list.filter((x) => x.id !== note.id)))
     loadNotes()
   }
 
-  // 还在待寄信箱里的纸条也排进去(按时间),标"等待送出"
-  const have = new Set(notes.map((n) => n.id))
-  const shown = [...notes, ...waitingNotes.filter((n) => !have.has(n.id)).map((n) => ({ ...n, queued: true }))].sort((a, b) =>
-    a.created_at.localeCompare(b.created_at),
-  )
+  function menuAction(note, action) {
+    if (action === 'reply') setReplyTo(note)
+    if (action === 'keep') toggleKeep(note)
+    if (action === 'list') setListing(note)
+    if (action === 'copy') navigator.clipboard?.writeText(note.content).catch(() => {})
+    if (action === 'delete') deleteNote(note)
+  }
 
-  // "已读"只放在对方看过的、我写的最后一张下面(像 iMessage)
-  const lastRead = partnerSeen
-    ? [...shown].reverse().find((n) => n.added_by === user.id && !n.queued && n.created_at <= partnerSeen)
-    : null
+  // 点引用的那一句:滚到原本那张,闪一下
+  function jumpTo(id) {
+    const el = document.getElementById(`note-${id}`)
+    if (!el) return
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' })
+    el.animate([{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }], { duration: 600, delay: smooth ? 300 : 0 })
+  }
+
+  // "加进购物清单了"几秒后自己收起来
+  useEffect(() => {
+    if (!added) return
+    const timer = setTimeout(() => setAdded(null), 4000)
+    return () => clearTimeout(timer)
+  }, [added])
+
+  const reactionOf = (note) => {
+    const h = reactions.find((x) => x.note_id === note.id)
+    return h ? (REACTIONS.find((r) => r.name === h.kind) ?? REACTIONS[0]) : null
+  }
 
   return (
-    <div className="notes-page">
-      <TopNav title="小纸条" />
+    <div className="notes-page" ref={pageRef}>
+      <TopNav
+        title="小纸条"
+        right={
+          <Link to="/notes/kept" className="top-nav-action" aria-label="收藏">
+            <Icon name="bookmark" size={20} />
+          </Link>
+        }
+      />
 
       <div className="notes-list">
         {/* 还在加载:放几个灰色气泡,左边对方的(带头像)、右边自己的,一来一回像聊天 */}
@@ -236,60 +436,33 @@ function Notes() {
             </div>
           ))}
 
-        {loaded && notes.length === 0 && (
+        {loaded && shown.length === 0 && (
           <p className="notes-empty">
             <Envelope className="notes-empty-heart" />
             还没有小纸条,写下第一张吧
           </p>
         )}
 
-        {shown.map((note, i, notes) => {
-          const mine = note.added_by === user.id
-          const author = getProfile(note.added_by)
+        {shown.map((note, i) => {
           // 和上一张不是同一天,就先放一个日期标题
-          const newDay = i === 0 || dayKey(notes[i - 1].created_at) !== dayKey(note.created_at)
-          const hearted = hearts.some((h) => h.note_id === note.id)
-
+          const newDay = i === 0 || dayKey(shown[i - 1].created_at) !== dayKey(note.created_at)
           return (
             <div key={note.id} data-vanish={`note-${note.id}`}>
               {newDay && <p className="notes-day">{dayLabel(note.created_at)}</p>}
-
-              <div className={`note-row${mine ? ' is-mine' : ''}${seenRef.current && !seenRef.current.has(note.id) ? ' is-new' : ''}`}>
-                {!mine && <Avatar url={author?.avatar_url} name={author?.name} size={32} />}
-
-                <div className="note-body">
-                  <div
-                    className={`note-bubble${hearted ? ' has-heart' : ''}`}
-                    onClick={() => mine && setSelectedId(selectedId === note.id ? null : note.id)}
-                    onPointerDown={mine || note.queued ? undefined : () => pressStart(note)}
-                    onPointerUp={pressEnd}
-                    onPointerLeave={pressEnd}
-                    onPointerCancel={pressEnd}
-                    onTouchEnd={mine ? undefined : touchEnd}
-                    onContextMenu={mine ? undefined : (e) => e.preventDefault()}
-                    aria-label={mine ? undefined : `${note.content}(长按送爱心)`}
-                  >
-                    {note.content}
-                    {hearted && (
-                      <span className="note-heart" aria-label="爱心">
-                        <Icon name="heart" size={14} />
-                      </span>
-                    )}
-                  </div>
-                  <div className="note-meta">
-                    {note.queued ? '等待送出' : timeLabel(note.created_at)}
-                    {lastRead?.id === note.id && <span className="note-read">已读</span>}
-                    {mine && selectedId === note.id && (
-                      <button className="note-delete" onClick={() => deleteNote(note)}>
-                        删除
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* 我的头像在气泡右边 */}
-                {mine && <Avatar url={author?.avatar_url} name={author?.name} size={32} />}
-              </div>
+              <NoteBubble
+                note={note}
+                mine={note.added_by === user.id}
+                isNew={isNew(note)}
+                quote={quoteOf(note)}
+                photoUrl={photoUrl(note)}
+                reaction={reactionOf(note)}
+                kept={keeps.includes(note.id)}
+                read={lastRead?.id === note.id}
+                onHold={(n) => setMenu({ note: n, anchor: document.getElementById(`note-${n.id}`).getBoundingClientRect() })}
+                onQuote={() => jumpTo(note.reply_to)}
+                onPhoto={() => setViewer(note.photo)}
+                onRetry={() => deliver(note.item)}
+              />
             </div>
           )
         })}
@@ -302,25 +475,75 @@ function Notes() {
         )}
       </div>
 
-      {error && <p className="notes-error" role="alert">出错了:{error}</p>}
+      <div className="notes-bottom">
+        {/* 浮在输入栏上面的小提示:有新的、或刚加进清单 */}
+        {(added || unseen > 0) && (
+          <div className="notes-float" role="status">
+            {added ? (
+              <Link to={added.to}>
+                <Icon name="check" size={18} />
+                加进{added.label}了
+              </Link>
+            ) : (
+              // 直接跳下去:离得远时慢慢滑要等很久,途中画面一变还会停在半路
+              <button type="button" onClick={toBottom}>
+                <Icon name="down" size={18} />
+                {unseen} 张新的
+              </button>
+            )}
+          </div>
+        )}
 
-      <form className="notes-composer" onSubmit={sendNote}>
-        <input
-          className="notes-input"
-          value={text}
-          maxLength={500}
-          onChange={(e) => changeText(e.target.value)}
-          onBlur={stopTyping}
-          placeholder="写一张小纸条..."
-          aria-label="小纸条内容"
-          enterKeyHint="send"
+        {error && <p className="notes-error" role="alert">出错了:{error}</p>}
+
+        <NoteComposer
+          replyTo={replyTo}
+          replyName={replyTo?.added_by === user.id ? '自己' : (getProfile(replyTo?.added_by)?.name ?? '对方')}
+          onCancelReply={() => setReplyTo(null)}
+          onSend={send}
+          onTyping={tellTyping}
+          onStopTyping={stopTyping}
+          onError={setError}
         />
-        <button className="notes-send" type="submit" disabled={!text.trim()} aria-label="发送">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M10 16V4M4.5 9.5L10 4l5.5 5.5" />
-          </svg>
-        </button>
-      </form>
+      </div>
+
+      {menu && (
+        <NoteMenu
+          note={menu.note}
+          anchor={menu.anchor}
+          mine={menu.note.added_by === user.id}
+          quote={quoteOf(menu.note)}
+          photoUrl={photoUrl(menu.note)}
+          reaction={reactionOf(menu.note)?.name}
+          kept={keeps.includes(menu.note.id)}
+          onReact={(kind) => react(menu.note, kind)}
+          onAction={(action) => menuAction(menu.note, action)}
+          onClose={() => setMenu(null)}
+        />
+      )}
+
+      {listing && (
+        <NoteToList
+          note={listing}
+          photoUrl={listing.photo && (localPhotos.current[listing.photo] ?? full[listing.photo])}
+          onClose={() => setListing(null)}
+          onAdded={(target) => {
+            setListing(null)
+            setAdded(target)
+          }}
+        />
+      )}
+
+      {viewer &&
+        createPortal(
+          <div className="wish-viewer" role="dialog" aria-modal="true" aria-label="大图" onClick={() => setViewer(null)}>
+            <img src={localPhotos.current[viewer] ?? full[viewer]} alt="" />
+            <button className="wish-viewer-close" aria-label="关闭">
+              <Icon name="close" size={18} />
+            </button>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

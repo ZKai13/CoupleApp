@@ -21,6 +21,7 @@ const TABS = [
     to: '/notes',
     icon: 'M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM3.5 7.5 12 13l8.5-5.5',
     label: '小纸条',
+    also: ['/notes/kept'],
   },
   {
     to: '/more',

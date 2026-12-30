@@ -58,8 +58,8 @@ test('断网时记账、发纸条、按想你;有网络后自动送出,每样一
   // 小纸条:上次的看得到,新的标"等待送出"
   await page.locator('.tab-bar-item', { hasText: '小纸条' }).click()
   await expect(page.locator('.note-bubble', { hasText: '早安' })).toBeVisible()
-  await page.locator('.notes-composer input').fill('没信号也想你')
-  await page.keyboard.press('Enter')
+  await page.locator('.notes-composer textarea').fill('没信号也想你')
+  await page.getByRole('button', { name: '发送' }).click()
   await expect(page.locator('.note-meta', { hasText: '等待送出' })).toHaveCount(1)
 
   // 想你
