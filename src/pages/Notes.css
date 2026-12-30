@@ -161,6 +161,23 @@
   transition: transform 450ms var(--ease-in-out);
 }
 
+/* 打字时 Tab 栏也收着:纸条跟着一起往下移,最后一张才会贴着输入栏,中间不会空一大块 */
+.notes-list {
+  transition: transform 380ms var(--ease-drawer);
+}
+
+:root[data-tabbar-hidden='true'] .notes-page:has(.notes-input:focus) .notes-list {
+  transform: translateY(calc(var(--tabbar-height) + env(safe-area-inset-bottom)));
+  transition: transform 450ms var(--ease-in-out); /* 和输入栏沉下去一样快 */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notes-list,
+  .notes-bottom {
+    transition: none;
+  }
+}
+
 /* 输入栏和 Tab 栏之间的空隙:用底色盖住,聊天记录滑到这里就不会露出来 */
 .notes-bottom::after {
   content: '';

@@ -272,7 +272,10 @@ function TabBar() {
       const dy = y - state.lastY
       state.lastY = y
 
-      if (y === 0) {
+      // 小纸条滑到最下面(在看最新的):也要显示。收起来的话输入栏会沉下去,和最后一张纸条之间空一大块
+      const notesEnd = window.location.pathname === '/notes' && max - y < 8
+
+      if (y === 0 || notesEnd) {
         // 在最顶端:一定显示
         state.acc = 0
         state.scrollHidden = false
@@ -295,7 +298,8 @@ function TabBar() {
       requestAnimationFrame(update)
     }
 
-    const isField = (el) => el instanceof Element && el.matches('input, textarea, select, [contenteditable]')
+    // 会打开键盘的才算;选照片(file)不会,选完焦点还留在上面,按钮栏就一直不出来
+    const isField = (el) => el instanceof Element && el.matches('input:not([type="file"]), textarea, select, [contenteditable]')
     function onFocusIn(e) {
       if (!isField(e.target)) return
       state.focusHidden = true

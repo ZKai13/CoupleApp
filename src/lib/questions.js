@@ -1,4 +1,4 @@
-import { daysBetween, parseDate } from './dates'
+import { daysBetween, parseDate, toDateStr } from './dates.js'
 
 // 每日一问的题库。按类型分开写,方便以后加题;真正出题时六类轮着来,不会连续好几天都是同一类
 const GROUPS = {
@@ -180,4 +180,18 @@ const START = '2026-10-29'
 export function builtinQuestion(dateStr) {
   const n = daysBetween(parseDate(START), parseDate(dateStr))
   return QUESTIONS[((n % QUESTIONS.length) + QUESTIONS.length) % QUESTIONS.length]
+}
+
+// 往期里缺了哪几天(那天没人打开 app,所以没出题),配上那天的题库题。
+// history 是以前的题,today 是今天;第一题之前的日子不算
+export function missingQuestions(history, today) {
+  if (history.length === 0) return []
+  const have = new Set(history.map((h) => h.day))
+  const d = parseDate([...have].sort()[0])
+  const missing = []
+  for (let day = toDateStr(d); day < today; day = toDateStr(d)) {
+    if (!have.has(day)) missing.push({ day, text: builtinQuestion(day) })
+    d.setDate(d.getDate() + 1)
+  }
+  return missing
 }

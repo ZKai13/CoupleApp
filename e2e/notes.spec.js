@@ -252,3 +252,35 @@ test('收藏:长按收进来,收藏页看得到、拿得掉', async ({ page }) =
   expect(tables.note_keeps).toEqual([])
   expect(errors).toEqual([])
 })
+
+test('最后一张纸条贴着输入栏:手指滑到底、打字时、选完照片,中间都不会空一大块', async ({ page }) => {
+  await mockSupabase(page, { notes: Array.from({ length: 30 }, (_, i) => note(`m${i}`, i % 2 ? ME : HER, `纸条${i}号`, 10 + i)) })
+  await page.goto('/notes')
+  const last = page.locator('.notes-list .note-row').last()
+  const gap = async () => {
+    const [a, b] = [await last.boundingBox(), await page.locator('.notes-bottom').boundingBox()]
+    return b.y - (a.y + a.height)
+  }
+  await expect(bubble(page, '纸条0号')).toBeInViewport()
+  await page.waitForTimeout(500)
+  const normal = await gap()
+  expect(normal).toBeLessThan(50)
+
+  await page.mouse.move(200, 400)
+  await page.mouse.wheel(0, -500)
+  await page.waitForTimeout(300)
+  await page.mouse.wheel(0, 200)
+  await expect(page.locator('.tab-bar')).toHaveAttribute('data-hidden', 'true') // 中间往下滑:照样收起来
+  await page.mouse.wheel(0, 900)
+  await expect(page.locator('.tab-bar')).toHaveAttribute('data-hidden', 'false')
+  await expect.poll(gap).toBeCloseTo(normal, 0)
+
+  await page.getByLabel('小纸条内容').focus()
+  await expect(page.locator('.tab-bar')).toHaveAttribute('data-hidden', 'true')
+  await page.waitForTimeout(600)
+  expect(await gap()).toBeCloseTo(normal, 0)
+  await page.getByLabel('小纸条内容').blur()
+
+  await page.getByLabel('发照片').focus()
+  await expect(page.locator('.tab-bar')).toHaveAttribute('data-hidden', 'false')
+})
