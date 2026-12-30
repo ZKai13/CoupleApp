@@ -42,6 +42,58 @@ button.status-main {
   cursor: pointer;
 }
 
+/* 行程:上面时间(前面一颗自己颜色的点),下面名字 */
+.status-next {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  margin-top: auto;
+  padding-top: 8px;
+  color: var(--ink);
+  text-decoration: none;
+  border-top: 1px solid var(--hairline-soft);
+}
+
+.status-next + .status-gym {
+  margin-top: 0;
+}
+
+.status-next-time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.status-next-time::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: var(--her);
+  border-radius: 50%;
+}
+
+.status-next.is-me .status-next-time::before {
+  background: var(--me);
+}
+
+.status-next-title {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.status-next-skeleton {
+  width: 80px;
+  height: 14px;
+}
+
 /* 下半部:今天练了什么,一条细线隔开 */
 .status-gym {
   display: flex;

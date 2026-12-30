@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import ICAL from 'ical.js'
-import { cleanUrl, expandCalendar } from '../supabase/functions/calendar-sync/expand.js'
+import { calendarName, expandCalendar, readUrl } from '../supabase/functions/calendar-sync/expand.js'
 
 const wrap = (...events) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Google Inc//Google Calendar 70.9054//EN', 'X-WR-CALNAME:me@example.com',
   'BEGIN:VTIMEZONE', 'TZID:Asia/Kuala_Lumpur', 'BEGIN:STANDARD', 'TZOFFSETFROM:+0800', 'TZOFFSETTO:+0800', 'TZNAME:+08', 'DTSTART:19700101T000000', 'END:STANDARD', 'END:VTIMEZONE',
@@ -50,17 +50,19 @@ test('不是日历的内容会出错', () => {
   assert.throws(() => run('<html>not a calendar</html>'))
 })
 
-test('只收 Google、iCloud 的日历网址', () => {
-  const good = 'https://calendar.google.com/calendar/ical/me%40gmail.com/private-abc123/basic.ics'
-  assert.equal(cleanUrl(` ${good}\n`, 'google'), good)
-  assert.equal(cleanUrl(good.replace('https', 'webcal'), 'google'), good)
-  for (const bad of ['', null, 'https://evil.com/calendar/ical/a/private-b/basic.ics', 'http://calendar.google.com/calendar/ical/a/private-b/basic.ics', 'https://calendar.google.com@evil.com/calendar/ical/a/public/basic.ics', 'https://calendar.google.com/calendar/u/0/r', 'https://calendar.google.com/calendar/embed?src=a'])
-    assert.equal(cleanUrl(bad, 'google'), null, String(bad))
-
+test('只收 Google、iCloud 的日历网址,自己认出是哪一家', () => {
+  const google = 'https://calendar.google.com/calendar/ical/me%40gmail.com/private-abc123/basic.ics'
+  assert.deepEqual(readUrl(` ${google}\n`), { source: 'google', url: google })
+  assert.deepEqual(readUrl(google.replace('https', 'webcal')), { source: 'google', url: google })
   const icloud = 'https://p101-caldav.icloud.com/published/2/MTIzNDU2Nzg5_a-B'
-  assert.equal(cleanUrl(icloud.replace('https', 'webcal'), 'icloud'), icloud)
-  assert.equal(cleanUrl(icloud, 'google'), null)
-  assert.equal(cleanUrl(good, 'icloud'), null)
-  assert.equal(cleanUrl(good, 'toString'), null)
-  assert.equal(cleanUrl('https://p1-caldav.icloud.com.evil.com/published/2/abc', 'icloud'), null)
+  assert.deepEqual(readUrl(icloud.replace('https', 'webcal')), { source: 'icloud', url: icloud })
+  for (const bad of ['', null, 'https://evil.com/calendar/ical/a/private-b/basic.ics', 'http://calendar.google.com/calendar/ical/a/private-b/basic.ics', 'https://calendar.google.com@evil.com/calendar/ical/a/public/basic.ics', 'https://calendar.google.com/calendar/u/0/r', 'https://calendar.google.com/calendar/embed?src=a', 'https://p1-caldav.icloud.com.evil.com/published/2/abc'])
+    assert.equal(readUrl(bad), null, String(bad))
+})
+
+test('日历的名字:换行接起来、去掉反斜线;主要的那个是 email,不用', () => {
+  assert.equal(calendarName('BEGIN:VCALENDAR\r\nX-WR-CALNAME:Group\r\n  Work\\, A\r\nEND:VCALENDAR'), 'Group Work, A')
+  assert.equal(calendarName('X-WR-CALNAME;VALUE=TEXT:上课\r\n'), '上课')
+  assert.equal(calendarName(wrap()), '')
+  assert.equal(calendarName('BEGIN:VCALENDAR'), '')
 })

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useCachedState } from '../lib/cache'
+import { syncCalendars } from '../lib/calendarSync'
 import { useRealtime } from '../lib/useRealtime'
 import { useProfile } from '../lib/ProfileContext'
 import { haptic } from '../lib/haptic'
@@ -46,7 +47,7 @@ function Schedule() {
         p_first: weekKey,
         p_last: last,
       }),
-      supabase.from('linked_calendars').select('source, show_details, checked_at, error'),
+      supabase.from('linked_calendars').select('id, source, name, show_details, error').order('name'),
     ])
     if (events.error) return setLoadError('拿不到行程,等一下再试')
     setLoadError('')
@@ -59,10 +60,7 @@ function Schedule() {
   const [synced, setSynced] = useState(0)
   useEffect(() => {
     let on = true
-    supabase.functions
-      .invoke('calendar-sync', { body: { action: 'sync' } })
-      .then(({ data }) => on && data?.updated && setSynced((n) => n + 1))
-      .catch(() => {}) // 没网络:先看上次拿到的
+    syncCalendars().then((updated) => on && updated && setSynced((n) => n + 1))
     return () => {
       on = false
     }
@@ -200,7 +198,7 @@ function Schedule() {
       {loadError && <p className="sch-error">{loadError}</p>}
       {broken && (
         <button className="sch-broken" onClick={() => setSheet({ kind: 'links' })}>
-          {broken.source === 'icloud' ? 'iCloud' : 'Google'} 日历没更新到 ›
+          {broken.name || (broken.source === 'icloud' ? 'iCloud 日历' : 'Google Calendar')} 没更新到 ›
         </button>
       )}
 
