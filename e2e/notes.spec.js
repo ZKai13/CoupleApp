@@ -230,7 +230,7 @@ test('加进清单:名字和放哪里先猜好', async ({ page }) => {
   await page.getByRole('radio', { name: '回忆' }).click()
   await page.getByRole('button', { name: '加进去' }).click()
   await expect(page).toHaveURL(/\/memories$/)
-  await expect(page.locator('.sheet input').first()).toHaveValue('考试')
+  await expect(page.getByLabel('标题')).toHaveValue('考试') // 回忆那一页的标题栏
   expect(errors).toEqual([])
 })
 
