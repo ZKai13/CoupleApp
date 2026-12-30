@@ -142,3 +142,89 @@ test('对方没有经期记录:不会出现「凯的经期」切换', async ({ p
   await expect(page.getByRole('button', { name: '今天来了' })).toBeVisible()
   await expect(page.getByRole('tab', { name: '小美的' })).toHaveCount(0)
 })
+
+// 假的"对方那边的资料库":帮忙记的都进 rows / days
+function herSide(rows, days = [], share = {}) {
+  return {
+    rpc: {
+      partner_period_sharing: () => [{ user_id: HER, share_status: true, share_calendar: true, share_logs: true, can_help: true, is_set: true, ...share }],
+      partner_periods: () => rows,
+      partner_period_logs: () => days,
+      partner_save_period: ({ p_id, p_start, p_end }) => {
+        const old = rows.find((r) => r.id === p_id)
+        if (old) Object.assign(old, { start_on: p_start, end_on: p_end })
+        else rows.push({ id: `new${rows.length}`, start_on: p_start, end_on: p_end })
+        return null
+      },
+      partner_save_period_log: ({ p_day, p_flow, p_symptoms }) => {
+        days.push({ day: p_day, flow: p_flow, symptoms: p_symptoms })
+        return null
+      },
+      partner_delete_period: ({ p_id }) => {
+        rows.splice(rows.findIndex((r) => r.id === p_id), 1)
+        return null
+      },
+    },
+  }
+}
+
+test('帮对方记:今天来了 → 量和感觉 → 结束了 → 删除;都算在对方名下,不会记到自己那边', async ({ page }) => {
+  const errors = collectErrors(page)
+  const rows = [{ id: 'old', start_on: day(30), end_on: day(26) }]
+  const days = []
+  const log = await mockSupabase(page, { periods: [], period_logs: [], period_sharing: [] }, herSide(rows, days))
+  await page.goto('/period')
+  await expect(page.getByRole('heading', { name: '小美的经期' })).toBeVisible()
+  await page.getByRole('button', { name: '今天来了' }).click()
+
+  const sheet = page.getByRole('dialog')
+  await expect(sheet.getByRole('switch')).toHaveCount(0) // "让 ta 也知道"只有自己记才有
+  await sheet.getByRole('radio', { name: /中/ }).click()
+  await sheet.getByRole('button', { name: '肚子痛' }).click()
+  await sheet.getByRole('button', { name: '记好了' }).click()
+  await expect(page.getByText('量:中')).toBeVisible()
+  expect(rows[1]).toMatchObject({ start_on: day(0), end_on: null })
+  expect(days).toEqual([{ day: day(0), flow: 'medium', symptoms: ['肚子痛'] }])
+
+  await page.getByRole('button', { name: '结束了' }).click()
+  await expect.poll(() => rows[1].end_on).toBe(day(0))
+
+  // 以前的那一次也可以改、可以删
+  await page.locator('.period-history-row').last().click()
+  await page.getByRole('button', { name: '删除这一次' }).click()
+  await page.getByRole('button', { name: '再点一次,确定删除' }).click()
+  await expect.poll(() => rows.map((r) => r.id)).toEqual(['new1'])
+
+  expect(inserts(log, 'periods')).toEqual([])
+  expect(inserts(log, 'period_logs')).toEqual([])
+  expect(errors).toEqual([])
+})
+
+test('对方关掉"可以帮我记":只能看', async ({ page }) => {
+  await mockSupabase(page, { periods: [], period_logs: [], period_sharing: [] }, herSide([{ id: 'x', start_on: day(1), end_on: null }], [], { can_help: false }))
+  await page.goto('/period')
+  await expect(page.locator('.period-big-number')).toHaveText('2')
+  await expect(page.getByRole('button', { name: '结束了' })).toHaveCount(0)
+  await expect(page.locator('button.period-day')).toHaveCount(0)
+})
+
+test('两个人都还没记过:可以切到对方那边,帮 ta 记第一次', async ({ page }) => {
+  const rows = []
+  await mockSupabase(page, { periods: [], period_logs: [], period_sharing: [] }, herSide(rows, [], { is_set: false }))
+  await page.goto('/period')
+  await page.getByRole('tab', { name: '小美的' }).click()
+  await page.getByRole('button', { name: '今天来了' }).click()
+  await expect.poll(() => rows.length).toBe(1)
+  await page.getByRole('button', { name: '记好了' }).click()
+  await expect(page.getByRole('heading', { name: '小美的经期' })).toBeVisible()
+})
+
+test('自己可以关掉「可以帮我记」', async ({ page }) => {
+  const tables = { periods: [{ id: 'p', user_id: ME, start_on: day(40), end_on: day(35) }], period_logs: [], period_sharing: [] }
+  await mockSupabase(page, tables)
+  await page.goto('/period')
+  await expect(page.getByRole('status')).toContainText('也可以帮你记')
+  await page.getByRole('button', { name: '改一下' }).click()
+  await page.getByRole('switch', { name: '可以帮我记' }).click()
+  await expect.poll(() => tables.period_sharing[0]).toMatchObject({ can_help: false, share_status: true })
+})
