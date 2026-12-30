@@ -113,7 +113,7 @@
 | 回忆 | `memories.sql` → `memories_tag.sql` |
 | 照片改成私人 | `private_photos.sql`(要在心愿清单和回忆之后) |
 | 今天的状态 | `daily_status.sql` → `daily_status_custom.sql` |
-| 每日一问 | `daily_questions.sql` |
+| 每日一问 | `daily_questions.sql`、`questions_keep.sql` |
 | 想你 | `miss_you.sql` |
 | 经期记录 | `periods.sql`(只有自己看得到;对方只透过 `partner_period_today()` 看到分享的那一天) |
 | 饮食、拍收据记账 | `meals.sql`,然后部署 Edge Function `food-estimate`(Secrets 放 `GEMINI_API_KEY`,可选 `GEMINI_MODEL`) |

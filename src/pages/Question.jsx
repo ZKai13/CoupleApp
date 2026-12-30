@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useCachedState } from '../lib/cache'
 import { useProfile } from '../lib/ProfileContext'
 import { dayHeading, parseDate, toDateStr, todayStr } from '../lib/dates'
-import { builtinQuestion } from '../lib/questions'
+import { builtinQuestion, missingQuestions } from '../lib/questions'
 import Avatar from '../components/Avatar'
 import TopNav from '../components/TopNav'
 import { Doodle, Knot, WavyDivider } from '../components/Graphics'
@@ -19,7 +19,7 @@ function Question() {
   const [question, setQuestion] = useCachedState('page:question', null)
   const [loadedDay, setLoadedDay] = useCachedState('page:questionDay', null) // 已经拿回来的是哪一天;和正在看的那天不一样 = 还在加载,显示骨架屏
   const [answers, setAnswers] = useCachedState('page:answers', []) // 这天看得到的回答(对方的要自己答了才拿得到)
-  const [status, setStatus] = useCachedState('page:answerStatus', []) // 最近 60 天谁答了:[{ day, user_id }],只有"谁",没有内容
+  const [status, setStatus] = useCachedState('page:answerStatus', []) // 最近一年多谁答了:[{ day, user_id }],只有"谁",没有内容
   const [history, setHistory] = useCachedState('page:questions', []) // 以前的题
   const [draft, setDraft] = useState('')
   const [editingAnswer, setEditingAnswer] = useState(false)
@@ -36,9 +36,10 @@ function Question() {
   useEffect(() => {
     shownDay.current = loadedDay
   })
+  const filled = useRef(false) // 缺的日子补过了没:每次打开页面只补一次
   const load = useCallback(async () => {
     const since = parseDate(today)
-    since.setDate(since.getDate() - 60)
+    since.setDate(since.getDate() - 400)
 
     // 四件事一起问,不用一件等一件
     const results = await Promise.all([
@@ -48,7 +49,7 @@ function Question() {
         : supabase.from('daily_questions').select('*').eq('day', day).maybeSingle(),
       supabase.from('daily_answers').select('user_id, answer').eq('day', day),
       supabase.rpc('answer_status', { since: toDateStr(since) }),
-      supabase.from('daily_questions').select('day, text').lt('day', today).order('day', { ascending: false }).limit(60),
+      supabase.from('daily_questions').select('day, text').lt('day', today).order('day', { ascending: false }).limit(400),
     ])
 
     // 不管成功失败都算"这天加载完了",出错时骨架屏才不会一直闪
@@ -70,7 +71,22 @@ function Question() {
     // 没有资料时可能是 null:当成空的,页面才不会出错
     setAnswers(a.data ?? [])
     setStatus(s.data ?? [])
-    setHistory(h.data ?? [])
+    const past = h.data ?? []
+
+    // 没人打开 app 的日子没有出题:补上那天的题库题,留在往期里,以后可以补答
+    const missing = filled.current ? [] : missingQuestions(past, today)
+    if (missing.length === 0) {
+      setHistory(past)
+      return
+    }
+    filled.current = true
+    const { error: fillError } = await supabase.rpc('fill_daily_questions', {
+      days: missing.map((m) => m.day),
+      texts: missing.map((m) => m.text),
+    })
+    // 补不了(没网络,或还没运行 questions_keep.sql):照旧只显示有的,下次再补
+    if (fillError) filled.current = false
+    setHistory(fillError ? past : [...past, ...missing].sort((x, y) => (x.day < y.day ? 1 : -1)))
   }, [day, today]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
