@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { guessDay, guessName, guessTarget, onlyLink, photoRatio, splitLinks } from '../src/lib/noteText.js'
+import { guessDay, guessName, guessTarget, likeText, onlyLink, photoRatio, splitLinks, splitMatch } from '../src/lib/noteText.js'
 
 test('链接:中文紧接着也分得开,句尾标点不算', () => {
   assert.deepEqual(splitLinks('看这个https://a.com/b好吃'), [
@@ -44,4 +44,13 @@ test('放去哪里、叫什么', () => {
 test('照片比例', () => {
   assert.equal(photoRatio('u/x_1080x810.jpg'), 1080 / 810)
   assert.equal(photoRatio('u/x.jpg'), 1)
+})
+
+test('搜索:搜到的字分出来;很长的从搜到的地方附近开始;特别的符号当成普通的字', () => {
+  assert.deepEqual(splitMatch('想吃 PJ 火锅', ['pj', '火锅']), [{ text: '想吃 ' }, { text: 'PJ', hit: true }, { text: ' ' }, { text: '火锅', hit: true }])
+  assert.deepEqual(splitMatch('c++ 考完了', ['c++']), [{ text: 'c++', hit: true }, { text: ' 考完了' }])
+  const long = splitMatch(`${'啊'.repeat(100)}火锅`, ['火锅'])
+  assert.equal(long[0].text, `…${'啊'.repeat(16)}`)
+  assert.equal(long[1].hit, true)
+  assert.equal(likeText('50%_a'), '%50\\%\\_a%')
 })

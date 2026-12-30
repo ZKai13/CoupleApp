@@ -40,6 +40,9 @@ function matches(row, params) {
     if (op === 'gt' && !(have > want)) return false
     if (op === 'lt' && !(have < want)) return false
     if (op === 'lte' && !(have <= want)) return false
+    // 搜索:ilike.%火锅%(\\% 是普通的 %);not.is.null = 有填的
+    if (op === 'ilike' && !have.toLowerCase().includes(want.slice(1, -1).replace(/\\(.)/g, '$1').toLowerCase())) return false
+    if (op === 'not' && want === 'is.null' && row[key] == null) return false
     if (op === 'is' && want === 'null' && row[key] != null) return false
     if (op === 'in' && !want.replace(/[()]/g, '').split(',').includes(have)) return false
   }

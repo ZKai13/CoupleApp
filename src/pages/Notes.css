@@ -858,3 +858,157 @@
     animation: none;
   }
 }
+
+/* ---- 搜小纸条 ---- */
+.nsearch-page {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 24px;
+}
+
+/* 搜索框固定在最上面:往下看结果时随时可以改字 */
+.nsearch-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: calc(env(safe-area-inset-top) + 13px) 10px 13px var(--gutter);
+  background: var(--canvas);
+}
+
+.nsearch-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 0 0 14px;
+  color: var(--muted);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+}
+
+.nsearch-field:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.nsearch-field > svg {
+  flex: none;
+}
+
+.nsearch-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  font: inherit;
+  font-size: 16px; /* 小于 16px 时 iPhone 会放大页面 */
+  color: var(--ink);
+  background: none;
+  border: none;
+  outline: none;
+}
+
+.nsearch-field input::placeholder {
+  color: var(--muted);
+}
+
+.nsearch-cancel,
+.nsearch-more {
+  height: 44px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--primary-ink);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.nsearch-more {
+  display: block;
+  margin: 12px auto 0;
+}
+
+.nsearch-title {
+  margin: 8px 0 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.nsearch-photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.nsearch-photos > * {
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--skeleton);
+  border-radius: var(--radius-md);
+}
+
+.nsearch-photos img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.nsearch-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nsearch-list li + li {
+  border-top: 1px solid var(--hairline);
+}
+
+.nsearch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.nsearch-row > .avatar {
+  flex: none;
+}
+
+.nsearch-text {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 25px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.nsearch-text mark {
+  padding: 1px 3px;
+  font-weight: 700;
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+  border-radius: 5px;
+}
+
+.nsearch-when {
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
+}
