@@ -80,3 +80,19 @@ export function photoRatio(path) {
   const m = path?.match(/_(\d+)x(\d+)\.jpg$/)
   return m ? Number(m[1]) / Number(m[2]) : 1
 }
+
+// 搜索结果的一行字:把搜到的字分出来(画成红色)。很长的纸条,从搜到的地方前面一点点开始
+// splitMatch('想吃火锅', ['火锅']) → [{ text: '想吃' }, { text: '火锅', hit: true }]
+export function splitMatch(content, words) {
+  const line = content.replace(/\s+/g, ' ').trim()
+  const wanted = words.filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  if (wanted.length === 0) return [{ text: line }]
+  const re = new RegExp(`(${wanted.join('|')})`, 'gi')
+  const first = line.search(re)
+  const short = first > 40 ? `…${line.slice(first - 16)}` : line
+  // split 的括号会把搜到的字也留在结果里:单数位置的就是搜到的
+  return short.split(re).map((text, i) => (i % 2 ? { text, hit: true } : { text })).filter((p) => p.text)
+}
+
+// 搜索用的 "%火锅%":% 和 _ 在数据库里有特别意思,前面加 \ 才会当成普通的字
+export const likeText = (word) => `%${word.replace(/[\\%_]/g, '\\$&')}%`

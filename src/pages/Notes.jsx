@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/ProfileContext'
 import { dayKey, dayLabel } from '../lib/dates'
@@ -41,6 +41,11 @@ function Notes() {
   const [added, setAdded] = useState(null) // 刚加进了哪里(小提示)
   const [viewer, setViewer] = useState(null) // 全屏看哪张照片(路径)
   const [unseen, setUnseen] = useState(0) // 在看旧的时候,下面来了几张新的
+  // 跳到很久以前的某一张(从搜索进来 /notes?note=xxx,或点了引用):先只显示那附近的,不用把中间几千张都载进来。
+  // null = 平常的样子;{ id, rows, older, newer } = 那附近的纸条,上面 / 下面还有没有
+  const [searchParams, setSearchParams] = useSearchParams()
+  const atId = searchParams.get('note')
+  const [past, setPast] = useState(() => (atId ? { id: atId, rows: [] } : null))
 
   const liveRef = useRef(null) // "正在写…"、"看过了"用的即时频道
   const typingSentRef = useRef(0) // 上次告诉对方"我在写"的时间
@@ -52,7 +57,11 @@ function Notes() {
   const moreRef = useRef(false) // 上面还有没有更早的
   const loadingMoreRef = useRef(false)
   const keepPlaceRef = useRef(null) // 上面加了旧的之后,要停在原本看的地方
-  const atBottomRef = useRef(true)
+  const atBottomRef = useRef(!atId)
+  const wantBottomRef = useRef(false) // 按了"回到最新":画好以后滚到最下面
+  const pastRef = useRef(past)
+  const pastIdRef = useRef(0) // 第几次跳;比较慢回来的旧答案不要用
+  const foundRef = useRef(null) // 画好以后要滚到哪一张
   const unreadRef = useRef(false) // 有新的,但还没滑下去看
   const knownRef = useRef(null) // 画过的纸条;不在里面的就是新的,从下面冒上来
   const newestRef = useRef('') // 目前最新那张的时间
@@ -60,6 +69,7 @@ function Notes() {
 
   useEffect(() => {
     notesRef.current = notes
+    pastRef.current = past
   })
 
   // 告诉数据库"我看过了",再通知底部 Tab 栏重新数红点,还有对方那边的"已读"
@@ -112,6 +122,7 @@ function Notes() {
 
   // 滑到上面:再拿更早的一页
   async function loadOlder() {
+    if (pastRef.current) return loadPast('older')
     if (!moreRef.current || loadingMoreRef.current || !syncedRef.current) return
     loadingMoreRef.current = true
     const { data, error } = await supabase
@@ -128,6 +139,94 @@ function Notes() {
     keepPlaceRef.current = { height: pageHeight(), top: window.scrollY }
     setNotes((old) => [...older.filter((n) => n.created_at < old[0].created_at), ...old])
   }
+
+  // ---- 跳到以前的某一张 ----
+
+  const around = (side, time) =>
+    side === 'older'
+      ? supabase.from('notes').select('*').lte('created_at', time).order('created_at', { ascending: false }).limit(PAGE)
+      : supabase.from('notes').select('*').gt('created_at', time).order('created_at', { ascending: true }).limit(PAGE)
+
+  async function openPast(id) {
+    const turn = ++pastIdRef.current
+    atBottomRef.current = false
+    const { data: note, error } = await supabase.from('notes').select('created_at').eq('id', id).maybeSingle()
+    // 前面一页(包括它自己)和后面一页,一起拿
+    const [before, after] = note ? await Promise.all([around('older', note.created_at), around('newer', note.created_at)]) : []
+    if (turn !== pastIdRef.current) return
+    if (!before?.data || !after?.data) {
+      goLatest()
+      await loadNotes() // 它成功时会清掉错误,所以等它好了才写
+      const failed = error ?? before?.error ?? after?.error
+      setError(!failed ? '这张纸条已经不在了' : isNetworkError(failed) ? '没有网络,看不到以前的' : failed.message)
+      return
+    }
+    foundRef.current = id
+    setPast({ id, rows: [...before.data.reverse(), ...after.data], older: before.data.length === PAGE, newer: after.data.length === PAGE })
+  }
+
+  // 在看以前的时候,滑到上面 / 下面:再接一页
+  async function loadPast(side) {
+    const now = pastRef.current
+    if (!now[side] || loadingMoreRef.current) return
+    const turn = pastIdRef.current
+    loadingMoreRef.current = true
+    const { data, error } = await around(side, now.rows.at(side === 'older' ? 0 : -1).created_at)
+    loadingMoreRef.current = false
+    if (error || turn !== pastIdRef.current) return
+    const have = new Set(now.rows.map((n) => n.id))
+    const rows = data.filter((n) => !have.has(n.id))
+    if (side === 'older') keepPlaceRef.current = { height: pageHeight(), top: window.scrollY }
+    setPast((p) => p && { ...p, rows: side === 'older' ? [...rows.reverse(), ...p.rows] : [...p.rows, ...rows], [side]: data.length === PAGE })
+  }
+
+  // 不看以前的了
+  function leavePast() {
+    pastIdRef.current++
+    pastRef.current = null
+    setPast(null)
+    setSearchParams({}, { replace: true })
+  }
+
+  function goLatest() {
+    atBottomRef.current = true
+    wantBottomRef.current = true
+    leavePast()
+  }
+
+  // 网址换了:从搜索进来 → 跳过去;按底下的"小纸条"(网址没有 note 了)→ 回到最新
+  useEffect(() => {
+    if (atId) openPast(atId)
+    else if (pastRef.current) goLatest()
+  }, [atId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 往下滑、已经接到最新的了:变回平常的样子,画面不会动
+  useEffect(() => {
+    if (!past?.rows.length || past.newer) return
+    const last = past.rows.at(-1).created_at
+    setNotes((old) => [...past.rows, ...old.filter((n) => n.created_at > last)])
+    moreRef.current = past.older
+    syncedRef.current = true
+    knownRef.current ??= new Set(past.rows.map((n) => n.id))
+    newestRef.current ||= last
+    setLoaded(true)
+    leavePast()
+  }, [past]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 滚到找到的那一张,让它亮一下
+  useLayoutEffect(() => {
+    const el = foundRef.current && document.getElementById(`note-${foundRef.current}`)
+    if (!el) return
+    foundRef.current = null
+    el.scrollIntoView({ block: 'center' })
+    window.dispatchEvent(new Event('tabbar-reset'))
+    const color = getComputedStyle(document.documentElement).getPropertyValue('--primary-soft')
+    const lit = { backgroundColor: color, boxShadow: `0 0 0 8px ${color}`, borderRadius: '4px' }
+    el.closest('.note-row').animate([lit, { ...lit, offset: 0.6 }, { backgroundColor: 'transparent', boxShadow: '0 0 0 8px transparent', borderRadius: '4px' }], {
+      duration: 2400,
+      easing: 'ease-out',
+    })
+  }, [past])
 
   // 回应、收藏、"对方看到哪里"。还没运行 SQL 时会出错,就当没有这些功能
   async function loadExtras() {
@@ -149,7 +248,7 @@ function Notes() {
       .channel('notes_changes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notes' }, (change) => {
         // 删掉的可能是很上面的旧纸条,重新拿最新一页看不出来,所以直接拿掉
-        if (change.eventType === 'DELETE') setNotes((list) => list.filter((n) => n.id !== change.old.id))
+        if (change.eventType === 'DELETE') dropNote(change.old.id)
         loadNotes()
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'note_hearts' }, loadExtras)
@@ -185,6 +284,11 @@ function Notes() {
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const dropNote = (id) => {
+    setNotes((list) => list.filter((n) => n.id !== id))
+    setPast((p) => p && { ...p, rows: p.rows.filter((n) => n.id !== id) })
+  }
+
   // ---- 滚动 ----
 
   // 滚到整个页面的最底部。不能用 scrollIntoView:它会把最后一张纸条对齐到屏幕最下缘,
@@ -197,7 +301,11 @@ function Notes() {
 
   useEffect(() => {
     function onScroll() {
-      atBottomRef.current = window.innerHeight + window.scrollY > pageHeight() - BOTTOM_SLACK
+      const left = pageHeight() - window.innerHeight - window.scrollY // 下面还有多少没看
+      // 在看以前的某一天:滑到最下面也还不是最新的
+      if (pastRef.current) {
+        if (left < 600) loadPast('newer')
+      } else atBottomRef.current = left < BOTTOM_SLACK
       if (atBottomRef.current) {
         setUnseen(0)
         if (unreadRef.current) markSeen()
@@ -224,7 +332,7 @@ function Notes() {
     keepPlaceRef.current = null
     window.scrollTo({ top: place.top + pageHeight() - place.height })
     window.dispatchEvent(new Event('tabbar-reset'))
-  }, [notes])
+  }, [notes, past])
 
   // ---- 要显示的纸条 ----
 
@@ -233,10 +341,12 @@ function Notes() {
   const have = new Set(notes.map((n) => n.id))
   const queued = waiting.filter((n) => !have.has(n.id))
   queued.forEach((n) => have.add(n.id))
-  const shown = [
+  const ready = past ? past.rows.length > 0 : loaded // 有东西可以显示了没
+  const latest = [
     ...[...notes, ...queued].sort((a, b) => a.created_at.localeCompare(b.created_at)),
     ...sending.filter((n) => !have.has(n.id)),
   ]
+  const shown = past ? past.rows : latest
   const byId = new Map(shown.map((n) => [n.id, n]))
   const quoteOf = (note) => (note.reply_to ? (byId.get(note.reply_to) ?? quotes[note.reply_to]) : null)
 
@@ -250,7 +360,7 @@ function Notes() {
   // 回复的是很久以前的纸条:另外拿那几张回来,才知道引用的是什么
   const missing = [...new Set(shown.map((n) => n.reply_to).filter((id) => id && !byId.has(id) && !(id in quotes)))].join(',')
   useEffect(() => {
-    if (!missing || !loaded) return
+    if (!missing || !ready) return
     supabase
       .from('notes')
       .select('*')
@@ -258,25 +368,31 @@ function Notes() {
       .then(({ data }) => {
         if (data) setQuotes((old) => ({ ...old, ...Object.fromEntries(missing.split(',').map((id) => [id, null])), ...Object.fromEntries(data.map((n) => [n.id, n])) }))
       })
-  }, [missing, loaded])
+  }, [missing, ready])
 
   // 有新的纸条:自己写的、或本来就在看最新的 → 滚下去;正在看旧的 → 不打扰,只说有几张新的
   const isNew = (note) => knownRef.current !== null && !knownRef.current.has(note.id) && (Boolean(note.status) || note.created_at > newestRef.current)
   const shownIds = shown.map((n) => n.id).join()
   useEffect(() => {
     if (!loaded) return
+    // 在看以前的:只记住有哪些,不滚动
+    if (past) {
+      if (knownRef.current) latest.forEach((n) => knownRef.current.add(n.id))
+      return
+    }
     const first = knownRef.current === null
     const fresh = shown.filter(isNew)
     knownRef.current = new Set([...(knownRef.current ?? []), ...shown.map((n) => n.id)])
     newestRef.current = notes.at(-1)?.created_at ?? newestRef.current
     if (first || atBottomRef.current || fresh.some((n) => n.added_by === user.id)) {
       atBottomRef.current = true
-      if (first || fresh.length > 0) toBottom()
+      if (first || fresh.length > 0 || wantBottomRef.current) toBottom()
+      wantBottomRef.current = false
     } else if (fresh.length > 0) setUnseen((n) => n + fresh.length)
-  }, [shownIds, loaded]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shownIds, loaded, past]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // "已读"只放在对方看过的、我写的最后一张下面(像 iMessage)
-  const lastRead = partnerSeen
+  const lastRead = partnerSeen && !past
     ? shown.findLast((n) => n.added_by === user.id && !n.queued && !n.status && n.created_at <= partnerSeen)
     : null
 
@@ -299,6 +415,7 @@ function Notes() {
   // 按发送:先放到画面上,再在背景慢慢送。好几张照片就一张一张排队送,顺序才不会乱
   async function send({ content, photos }) {
     setError('')
+    if (past) goLatest() // 在看以前的:回到最新,才看得到自己刚写的
     const reply = replyTo?.id
     setReplyTo(null)
     const items = (photos.length ? photos : [null]).map((photo, i) => {
@@ -382,7 +499,7 @@ function Notes() {
     if (error) return setError(error.message)
     if (note.photo) removePhotos('notes', [note.photo])
     // 删掉的那张纸条慢慢模糊、消失,下面的滑上来
-    await vanish(`note-${note.id}`, () => setNotes((list) => list.filter((x) => x.id !== note.id)))
+    await vanish(`note-${note.id}`, () => dropNote(note.id))
     loadNotes()
   }
 
@@ -394,10 +511,10 @@ function Notes() {
     if (action === 'delete') deleteNote(note)
   }
 
-  // 点引用的那一句:滚到原本那张,闪一下
+  // 点引用的那一句:滚到原本那张,闪一下;太久以前、没有载进来的就跳过去
   function jumpTo(id) {
     const el = document.getElementById(`note-${id}`)
-    if (!el) return
+    if (!el) return openPast(id)
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     el.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' })
     el.animate([{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }], { duration: 600, delay: smooth ? 300 : 0 })
@@ -420,15 +537,20 @@ function Notes() {
       <TopNav
         title="小纸条"
         right={
-          <Link to="/notes/kept" className="top-nav-action" aria-label="收藏">
-            <Icon name="bookmark" size={20} />
-          </Link>
+          <>
+            <Link to="/notes/search" className="top-nav-action" aria-label="搜小纸条">
+              <Icon name="search" size={20} />
+            </Link>
+            <Link to="/notes/kept" className="top-nav-action" aria-label="收藏">
+              <Icon name="bookmark" size={20} />
+            </Link>
+          </>
         }
       />
 
       <div className="notes-list">
         {/* 还在加载:放几个灰色气泡,左边对方的(带头像)、右边自己的,一来一回像聊天 */}
-        {!loaded &&
+        {!ready &&
           ['58%', '40%', '66%', '48%'].map((width, i) => (
             <div key={i} className={`note-row${i % 2 ? ' is-mine' : ''}`} aria-hidden="true">
               {i % 2 === 0 && <span className="skeleton note-avatar-skeleton" />}
@@ -436,7 +558,7 @@ function Notes() {
             </div>
           ))}
 
-        {loaded && shown.length === 0 && (
+        {ready && shown.length === 0 && (
           <p className="notes-empty">
             <Envelope className="notes-empty-heart" />
             还没有小纸条,写下第一张吧
@@ -468,7 +590,7 @@ function Notes() {
         })}
 
         {/* 对方正在写:像聊天 app 一样,下面一行小字 */}
-        {partnerTyping && (
+        {partnerTyping && !past && (
           <p className="notes-typing" aria-live="polite">
             {partnerName ?? '对方'}正在写…
           </p>
@@ -477,7 +599,7 @@ function Notes() {
 
       <div className="notes-bottom">
         {/* 浮在输入栏上面的小提示:有新的、或刚加进清单 */}
-        {(added || unseen > 0) && (
+        {(added || past || unseen > 0) && (
           <div className="notes-float" role="status">
             {added ? (
               <Link to={added.to}>
@@ -485,10 +607,11 @@ function Notes() {
                 加进{added.label}了
               </Link>
             ) : (
+              // 在看以前的:一律写"回到最新"。
               // 直接跳下去:离得远时慢慢滑要等很久,途中画面一变还会停在半路
-              <button type="button" onClick={toBottom}>
+              <button type="button" onClick={past ? goLatest : toBottom}>
                 <Icon name="down" size={18} />
-                {unseen} 张新的
+                {past ? '回到最新' : `${unseen} 张新的`}
               </button>
             )}
           </div>
