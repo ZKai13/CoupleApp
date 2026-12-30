@@ -28,6 +28,7 @@
 - 资料都在 `shopping_items`:`kind` = together / want;想买的照片在私人存储桶 `shopping`;设计稿在 Claude 的画布「购物清单 · 三个方向」最下面一排
 
 ### 最新:经期分享、月亮、一周小结、吃过了记成回忆
+- 帮对方记经期:`period_sharing.can_help`(默认开);对方只能走 `partner_save_period` / `partner_delete_period` / `partner_save_period_log`,不能直接碰表
 - 经期「她的」:`src/pages/Period.jsx` 里的 `PartnerPeriod`;数据库 `supabase/period_sharing.sql`(三个 security definer 函数照开关回传);小提醒 `careTip`、容易怀孕的日子 `isFertile` 在 `src/lib/periods.js`
 - 月亮:`src/pages/Moon.jsx`、`src/lib/moons.js`、`supabase/moons.sql`;故意不发通知、不进回顾和日历
 - 一周小结:`src/components/WeekRecap.jsx`、`src/lib/weekRecap.js`
