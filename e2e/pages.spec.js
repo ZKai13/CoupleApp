@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test'
 import { HER, ME, dayStr, mockSupabase } from './mock.js'
 
-const ROUTES = ['/period', '/map', '/', '/expenses', '/analysis', '/notes', '/shopping', '/anniversary', '/feedback', '/wishlist', '/wishes', '/memories', '/moods', '/question', '/dates', '/fitness', '/food', '/savings', '/daily', '/quiz', '/recap', '/letters', '/calendar', '/moon']
+const ROUTES = ['/period', '/map', '/', '/expenses', '/analysis', '/notes', '/shopping', '/anniversary', '/feedback', '/wishlist', '/wishes', '/memories', '/moods', '/question', '/dates', '/fitness', '/food', '/savings', '/daily', '/quiz', '/recap', '/letters', '/calendar', '/schedule', '/moon']
 
 const LONG = '这是一个非常非常长的名字用来测试会不会把版面挤坏掉的标题啊啊啊'
 const NOSPACE = 'SuperLongUnbreakableWordWithoutAnySpacesAtAll_1234567890'
@@ -34,6 +34,7 @@ function worstCase() {
     workouts: [{ id: 'w', user_id: ME, day: dayStr(), parts: ['chest', 'back', 'legs', 'arms', 'shoulders'], note: LONG, photos: [], workout_cheers: [], created_at: now }],
     periods: [{ id: 'pp1', user_id: ME, start_on: dayStr(new Date(Date.now() - 40 * 864e5)), end_on: dayStr(new Date(Date.now() - 35 * 864e5)) }, { id: 'pp2', user_id: ME, start_on: dayStr(new Date(Date.now() - 2 * 864e5)), end_on: null }],
     period_logs: [{ user_id: ME, day: dayStr(), flow: 'heavy', symptoms: ['肚子痛', '腰酸', '头痛', '想吃甜的', '没力气', '情绪低落', '长痘', '胸胀'], share: true }],
+    schedule_events: [0, 1, 2].map((i) => ({ id: `sc${i}`, user_id: i === 1 ? HER : ME, title: i === 2 ? NOSPACE : LONG, day: dayStr(), start_time: `1${i}:00:00`, end_time: '13:30:00', weekly: false, until: null, skip_days: [] })),
     calendar_events: [{ id: 'c', title: '期末考试周超级长的名字测试测试', kind: 'exam', start_day: dayStr(), end_day: dayStr(), created_by: ME }],
   }
 }
