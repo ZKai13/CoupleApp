@@ -400,42 +400,69 @@
   color: var(--muted);
 }
 
-.sch-link {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 12px 16px;
-  background: var(--surface-soft);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-}
-
-.sch-link-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.sch-link-head h3 {
+.sch-urls {
+  resize: none;
+  font-family: inherit;
   font-size: 16px;
-  font-weight: 600;
+  line-height: 1.6;
+}
+
+/* 接上的日历:一行一个,右边写对方看得到什么 */
+.sch-link {
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.sch-link-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sch-link-state {
+  flex: none;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.sch-link-state.is-error {
+  color: var(--error);
+}
+
+.sch-link svg {
+  flex: none;
+  margin-left: 8px;
+  color: var(--muted-soft);
+}
+
+.sch-link-error {
+  white-space: pre-line;
+}
+
+.sch-link-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .sch-link-btn {
-  min-height: 44px;
-  padding: 0 18px;
+  flex: 1 1 auto;
+  min-height: 48px;
+  padding: 0 16px;
   font: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--ink);
   background: var(--surface-strong);
   border: none;
   border-radius: var(--radius-full);
   cursor: pointer;
-}
-
-.sch-link-btn.is-main {
-  color: var(--on-primary);
-  background: var(--primary);
 }

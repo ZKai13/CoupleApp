@@ -46,7 +46,7 @@ function Schedule() {
         p_first: weekKey,
         p_last: last,
       }),
-      supabase.from('linked_calendars').select('source, show_details, checked_at, error'),
+      supabase.from('linked_calendars').select('id, source, name, show_details, error').order('name'),
     ])
     if (events.error) return setLoadError('拿不到行程,等一下再试')
     setLoadError('')
@@ -200,7 +200,7 @@ function Schedule() {
       {loadError && <p className="sch-error">{loadError}</p>}
       {broken && (
         <button className="sch-broken" onClick={() => setSheet({ kind: 'links' })}>
-          {broken.source === 'icloud' ? 'iCloud' : 'Google'} 日历没更新到 ›
+          {broken.name || (broken.source === 'icloud' ? 'iCloud 日历' : 'Google Calendar')} 没更新到 ›
         </button>
       )}
 

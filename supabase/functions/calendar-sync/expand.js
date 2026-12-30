@@ -11,10 +11,18 @@ const ALLOWED = {
   icloud: /^https:\/\/p\d+-caldav\.icloud\.com\/published\/2\/[\w-]+$/,
 }
 
-// 整理贴进来的网址(iCloud 复制出来是 webcal:// 开头);不是那一家的就回 null
-export function cleanUrl(input, source) {
+// 整理贴进来的网址(iCloud 复制出来是 webcal:// 开头),认出是哪一家 → { source, url };都不是就回 null
+export function readUrl(input) {
   const url = String(input ?? '').trim().replace(/^webcal:/i, 'https:').split(/[?#]/)[0]
-  return Object.hasOwn(ALLOWED, source) && ALLOWED[source].test(url) ? url : null
+  const source = Object.keys(ALLOWED).find((s) => ALLOWED[s].test(url))
+  return source ? { source, url } : null
+}
+
+// 日历自己的名字(Classes、Gym…)。Google 主要的那个日历,名字就是 email,不拿来用
+export function calendarName(text) {
+  const line = text.replace(/\r?\n[ \t]/g, '').match(/^X-WR-CALNAME(?:;[^:\r\n]*)?:(.*)$/m)
+  const name = (line?.[1] ?? '').replace(/\\([,;\\])/g, '$1').trim().slice(0, 60)
+  return name.includes('@') ? '' : name
 }
 
 // ical.js 的时间 → 毫秒。没写时区的当作马来西亚时间(+8)

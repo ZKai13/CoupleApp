@@ -64,7 +64,7 @@ test('加一件每星期的;改时间;只删这一次', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('接上 iCloud:网址不对会说;接上后行程出现、可以改对方看得到什么、断开', async ({ page }) => {
+test('一次接好几个日历:没接到的留着;可以改对方看得到什么、单独断开', async ({ page }) => {
   const errors = collectErrors(page)
   const tables = { schedule_events: [], linked_calendars: [] }
   const at = (h) => new Date(new Date().setHours(h, 0, 0, 0)).toISOString()
@@ -72,32 +72,37 @@ test('接上 iCloud:网址不对会说;接上后行程出现、可以改对方�
     functions: {
       'calendar-sync': (body) => {
         if (body.action === 'sync') return { ok: true, updated: false }
-        if (!body.url.includes('icloud.com')) return { error: '不是这个网址。要复制「公开日历」的链接' }
-        tables.linked_calendars.push({ user_id: ME, source: body.source, show_details: body.show_details, checked_at: at(0), error: null })
-        return { ok: true, count: 1 }
+        return {
+          results: body.urls.map((url) => {
+            if (!url.includes('google.com')) return { error: '不是日历网址' }
+            const name = url.split('/').at(-1)
+            tables.linked_calendars.push({ id: name, user_id: ME, source: 'google', name, show_details: body.show_details, checked_at: at(0), error: null })
+            return { ok: true }
+          }),
+        }
       },
     },
-    rpc: { linked_events_between: () => tables.linked_calendars.map((c) => ({ id: '1', user_id: ME, source: c.source, title: '看牙医', starts_at: at(15), ends_at: at(16), first_day: null, last_day: null, busy: true })) },
+    rpc: { linked_events_between: () => tables.linked_calendars.map((c, i) => ({ id: `${c.id}/1`, user_id: ME, source: c.source, title: `${c.name} 的课`, starts_at: at(12 + i), ends_at: at(13 + i), first_day: null, last_day: null, busy: true })) },
   })
   await page.goto('/schedule')
   await page.getByRole('button', { name: '接上别的日历' }).click()
-  await page.getByRole('button', { name: '接上 iCloud 日历' }).click()
-  await page.getByLabel('日历网址').fill('https://example.com')
-  await page.getByRole('button', { name: '接上', exact: true }).click()
-  await expect(page.getByRole('alert')).toContainText('公开日历')
-
-  await page.getByLabel('日历网址').fill('webcal://p1-caldav.icloud.com/published/2/abc')
-  await page.getByRole('button', { name: '接上', exact: true }).click()
-  await page.getByRole('radio', { name: '只看忙不忙' }).click()
-  await expect.poll(() => tables.linked_calendars[0].show_details).toBe(false)
+  await page.getByRole('button', { name: '接 Google Calendar' }).click()
+  await page.getByLabel('日历网址').fill('https://calendar.google.com/Classes\nhttps://example.com\n\nhttps://calendar.google.com/Gym\nhttps://calendar.google.com/Gym')
+  await page.getByRole('button', { name: '接上 3 个' }).click()
+  await expect(page.getByRole('alert')).toContainText('第 2 个:不是日历网址')
+  await expect(page.getByLabel('日历网址')).toHaveValue('https://example.com')
+  expect(log.filter((l) => l[0] === 'function' && l[2].action === 'connect')).toHaveLength(1)
   await page.getByRole('button', { name: '关闭' }).first().click()
-  await expect(page.locator('.sch-col.is-me')).toContainText('看牙医')
+  await expect(page.locator('.sch-col.is-me')).toContainText('Classes 的课')
+  await expect(page.locator('.sch-col.is-me')).toContainText('Gym 的课')
 
   await page.getByRole('button', { name: '接上别的日历' }).click()
-  await page.getByRole('button', { name: '断开 iCloud 日历' }).click()
-  await page.getByRole('button', { name: '断开 iCloud 日历' }).click()
-  await expect.poll(() => tables.linked_calendars.length).toBe(0)
-  await expect(page.locator('.sch-block')).toHaveCount(0)
-  expect(log.filter((l) => l[0] === 'function' && l[2].action === 'connect')).toHaveLength(2)
+  await page.getByRole('button', { name: /Gym/ }).last().click()
+  await page.getByRole('radio', { name: '只看忙不忙' }).click()
+  await expect.poll(() => tables.linked_calendars.map((c) => c.show_details)).toEqual([true, false])
+  await page.getByRole('button', { name: '断开' }).click()
+  await page.getByRole('button', { name: '再点一次,确定断开' }).click()
+  await expect.poll(() => tables.linked_calendars.map((c) => c.name)).toEqual(['Classes'])
+  await expect(page.locator('.sch-block')).toHaveCount(1)
   expect(errors).toEqual([])
 })
