@@ -125,6 +125,9 @@ test('首页:每个人现在在做什么、下一件;下课了自己换;没有�
   await expect(hers).toHaveCount(0)
   await mine.click()
   await expect(page).toHaveURL(/\/schedule$/)
+  await page.goBack()
+  await page.getByRole('link', { name: '行程', exact: true }).click() // 「今天」右上角
+  await expect(page).toHaveURL(/\/schedule$/)
   // 行程内容比较私人,不写进手机
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('Tutorial')
   expect(errors).toEqual([])

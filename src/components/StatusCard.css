@@ -230,7 +230,7 @@ button.status-main {
   margin-top: 16px;
 }
 
-/* 卡片标题一行:左边"今天",右边"日历 ›" */
+/* 卡片标题一行:左边"今天",右边"行程 ›" */
 .status-header {
   display: flex;
   align-items: center;
@@ -241,7 +241,7 @@ button.status-main {
   margin-bottom: 0;
 }
 
-.status-calendar-link {
+.status-schedule-link {
   display: flex;
   align-items: center;
   gap: 4px;

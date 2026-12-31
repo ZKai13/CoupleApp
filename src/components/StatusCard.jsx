@@ -218,11 +218,11 @@ function StatusCard() {
 
   return (
     <section className="home-card">
-      {/* 标题右边:去心情日历看整个月 */}
+      {/* 标题右边:去行程页看两个人的一天(状态日历在「更多」里) */}
       <div className="status-header">
         <h2 className="home-card-title">今天</h2>
-        <Link to="/moods" className="status-calendar-link">
-          日历
+        <Link to="/schedule" className="status-schedule-link">
+          行程
           <svg width="7" height="12" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M1 1l6 6-6 6" />
           </svg>
